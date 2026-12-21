@@ -4,7 +4,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/systemfsoftware/systemfsoftware.git",
+    "url": "git+https://github.com/systemfsoftware/testing.git",
     "directory": "packages/sim/differential-spec"
   },
   "type": "module",
@@ -30,7 +30,7 @@
     "api:update": "api-extractor run --local"
   },
   "dependencies": {
-    "@systemfsoftware/effect-cell-types": "workspace:^",
+    "@systemfsoftware/effect-cell-types": "^12.2.7",
     "@systemfsoftware/effect-sim-kernel": "workspace:^",
     "@systemfsoftware/vitest": "workspace:^",
     "effect": "catalog:",
@@ -40,11 +40,11 @@
     "@microsoft/api-extractor": "catalog:",
     "@systemfsoftware/effect-gherkin-spec": "workspace:^",
     "@systemfsoftware/effect-spec-runtime": "workspace:^",
-    "@systemfsoftware/oxlint-config-recommended": "workspace:^",
+    "@systemfsoftware/oxlint-config-recommended": "^10.0.2",
     "@systemfsoftware/stryker-config": "workspace:^",
     "@systemfsoftware/stryker-js": "link:../../../.stryker/@systemfsoftware/stryker-js",
-    "@systemfsoftware/tsconfig": "workspace:^",
-    "@systemfsoftware/tsdown-config": "workspace:^",
+    "@systemfsoftware/tsconfig": "^2.3.2",
+    "@systemfsoftware/tsdown-config": "^0.2.4",
     "@systemfsoftware/vitest-config": "workspace:^",
     "@types/node": "catalog:",
     "oxlint": "catalog:oxlint",

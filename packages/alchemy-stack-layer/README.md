@@ -145,8 +145,8 @@ Every failure is a tagged error that names the stack and the stage:
 
 ## Support
 
-Report bugs and ask questions in the [issue tracker](https://github.com/systemfsoftware/systemfsoftware/issues).
+Report bugs and ask questions in the [issue tracker](https://github.com/systemfsoftware/testing/issues).
 
 ## License
 
-[Apache-2.0](https://github.com/systemfsoftware/systemfsoftware/blob/main/packages/alchemy-stack-layer/LICENSE)
+[Apache-2.0](https://github.com/systemfsoftware/testing/blob/main/packages/alchemy-stack-layer/LICENSE)

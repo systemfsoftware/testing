@@ -5,11 +5,11 @@
   "author": "Ryan Lee <drdgvhbh@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/systemfsoftware/systemfsoftware.git",
+    "url": "git+https://github.com/systemfsoftware/testing.git",
     "directory": "packages/sim/conformance-spec"
   },
-  "homepage": "https://github.com/systemfsoftware/systemfsoftware/tree/main/packages/sim/conformance-spec#readme",
-  "bugs": "https://github.com/systemfsoftware/systemfsoftware/issues",
+  "homepage": "https://github.com/systemfsoftware/testing/tree/main/packages/sim/conformance-spec#readme",
+  "bugs": "https://github.com/systemfsoftware/testing/issues",
   "description": "Concurrency conformance checks for Effect: linearizability against a pure model, recorded by a harness that owns its own history buffer and searched over the simulation kernel's schedules.",
   "keywords": [
     "effect",
@@ -50,9 +50,9 @@
     "@microsoft/api-extractor": "catalog:",
     "@systemfsoftware/effect-gherkin-spec": "workspace:^",
     "@systemfsoftware/effect-spec-runtime": "workspace:^",
-    "@systemfsoftware/oxlint-config-recommended": "workspace:^",
-    "@systemfsoftware/tsconfig": "workspace:^",
-    "@systemfsoftware/tsdown-config": "workspace:^",
+    "@systemfsoftware/oxlint-config-recommended": "^10.0.2",
+    "@systemfsoftware/tsconfig": "^2.3.2",
+    "@systemfsoftware/tsdown-config": "^0.2.4",
     "@systemfsoftware/vitest": "workspace:^",
     "@systemfsoftware/vitest-config": "workspace:^",
     "@types/node": "catalog:",

@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: systemfsoftware/systemfsoftware/.github/workflows/reusable-ci.yml@4192be976a4921882a212ae42a2301a07582f6fd
+    with:
+      commitlint: true
+      changeset: true
+      fast: |
+        s=0; dprint check || s=1
+        pnpm lint:conventions || s=1
+        export TURBO_SCM_BASE="$BASE" TURBO_SCM_HEAD="$HEAD"
+        pnpm exec turbo run --concurrency=${TURBO_CONCURRENCY:-50%} --continue build lint typecheck test:types api:check attw --affected || s=1
+        status=0
+        out="$(env -u GITHUB_ACTIONS -u ALLOW_LOCAL_MUTATION STRYKER_MODE=machine NO_COLOR=1 \
+          timeout 300 pnpm --filter @systemfsoftware/trace-spec run mutation 2>&1)" || status=$?
+        if [ "$status" -eq 0 ] || ! printf '%s\n' "$out" | jq -e -R 'fromjson? | select(._tag == "refused" and .rule == "mutation-runs-on-main-ci")' >/dev/null; then
+          printf '%s\n' "$out"
+          echo '::error::the stryker local-mutation refusal check did not produce a refused event for mutation-runs-on-main-ci' >&2
+          s=1
+        fi
+        exit $s
+      full: pnpm check:ci

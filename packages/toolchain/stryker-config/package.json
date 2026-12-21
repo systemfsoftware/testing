@@ -39,13 +39,13 @@
   "devDependencies": {
     "@systemfsoftware/arethetypeswrong-cli": "catalog:",
     "@systemfsoftware/stryker-js": "link:../../../.stryker/@systemfsoftware/stryker-js",
-    "@systemfsoftware/tsconfig": "workspace:^",
+    "@systemfsoftware/tsconfig": "^2.3.2",
     "@types/node": "catalog:"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/systemfsoftware/systemfsoftware.git",
+    "url": "git+https://github.com/systemfsoftware/testing.git",
     "directory": "packages/toolchain/stryker-config"
   },
-  "homepage": "https://github.com/systemfsoftware/systemfsoftware/tree/main/packages/toolchain/stryker-config#readme"
+  "homepage": "https://github.com/systemfsoftware/testing/tree/main/packages/toolchain/stryker-config#readme"
 }

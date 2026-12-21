@@ -399,7 +399,7 @@ This is a fork of the surface, not a superset of it. What changed:
 
 What else differs is what runs by default, what a check refuses, and what `toEqual` means — that is why the fork is imported under its own name rather than aliasing upstream.
 
-This package is part of [systemfsoftware](https://github.com/systemfsoftware/systemfsoftware).
+This package is part of [systemfsoftware/testing](https://github.com/systemfsoftware/testing).
 
 ## License
 

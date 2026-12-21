@@ -16,8 +16,8 @@
   "devDependencies": {
     "@systemfsoftware/effect-gherkin-spec": "workspace:^",
     "@systemfsoftware/effect-sim-kernel": "workspace:^",
-    "@systemfsoftware/oxlint-config-recommended": "workspace:^",
-    "@systemfsoftware/tsconfig": "workspace:^",
+    "@systemfsoftware/oxlint-config-recommended": "^10.0.2",
+    "@systemfsoftware/tsconfig": "^2.3.2",
     "@systemfsoftware/vitest": "workspace:^",
     "@systemfsoftware/vitest-config": "workspace:^",
     "@types/node": "catalog:",

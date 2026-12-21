@@ -4,7 +4,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/systemfsoftware/systemfsoftware.git",
+    "url": "git+https://github.com/systemfsoftware/testing.git",
     "directory": "packages/trace/trace-taxonomy"
   },
   "description": "Declared spans for trace contracts — a contracted span is declared once with its typed required attributes and started only through that declaration.",
@@ -41,9 +41,9 @@
   "devDependencies": {
     "@systemfsoftware/arethetypeswrong-cli": "catalog:",
     "@systemfsoftware/effect-gherkin-spec": "workspace:^",
-    "@systemfsoftware/oxlint-config-recommended": "workspace:^",
-    "@systemfsoftware/tsconfig": "workspace:^",
-    "@systemfsoftware/tsdown-config": "workspace:^",
+    "@systemfsoftware/oxlint-config-recommended": "^10.0.2",
+    "@systemfsoftware/tsconfig": "^2.3.2",
+    "@systemfsoftware/tsdown-config": "^0.2.4",
     "@systemfsoftware/vitest": "workspace:^",
     "@systemfsoftware/vitest-config": "workspace:^",
     "@types/node": "catalog:",
@@ -68,8 +68,8 @@
     "provenance": true
   },
   "author": "Ryan Lee <drdgvhbh@gmail.com>",
-  "homepage": "https://github.com/systemfsoftware/systemfsoftware/tree/main/packages/trace/trace-taxonomy#readme",
-  "bugs": "https://github.com/systemfsoftware/systemfsoftware/issues",
+  "homepage": "https://github.com/systemfsoftware/testing/tree/main/packages/trace/trace-taxonomy#readme",
+  "bugs": "https://github.com/systemfsoftware/testing/issues",
   "peerDependencies": {
     "effect": "catalog:peers"
   }

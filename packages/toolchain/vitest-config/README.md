@@ -4,7 +4,7 @@ The Vitest configuration System F Software packages share: CI-aware timeouts and
 
 ## Install
 
-Add it as a devDependency together with its peers and the guard's package. It is distributed as a workspace tarball of the [systemfsoftware flake](https://github.com/systemfsoftware/systemfsoftware) (`packages.<system>.vitest-config`), which `lib.mkConsumerStore` serves to an offline pnpm install.
+Add it as a devDependency together with its peers and the guard's package. It is distributed as a workspace tarball of the [systemfsoftware/testing flake](https://github.com/systemfsoftware/testing) (`packages.<system>.vitest-config`), which `lib.mkConsumerStore` serves to an offline pnpm install.
 
 | Package                   | Range                        |
 | ------------------------- | ---------------------------- |

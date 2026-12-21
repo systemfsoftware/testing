@@ -8,11 +8,11 @@
   "author": "Ryan Lee <drdgvhbh@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/systemfsoftware/systemfsoftware.git",
+    "url": "git+https://github.com/systemfsoftware/testing.git",
     "directory": "packages/alchemy-stack-layer"
   },
-  "homepage": "https://github.com/systemfsoftware/systemfsoftware/tree/main/packages/alchemy-stack-layer#readme",
-  "bugs": "https://github.com/systemfsoftware/systemfsoftware/issues",
+  "homepage": "https://github.com/systemfsoftware/testing/tree/main/packages/alchemy-stack-layer#readme",
+  "bugs": "https://github.com/systemfsoftware/testing/issues",
   "description": "An alchemy stack as a scoped Effect layer: deploys on acquire, destroys on release, and runs against the local Workers runtime or real Cloudflare by alchemy's own toggle.",
   "keywords": [
     "alchemy",
@@ -58,9 +58,9 @@
     "@microsoft/api-extractor": "catalog:",
     "@systemfsoftware/arethetypeswrong-cli": "catalog:",
     "@systemfsoftware/effect-gherkin-spec": "workspace:^",
-    "@systemfsoftware/oxlint-config-recommended": "workspace:^",
-    "@systemfsoftware/tsconfig": "workspace:^",
-    "@systemfsoftware/tsdown-config": "workspace:^",
+    "@systemfsoftware/oxlint-config-recommended": "^10.0.2",
+    "@systemfsoftware/tsconfig": "^2.3.2",
+    "@systemfsoftware/tsdown-config": "^0.2.4",
     "@systemfsoftware/vitest": "workspace:^",
     "@systemfsoftware/vitest-config": "workspace:^",
     "@types/node": "catalog:",
