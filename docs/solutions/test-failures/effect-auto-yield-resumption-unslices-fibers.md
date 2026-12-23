@@ -1,5 +1,5 @@
 ---
-title: Effect 4.1.3 runs a resumed instruction before shouldYield, so a scheduler cannot learn the step owner from that call
+title: A custom Effect scheduler cannot assume shouldYield is asked before a fiber's first instruction
 date: 2026-12-23
 category: test-failures
 module: effect-sim-kernel
@@ -7,31 +7,33 @@ problem_type: test_failure
 component: testing_framework
 symptoms:
   - "KernelFailure: ran past 50001 steps with 1 fibers pending"
-  - "A conformance run exits without recording a history after moving to effect 4.1.3 or newer"
-root_cause: logic_error
+  - "A conformance run exits without recording a history after an effect upgrade"
+root_cause: wrong_api
 resolution_type: code_fix
 severity: high
 tags:
   - effect-v4
   - scheduler
   - should-yield
-  - sim-kernel
+  - auto-yield
 ---
 
-# A scheduler cannot learn a step's owner from the first `shouldYield` call
+# A custom Effect scheduler cannot assume `shouldYield` is asked before a fiber's first instruction
 
-## Problem
+## The wrong assumption
 
-Suites built on `effect-sim-kernel` that passed on effect 4.1.2 stalled on 4.1.3 and newer.
+"Whichever fiber calls `shouldYield` first in a task is the fiber that task is running."
 
-## Root cause
+That held while every instruction was preceded by the call. Since effect 4.1.3, a fiber resumed from an automatic yield runs its saved instruction first and asks afterwards. If that instruction starts a child, the child asks first. The scheduler then takes the child for the step's fiber and treats the resumed fiber as nested, so it stops slicing it.
 
-Effect 4.1.3 changed auto-yield resumption: the fiber runs its saved instruction before it asks the scheduler `shouldYield`. The kernel took a step's fiber from the first such call. When the saved instruction started a child, the child asked first, so the resumed fiber looked nested and fell back to `maxOpsBeforeYield` instead of being sliced.
+The owner of a resumption the scheduler forced is already known when the task is queued. It does not need to be inferred from a later callback. A fork's start task is different: the parent queues it and the child runs in it.
 
-## Fix
+## How to spot it
 
-A task that resumes a yield the kernel forced is credited to the fiber that scheduled it, before the task runs. Only forced tasks: a fork's start task is scheduled by the parent but runs the child.
+Simulated runs that were stable start hitting the step budget, or end without a history, on a newer effect patch release, while the same programs finish under effect's own scheduler. The kernel's own suite can stay green, because it needs a child started by exactly the resumed instruction.
 
-## Prevention
+## What would have caught it
 
-After an effect upgrade, bisect effect and the test harness separately before blaming either: here the newer harness and the newer effect each failed different scenarios, and one kernel change fixed both.
+A kernel scenario in which a sliced fiber forks a child as the first instruction after a yield, run against each effect release the peer range admits. No such scenario exists yet.
+
+Upgrade effect and the test harness separately when both move: a failure after a joint bump does not say which one changed behaviour.
