@@ -959,8 +959,13 @@ export const makeKernel = (options: MakeKernelOptions): Kernel => {
 
   const ranOn = (task: Task): AnyFiber | undefined => ranInTask ?? task.owner
 
+  const creditStepToResumedFiber = (task: Task): void => {
+    if (task.forced) ranInTask = task.owner
+  }
+
   const runTask = (task: Task): AnyFiber | undefined => {
     beginStep()
+    creditStepToResumedFiber(task)
     try {
       task.run()
     } finally {
