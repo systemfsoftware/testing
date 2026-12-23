@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
   pull_request:
   workflow_dispatch:
 
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   checks:
-    uses: systemfsoftware/systemfsoftware/.github/workflows/reusable-ci.yml@4192be976a4921882a212ae42a2301a07582f6fd
+    uses: systemfsoftware/systemfsoftware/.github/workflows/reusable-ci.yml@f441c5cbf5757f87c2b54ab6c0f39c7471d9ad14
     with:
       commitlint: true
       changeset: true

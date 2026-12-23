@@ -1,0 +1,15 @@
+# @systemfsoftware/vitest
+
+## 4.4.4
+
+### Patch Changes
+
+- Adopt the newly enabled recommended Oxlint checks: construct Effect Schema classes with `.make`, name Effect service and error keys by their module path, and avoid async functions. Service keys and error tags produced from module paths now use the module-qualified form, including the exported `PropertyConfig` service key (`@systemfsoftware/vitest/config/PropertyConfig`) and `Observation` service key (`@systemfsoftware/trace-spec/Observation.service/Observation`); update any code that matches the old key strings.
+
+  Reports pending sleeps through Effect 4.2.1's `TestClock.stateUnsafe` interface.
+
+## 4.4.3
+
+### Patch Changes
+
+- Rebuilt against `@systemfsoftware/tsconfig` with `effect/Stdio` allowed in its Effect presets; the exported API is unchanged.
