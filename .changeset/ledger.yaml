@@ -1,0 +1,8 @@
+"@systemfsoftware/effect-sim-kernel@2.1.6":
+  dir: packages/sim/effect-sim-kernel
+  intents:
+    - vast-foxes-thank
+"@systemfsoftware/vitest@4.4.5":
+  dir: packages/runner/vitest
+  intents:
+    - pnpm-versioning
