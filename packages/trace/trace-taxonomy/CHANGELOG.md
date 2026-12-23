@@ -1,0 +1,13 @@
+# @systemfsoftware/trace-taxonomy
+
+## 1.0.12
+
+### Patch Changes
+
+- Adopt the newly enabled recommended Oxlint checks and keep the packages aligned with the updated preset and their workspace dependencies.
+
+## 1.0.11
+
+### Patch Changes
+
+- Rebuilt against `@systemfsoftware/tsconfig` with `effect/Stdio` allowed in its Effect presets; the exported API is unchanged.

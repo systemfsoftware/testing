@@ -54,6 +54,9 @@ overrides:
   esbuild: ^0.28.2
   fast-check: "catalog:"
   vite: "catalog:"
+versioning:
+  changelog:
+    storage: repository
 packages:
   - packages/*
   - packages/gherkin/*
