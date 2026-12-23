@@ -1,6 +1,7 @@
 ---
 title: A custom Effect scheduler cannot assume shouldYield is asked before a fiber's first instruction
 date: 2026-12-23
+last_updated: 2026-12-23
 category: test-failures
 module: effect-sim-kernel
 problem_type: test_failure
@@ -26,7 +27,7 @@ tags:
 
 That held while every instruction was preceded by the call. Since effect 4.1.3, a fiber resumed from an automatic yield runs its saved instruction first and asks afterwards. If that instruction starts a child, the child asks first. The scheduler then takes the child for the step's fiber and treats the resumed fiber as nested, so it stops slicing it.
 
-The owner of a resumption the scheduler forced is already known when the task is queued. It does not need to be inferred from a later callback. A fork's start task is different: the parent queues it and the child runs in it.
+The mistake sat in `makeKernel` of `@systemfsoftware/effect-sim-kernel`. The owner of a resumption the scheduler forced is already known when the task is queued. It does not need to be inferred from a later callback. A fork's start task is different: the parent queues it and the child runs in it.
 
 ## How to spot it
 
