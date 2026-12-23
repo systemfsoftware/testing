@@ -1,5 +1,11 @@
 # @systemfsoftware/vitest
 
+## 4.4.5
+
+### Patch Changes
+
+- Releases are versioned by pnpm from this version on. The published code is unchanged.
+
 ## 4.4.4
 
 ### Patch Changes
