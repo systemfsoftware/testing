@@ -21,7 +21,7 @@ catalog:
   "@opentelemetry/sdk-trace-base": 2.12.0
   "@opentelemetry/semantic-conventions": 1.45.0
   "@systemfsoftware/arethetypeswrong-cli": ^4.2.0
-  "@types/node": 26.6.11
+  "@types/node": 26.6.12
   alchemy: 2.0.0-beta.87
   effect: ^4.2.1
   fast-check: 4.11.0
