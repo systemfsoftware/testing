@@ -1,0 +1,17 @@
+# @systemfsoftware/vitest-config
+
+## 0.3.0
+
+### Minor Changes
+
+- Agent-scope refusals no longer assume the consumer's package manager or task runner. `agent-scope refuse-gate <gate>` takes `--instead <command>` and quotes that command in its refusal; without it, the refusal names no command. A refusal for an unchanged package now says to change it first, rather than naming a `pnpm` command.
+
+  An agent run (`AGENT` set) now sets `sinceLastRun: true` on the root test block, so it reruns only the tests whose loaded files changed since their last run. A CI or local run still runs every test, and a `sinceLastRun` the config sets itself is kept.
+
+  `defineConfig` now sets `silent: 'passed-only'` on an agent or CI run and the `agent` and `github-actions` reporters on a CI run, as `sharedConfig` already did. Before, a config built with `defineConfig` printed every passing test's console output. A `silent` or `reporters` the config sets itself is kept.
+
+## 0.2.4
+
+### Patch Changes
+
+- Rebuilt against `@systemfsoftware/tsconfig` with `effect/Stdio` allowed in its Effect presets; the exported API is unchanged.
