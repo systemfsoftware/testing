@@ -50,6 +50,7 @@
     "@opentelemetry/sdk-trace-base": "catalog:",
     "@opentelemetry/semantic-conventions": "catalog:",
     "@systemfsoftware/effect-cell-types": "^12.2.7",
+    "@systemfsoftware/effect-machine": "^0.1.0-beta.0",
     "@systemfsoftware/effect-spec-runtime": "workspace:^",
     "@systemfsoftware/trace-taxonomy": "workspace:^"
   },
@@ -58,7 +59,7 @@
     "@systemfsoftware/arethetypeswrong-cli": "catalog:",
     "@systemfsoftware/conformance-spec": "workspace:^",
     "@systemfsoftware/effect-gherkin-spec": "workspace:^",
-    "@systemfsoftware/oxlint-config-recommended": "^10.0.2",
+    "@systemfsoftware/oxlint-config-recommended": "^11.0.0-beta.1",
     "@systemfsoftware/stryker-config": "workspace:^",
     "@systemfsoftware/stryker-js": "link:../../../.stryker/@systemfsoftware/stryker-js",
     "@systemfsoftware/tsconfig": "^2.3.2",
