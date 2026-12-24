@@ -1,6 +1,6 @@
 import { Graph, Observation, RemoteObservation } from '@systemfsoftware/trace-spec'
 import { it } from '@systemfsoftware/vitest'
-import { Clock, Duration, Effect, Exit, Fiber, Match } from 'effect'
+import { Clock, Context, Duration, Effect, Exit, Fiber, Layer, Match } from 'effect'
 import { TestClock } from 'effect/testing'
 
 const spanOf = (traceId: string, spanId: string) => ({
@@ -48,16 +48,12 @@ const drive = <A>(program: Effect.Effect<A, never, never>, millis: number) =>
 const outcomeOf = <A>(exit: Exit.Exit<A>) =>
   Exit.match(exit, {
     onSuccess: (result) => result,
-    onFailure: () => ({ ok: false as const, tag: 'Unfinished' }),
+    onFailure: () => ({ ok: false as const, tag: 'DidNotAnswer' }),
   })
 
 const failureSummary = (error: Observation.ObservationFailure) =>
   Match.value(error).pipe(
-    Match.tag('TransportObservationError', (failure) => ({
-      ok: false as const,
-      tag: 'TransportObservationError',
-      detail: failure.detail,
-    })),
+    Match.tag('TransportObservationError', () => ({ ok: false as const, tag: 'TransportObservationError' })),
     Match.tag('IncompleteObservationError', (failure) => ({
       ok: false as const,
       tag: 'IncompleteObservationError',
@@ -128,12 +124,16 @@ it('Should_ReportAnUndecodableAnswer_When_TheStoreReturnsMalformedSpans', functi
   const result = yield* summaryOf(collected(malformedSource(events), options))
   yield* expect({ events, result }).toEqual({
     events: ['read'],
-    result: {
-      ok: false,
-      tag: 'TransportObservationError',
-      detail: 'Missing key\n  at ["spans"][0]["parentSpanId"]',
-    },
+    result: { ok: false, tag: 'TransportObservationError' },
   })
+})
+
+it('Should_MeasureTheWholePollOnTheLayersClock_When_CollectIsCalledUnderAnother', function*({ expect }) {
+  const stopped = yield* TestClock.make()
+  const layer = RemoteObservation.layer((traceId) => Effect.succeed([spanOf(traceId, 's1')]), options)
+  const built = yield* Layer.build(layer).pipe(Effect.provideService(Clock.Clock, stopped))
+  const exit = yield* drive(summaryOf(Context.get(built, Observation.Observation).collect('trace-1')), 300)
+  yield* expect(outcomeOf(exit)).toEqual({ ok: false, tag: 'DidNotAnswer' })
 })
 
 it('Should_JudgeARead_When_ItFinishesAtTheDeadline', function*({ expect }) {

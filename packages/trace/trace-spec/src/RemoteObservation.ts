@@ -17,7 +17,7 @@ import { SpanRecord } from './TraceGraph.schema.js'
 /**
  * The cadence of the poll, the quiet window the observed span set must hold
  * before the read is trusted, and the deadline the whole poll runs under.
- * Durations are refused unless they are positive, at layer construction.
+ * Durations are refused unless they are positive and finite, at layer construction.
  */
 export interface Options {
   readonly interval: Duration.Input
@@ -55,7 +55,8 @@ const windowsOf = ({ interval, settle, timeout }: Options): Windows => ({
   timeout: Duration.toMillis(timeout),
 })
 
-const tooLate = ({ spans }: ObservedSpans) => spans.length === 0 ? Absent.make({}) : Unfinished.make({ spans })
+const tooLate = ({ spans }: ObservedSpans) =>
+  spans.length === 0 ? Absent.make({}) : Unfinished.make({ spanCount: spans.length })
 
 const decodeFailure = (traceId: string, message: string): TransportObservationError =>
   TransportObservationError.make({ traceId, source: 'remote trace store', detail: message })
@@ -90,7 +91,7 @@ const watching = (windows: Windows) =>
         on: {
           ReadSettled: (_state, decision) => Settled.make({ spans: decision.observation.spans }),
           ReadAbsent: () => Absent.make({}),
-          ReadUnfinished: (_state, decision) => Unfinished.make({ spans: decision.observation.spans }),
+          ReadUnfinished: (_state, decision) => Unfinished.make({ spanCount: decision.observation.spans.length }),
           ReadStillGrowing: (state, decision) =>
             Waiting.make({ watch: { ...state.watch, observed: decision.observation } }),
           IncompleteObservationError: (_state, error) => Failed.make({ error }),
@@ -144,16 +145,16 @@ const collect = (
     return yield* Match.value(outcome).pipe(
       Match.tag('Settled', ({ spans }) => Effect.succeed(spans)),
       Match.tag('Absent', () => Effect.fail(absence(traceId, windows))),
-      Match.tag('Unfinished', ({ spans }) => Effect.fail(incompleteness(traceId, spans.length, windows))),
+      Match.tag('Unfinished', ({ spanCount }) => Effect.fail(incompleteness(traceId, spanCount, windows))),
       Match.tag('Failed', ({ error }) => Effect.fail(error)),
       Match.exhaustive,
     )
   })
 
-const requirePositive = ({ interval, settle, timeout }: Windows): Effect.Effect<void> =>
-  Math.min(interval, settle, timeout) > 0 ? Effect.void : Effect.die(
+const requirePositiveFinite = ({ interval, settle, timeout }: Windows): Effect.Effect<void> =>
+  [interval, settle, timeout].every((millis) => Number.isFinite(millis) && millis > 0) ? Effect.void : Effect.die(
     new Error(
-      `remote observation durations must be positive milliseconds: interval=${interval}, settle=${settle}, timeout=${timeout}`,
+      `remote observation durations must be positive, finite milliseconds: interval=${interval}, settle=${settle}, timeout=${timeout}`,
     ),
   )
 
@@ -172,11 +173,11 @@ export const layer: {
   <R>(source: TraceSource<R>, options: Options): Layer.Layer<Observation, never, Exclude<R, Scope.Scope>>
 } = dual(
   2,
-  <R>(source: TraceSource<R>, options: Options): Layer.Layer<Observation, never, Exclude<R, Scope.Scope>> =>
-    Layer.effect(
+  <R>(source: TraceSource<R>, options: Options): Layer.Layer<Observation, never, Exclude<R, Scope.Scope>> => {
+    const windows = windowsOf(options)
+    return Layer.effect(
       Observation,
-      Effect.map(Effect.andThen(requirePositive(windowsOf(options)), Effect.context<R>()), (context) => {
-        const windows = windowsOf(options)
+      Effect.map(Effect.andThen(requirePositiveFinite(windows), Effect.context<R>()), (context) => {
         const live = Source.layer({
           read: (traceId) =>
             source(traceId).pipe(
@@ -186,7 +187,8 @@ export const layer: {
               Effect.provideContext(context),
             ),
         })
-        return { collect: (traceId) => collect(traceId, windows, live) }
+        return { collect: (traceId) => Effect.provideContext(collect(traceId, windows, live), context) }
       }),
-    ),
+    )
+  },
 )
