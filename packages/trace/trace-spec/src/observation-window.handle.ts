@@ -28,7 +28,7 @@ interface SpanRecordStore {
 
 const ObservationWindow = Handle.make<
   { readonly serviceName: string },
-  { readonly store: SpanRecordStore; readonly provider: BasicTracerProvider }
+  { readonly store: SpanRecordStore; readonly provider: BasicTracerProvider; readonly stop: () => void }
 >()(TypeId)
 
 export type ObservationWindow = Handle.Of<typeof ObservationWindow>
@@ -39,39 +39,44 @@ export type ObservationWindow = Handle.Of<typeof ObservationWindow>
  * to a `setTimeout`, a real timer the kernel must fail as an escaped schedule;
  * a window records nothing that waits, so it records synchronously.
  */
-const spanRecorder = (): { readonly processor: SpanProcessor; readonly store: SpanRecordStore } => {
+const spanRecorder = (): {
+  readonly processor: SpanProcessor
+  readonly store: SpanRecordStore
+  readonly stop: () => void
+} => {
   const finishedSpans: Array<ReadableSpan> = []
   let stopped = false
+  const stop = () => {
+    stopped = true
+    finishedSpans.length = 0
+  }
   return {
     processor: {
       onStart: () => undefined,
       onEnd: (span) => {
         if (!stopped) finishedSpans.push(span)
       },
-      shutdown: () => {
-        stopped = true
-        finishedSpans.length = 0
-        return Promise.resolve()
-      },
+      shutdown: () => Promise.resolve(stop()),
       forceFlush: () => Promise.resolve(),
     },
     store: { getFinishedSpans: () => finishedSpans },
+    stop,
   }
 }
 
 export const isObservationWindow = ObservationWindow.is
 
 export const make = (spec: ObservationWindowSpec): ObservationWindow => {
-  const { processor, store } = spanRecorder()
+  const { processor, stop, store } = spanRecorder()
   const provider = new BasicTracerProvider({
     sampler: new AlwaysOnSampler(),
     spanProcessors: [processor],
   })
-  return ObservationWindow.make({ serviceName: spec.serviceName }, { store, provider })
+  return ObservationWindow.make({ serviceName: spec.serviceName }, { store, provider, stop })
 }
 
 export const shutdown = (self: ObservationWindow): Effect.Effect<void> =>
-  Effect.promise(() => ObservationWindow.slot(self).provider.shutdown())
+  Effect.sync(() => ObservationWindow.slot(self).stop())
 
 const SCALAR_TYPES: Record<string, true> = { string: true, number: true, boolean: true }
 
