@@ -1,7 +1,35 @@
+"@systemfsoftware/alchemy-stack-layer@0.1.8":
+  dir: packages/alchemy-stack-layer
+  intents:
+    - wide-ranges-return
+"@systemfsoftware/conformance-spec@1.1.13":
+  dir: packages/sim/conformance-spec
+  intents:
+    - wide-ranges-return
+"@systemfsoftware/effect-gherkin-spec@8.4.8":
+  dir: packages/gherkin/effect-gherkin-spec
+  intents:
+    - wide-ranges-return
 "@systemfsoftware/effect-sim-kernel@2.1.6":
   dir: packages/sim/effect-sim-kernel
   intents:
     - vast-foxes-thank
+"@systemfsoftware/effect-sim-kernel@2.1.7":
+  dir: packages/sim/effect-sim-kernel
+  intents:
+    - wide-ranges-return
+"@systemfsoftware/effect-spec-runtime@1.4.8":
+  dir: packages/effect-spec-runtime
+  intents:
+    - wide-ranges-return
+"@systemfsoftware/trace-spec@1.4.0":
+  dir: packages/trace/trace-spec
+  intents:
+    - opentelemetry-is-yours
+"@systemfsoftware/trace-taxonomy@1.0.13":
+  dir: packages/trace/trace-taxonomy
+  intents:
+    - wide-ranges-return
 "@systemfsoftware/vitest@4.4.5":
   dir: packages/runner/vitest
   intents:
@@ -10,3 +38,7 @@
   dir: packages/runner/vitest
   intents:
     - real-cherries-sniff
+"@systemfsoftware/vitest@4.6.0":
+  dir: packages/runner/vitest
+  intents:
+    - platform-node-is-yours
