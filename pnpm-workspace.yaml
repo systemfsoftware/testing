@@ -12,8 +12,9 @@ allowBuilds:
 catalog:
   "@alchemy.run/cloudflare": 2.0.0-beta.87
   "@alchemy.run/test": 2.0.0-beta.87
-  "@effect/opentelemetry": 4.1.4
-  "@effect/platform-node": 4.1.4
+  # Published packages depend on the next two and on peers.effect: an exact version here is the only one their users can install.
+  "@effect/opentelemetry": ^4.1.4
+  "@effect/platform-node": ^4.1.4
   "@effect/tsgo": 0.70.0
   "@microsoft/api-extractor": 7.60.2
   "@opentelemetry/api": 1.10.0
@@ -39,7 +40,7 @@ catalogs:
     oxlint: ~1.93.0
     oxlint-tsgolint: 7.0.2007
   peers:
-    effect: 4.1.4
+    effect: ^4.1.4
   typescript-api:
     typescript: ~7.1.2
 minimumReleaseAge: 4320
