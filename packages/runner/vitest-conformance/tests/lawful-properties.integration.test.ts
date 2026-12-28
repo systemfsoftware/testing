@@ -167,6 +167,27 @@ Feature('Judging a property suite')
     )
 
     scenario(
+      'A coverage class that never occurs fails even when one draw in a hundred must reach it',
+      Gherkin.Do.pipe(
+        Given('one property whose rare class is never reached, and one whose class is reached often enough')(
+          'report',
+          () => runFixtures(['property/coverage-confidence.property.runner.test.ts']),
+        ),
+        Then('only the property that never reaches its class fails')((s, expect) =>
+          expect({
+            never: assertionOf(s.report, '∀xs_ClassNeverReached_⊥Minimum').status,
+            reason: messagesOf(s.report, '∀xs_ClassNeverReached_⊥Minimum'),
+            often: assertionOf(s.report, '∀xs_ClassReachedOftenEnough_⊇Minimum').status,
+          }).toMatchObject({
+            never: 'failed',
+            reason: expect.stringContaining('below the required 0.01'),
+            often: 'passed',
+          })
+        ),
+      ),
+    )
+
+    scenario(
       'Metamorphic, round-trip and invariant laws hold over correct subjects',
       Gherkin.Do.pipe(
         Given('one suite per law kind, each over a correct subject')(
