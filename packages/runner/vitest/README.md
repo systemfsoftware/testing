@@ -9,18 +9,18 @@ The defaults are forced, not opted into. Every package in this workspace imports
 ## Install
 
 ```bash
-pnpm add -D @systemfsoftware/vitest
+pnpm add -D @systemfsoftware/vitest effect @effect/platform-node vitest
 ```
 
 Every workspace package and published library imports `@systemfsoftware/vitest` by its own name — there is no alias to the upstream specifier, so a manifest names the runner its tests actually run. Outside a pnpm workspace, install it directly:
 
 ```bash
 # outside a pnpm workspace
-npm install -D @systemfsoftware/vitest
+npm install -D @systemfsoftware/vitest effect @effect/platform-node vitest
 ```
 
 > [!NOTE]
-> `effect` and `vitest` are peer dependencies — you bring your own, on the `effect` 4.0.0-rc line.
+> `effect`, `@effect/platform-node` and `vitest` are peer dependencies: you bring your own, with any `effect` 4.x from 4.1.4 on.
 
 ## Quick start
 

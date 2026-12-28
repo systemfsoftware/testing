@@ -171,10 +171,10 @@ catalogs:
       specifier: 2.0.0-beta.87
       version: 2.0.0-beta.87
     '@effect/opentelemetry':
-      specifier: 4.1.4
+      specifier: ^4.1.4
       version: 4.1.4
     '@effect/platform-node':
-      specifier: 4.1.4
+      specifier: ^4.1.4
       version: 4.1.4
     '@effect/tsgo':
       specifier: 0.70.0
@@ -441,11 +441,10 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/runner/vitest:
-    dependencies:
+    devDependencies:
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.1.4(effect@4.2.1)(redis@6.4.0(@opentelemetry/api@1.10.0))
-    devDependencies:
       '@systemfsoftware/arethetypeswrong-cli':
         specifier: 'catalog:'
         version: 4.2.0
@@ -748,9 +747,6 @@ importers:
 
   packages/trace/trace-spec:
     dependencies:
-      '@effect/opentelemetry':
-        specifier: 'catalog:'
-        version: 4.1.4(@opentelemetry/api@1.10.0)(@opentelemetry/resources@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.10.0))(@opentelemetry/semantic-conventions@1.45.0)(effect@4.2.1)
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -773,6 +769,9 @@ importers:
         specifier: workspace:^
         version: link:../trace-taxonomy
     devDependencies:
+      '@effect/opentelemetry':
+        specifier: 'catalog:'
+        version: 4.1.4(@opentelemetry/api@1.10.0)(@opentelemetry/resources@3.1.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.10.0))(@opentelemetry/semantic-conventions@1.45.0)(effect@4.2.1)
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.1.4(effect@4.2.1)(redis@6.4.0(@opentelemetry/api@1.10.0))
