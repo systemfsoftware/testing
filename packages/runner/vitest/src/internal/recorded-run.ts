@@ -37,10 +37,10 @@ export interface RecordedRun<A, E> {
 }
 
 /** @internal */
-export interface RecordedProperty<G extends Engine.Gens, S extends Engine.PropertySubject, N extends number> {
+export interface RecordedProperty<G extends Engine.Gens, S extends Engine.PropertyTarget, N extends number> {
   readonly name: string
   readonly spec: Engine.PropertySpec<G, S, N>
-  readonly holds: (subject: S, values: Engine.Values<G>) => boolean
+  readonly holds: (subject: Engine.Opened<S>, values: Engine.Values<G>) => boolean
   /** The provided budget the run supplies in place of the configured default, e.g. a derandomizing `seed`. */
   readonly budget?: ProvidedCheckDefaults | undefined
   /** The path of the test file whose seed store to read and write; absent, the run keeps no store. */
@@ -193,7 +193,7 @@ const capturedRun = (
  */
 export const recordOfProperty = <
   const G extends Engine.Gens,
-  S extends Engine.PropertySubject,
+  S extends Engine.PropertyTarget,
   N extends number,
 >(
   input: RecordedProperty<G, S, N>,

@@ -551,7 +551,7 @@ const property = makeProperty(syncRuntime)
 const propImpl = <const G extends Vitest.Vitest.Gens, S extends Vitest.Vitest.PropertySubject, N extends number>(
   name: string,
   spec: Vitest.Vitest.PropertySpec<G, S, N>,
-  holds: (subject: S, values: Vitest.Vitest.Values<G>) => boolean,
+  holds: (subject: Vitest.Vitest.Opened<S>, values: Vitest.Vitest.Values<G>) => boolean,
 ): void => {
   refusePositional(spec)
   property.prop(name, spec, holds)

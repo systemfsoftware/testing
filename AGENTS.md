@@ -11,6 +11,7 @@ Extracted from the `systemfsoftware/systemfsoftware` monorepo.
 | Package                                    | Version | Distributed |
 | ------------------------------------------ | ------- | ----------- |
 | `@systemfsoftware/vitest`                  | 4.4.3   | npm         |
+| `@systemfsoftware/testing-brand`           | 0.0.0   | npm         |
 | `@systemfsoftware/vitest-conformance`      | 0.0.0   | workspace   |
 | `@systemfsoftware/vitest-config`           | 0.2.4   | npm         |
 | `@systemfsoftware/stryker-config`          | 0.3.3   | npm         |

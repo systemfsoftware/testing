@@ -1,0 +1,68 @@
+{
+  "name": "@systemfsoftware/testing-brand",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/systemfsoftware/testing.git",
+    "directory": "packages/runner/testing-brand"
+  },
+  "description": "A brand a library puts on a function that only a property may test.",
+  "keywords": [
+    "effect",
+    "effect-ts",
+    "testing",
+    "property-testing",
+    "brand",
+    "typescript"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "@systemfsoftware/source": "./src/mod.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "clean": "rimraf dist",
+    "build": "tsdown -l warn",
+    "typecheck": "tsc -b",
+    "test:types": "tstyche",
+    "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; effect-tsgo oxlint . --format=${f:-default}",
+    "attw": "attw --pack ."
+  },
+  "devDependencies": {
+    "@systemfsoftware/arethetypeswrong-cli": "catalog:",
+    "@systemfsoftware/oxlint-config-recommended": "^10.0.2",
+    "@systemfsoftware/tsconfig": "^2.3.2",
+    "@systemfsoftware/tsdown-config": "^0.2.4",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "oxlint": "catalog:oxlint",
+    "rimraf": "catalog:",
+    "tsdown": "catalog:",
+    "tstyche": "catalog:"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.mjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "provenance": true
+  },
+  "author": "Ryan Lee <drdgvhbh@gmail.com>",
+  "homepage": "https://github.com/systemfsoftware/testing/tree/main/packages/runner/testing-brand#readme",
+  "bugs": "https://github.com/systemfsoftware/testing/issues",
+  "peerDependencies": {
+    "effect": "catalog:peers"
+  }
+}

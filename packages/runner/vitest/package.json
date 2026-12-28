@@ -74,7 +74,8 @@
     "attw": "attw --pack ."
   },
   "dependencies": {
-    "@effect/platform-node": "catalog:"
+    "@effect/platform-node": "catalog:",
+    "@systemfsoftware/testing-brand": "workspace:^"
   },
   "devDependencies": {
     "@systemfsoftware/arethetypeswrong-cli": "catalog:",
