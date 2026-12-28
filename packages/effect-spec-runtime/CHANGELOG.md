@@ -1,5 +1,11 @@
 # @systemfsoftware/effect-spec-runtime
 
+## 1.4.8
+
+### Patch Changes
+
+- Accept any `effect` 4.x from 4.1.4 on. The published range named exactly 4.1.4.
+
 ## 1.4.7
 
 ### Patch Changes
