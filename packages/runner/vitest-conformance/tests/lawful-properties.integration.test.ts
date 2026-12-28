@@ -175,9 +175,9 @@ Feature('Judging a property suite')
         ),
         Then('only the property that never reaches its class fails')((s, expect) =>
           expect({
-            never: assertionOf(s.report, '∀n_NeverReachedInAHundred_⊉Minimum').status,
-            reason: messagesOf(s.report, '∀n_NeverReachedInAHundred_⊉Minimum'),
-            often: assertionOf(s.report, '∀n_ReachedOftenEnough_⊇Minimum').status,
+            never: assertionOf(s.report, '∀b_ClassNeverReached_⊥Minimum').status,
+            reason: messagesOf(s.report, '∀b_ClassNeverReached_⊥Minimum'),
+            often: assertionOf(s.report, '∀b_ClassReachedOftenEnough_⊇Minimum').status,
           }).toMatchObject({
             never: 'failed',
             reason: expect.stringContaining('below the required 0.01'),
