@@ -1,14 +1,21 @@
 import { it } from '@systemfsoftware/vitest'
 import * as Schema from 'effect/Schema'
 
+const length = (xs: ReadonlyArray<number>): number => xs.length
+
 it.prop(
-  '∀b_ClassNeverReached_⊥Minimum',
-  { of: [Schema.Boolean], subject: Number, runs: 1000, cover: { never: [() => false, 0.01] } },
-  (subject, [yes]) => subject(yes) === (yes ? 1 : 0),
+  '∀xs_ClassNeverReached_⊥Minimum',
+  { of: [Schema.Array(Schema.Int)], subject: length, runs: 1000, cover: { never: [() => false, 0.01] } },
+  (subject, [xs]) => subject(xs) === xs.length,
 )
 
 it.prop(
-  '∀b_ClassReachedOftenEnough_⊇Minimum',
-  { of: [Schema.Boolean], subject: Number, runs: 1000, cover: { yes: [(yes: boolean) => yes, 0.4] } },
-  (subject, [yes]) => subject(yes) === (yes ? 1 : 0),
+  '∀xs_ClassReachedOftenEnough_⊇Minimum',
+  {
+    of: [Schema.Array(Schema.Int)],
+    subject: length,
+    runs: 1000,
+    cover: { filled: [(xs: ReadonlyArray<number>) => xs.length > 0, 0.2] },
+  },
+  (subject, [xs]) => subject(xs) === xs.length,
 )
