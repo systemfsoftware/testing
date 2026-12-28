@@ -7,7 +7,7 @@ In a system with queues, workers, and background consumers, a `200` is not the o
 ## Install
 
 ```sh
-pnpm add @systemfsoftware/trace-spec @systemfsoftware/trace-taxonomy effect
+pnpm add @systemfsoftware/trace-spec @systemfsoftware/trace-taxonomy effect @effect/opentelemetry
 ```
 
 The package exports nine namespaces — `Contract`, `Graph`, `Observation`, `ObservationWindow`, `RemoteObservation`, `Rel`, `Stimulus`, `Suite`, `TempoTraceStore`. Errors belong to the capability that raises them: `Contract.ContractDecodeError`, `Observation.EmptyObservationError`, `Observation.IncompleteObservationError`, `Observation.TransportObservationError`, `Suite.StimulusFailure`; the verdicts are `Rel.Hold`/`Rel.Break`/`Rel.Verdict`. A break is not an error: it is the check the contract states in the test, and the report is that check's message.
