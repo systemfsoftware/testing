@@ -457,9 +457,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
-      effect:
-        specifier: 'catalog:'
-        version: 4.2.1
       oxlint:
         specifier: catalog:oxlint
         version: 1.93.0(oxlint-tsgolint@7.0.2007)

@@ -3,7 +3,6 @@
  *
  * Every key here is a fixed string, so two installed copies of this package describe the same types.
  */
-import * as Predicate from 'effect/Predicate'
 
 /**
  * The key a property-only value keeps its function under.
@@ -45,4 +44,4 @@ export const propertyOnly = <Run>(run: Run): PropertyOnly<Run> => ({ [PropertyOn
  * @since 1.0.0
  */
 export const isPropertyOnly = <Value, Run>(value: Value | PropertyOnly<Run>): value is PropertyOnly<Run> =>
-  Predicate.hasProperty(value, PropertyOnlyTypeId)
+  PropertyOnlyTypeId in Object(value)

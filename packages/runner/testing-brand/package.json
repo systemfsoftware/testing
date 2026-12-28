@@ -42,7 +42,6 @@
     "@systemfsoftware/tsconfig": "^2.3.2",
     "@systemfsoftware/tsdown-config": "^0.2.4",
     "@types/node": "catalog:",
-    "effect": "catalog:",
     "oxlint": "catalog:oxlint",
     "rimraf": "catalog:",
     "tsdown": "catalog:",
@@ -61,8 +60,5 @@
   },
   "author": "Ryan Lee <drdgvhbh@gmail.com>",
   "homepage": "https://github.com/systemfsoftware/testing/tree/main/packages/runner/testing-brand#readme",
-  "bugs": "https://github.com/systemfsoftware/testing/issues",
-  "peerDependencies": {
-    "effect": "catalog:peers"
-  }
+  "bugs": "https://github.com/systemfsoftware/testing/issues"
 }
