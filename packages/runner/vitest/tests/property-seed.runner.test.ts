@@ -53,7 +53,7 @@ const covering = (name: string, seen: Array<number>) => ({
           seen.push(value)
           return false
         },
-        0.6,
+        0.05,
       ] as const,
     },
   },
