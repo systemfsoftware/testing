@@ -8,40 +8,12 @@
  */
 import * as Function from 'effect/Function'
 
-const CERTAINTY = 10 ** 9
 const TOLERANCE = 0.9
 const FIRST_BATCH = 64
 const BATCH_CAP = 4096
 const DRAW_CAP = 100000
-/** The certainty's two-sided tail probability: `alpha / 2` for `alpha = 1 / CERTAINTY`. */
-const TAIL_PROBABILITY = 1 / (2 * CERTAINTY)
-
-const C1 = -7.784894002430293e-3
-const C2 = -3.223964580411365e-1
-const C3 = -2.400758277161838e0
-const C4 = -2.549732539343734e0
-const C5 = 4.374664141464968e0
-const C6 = 2.938163982698783e0
-
-const D1 = 7.784695709041462e-3
-const D2 = 3.224671290700398e-1
-const D3 = 2.445134137142996e0
-const D4 = 3.754408661907416e0
-
-const TAIL_NUMERATOR: ReadonlyArray<number> = [C1, C2, C3, C4, C5, C6]
-const TAIL_DENOMINATOR: ReadonlyArray<number> = [D1, D2, D3, D4]
-
-/** Horner's rule over a coefficient list, highest power first. */
-const poly = (coefficients: ReadonlyArray<number>, x: number): number =>
-  coefficients.reduceRight((total, coefficient) => total * x + coefficient, 0)
-
-// https://web.archive.org/web/20151110137102/http://home.online.no/~pjacklam/notes/invnorm/
-const tailSpread = (p: number): number => Math.sqrt(-2 * Math.log(p))
-
-const tailInverse = (spread: number): number => poly(TAIL_NUMERATOR, spread) / poly(TAIL_DENOMINATOR, spread)
-
-/** The inverse standard-normal CDF at the tail probability the certainty asks for. */
-const TAIL_Z = tailInverse(tailSpread(TAIL_PROBABILITY))
+/** The two-sided standard-normal quantile for a certainty of 10^9: `-invNormCdf(1 / (2 * 10^9))`. */
+const TAIL_Z = 6.109410204869
 
 // https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval
 const wilson = (hits: number, runs: number, z: number): number => {
