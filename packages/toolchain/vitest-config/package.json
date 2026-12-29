@@ -42,8 +42,7 @@
   "scripts": {
     "typecheck": "tsc -b",
     "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; effect-tsgo oxlint . --format=${f:-default}",
-    "attw": "attw --pack .",
-    "test": "vitest run"
+    "attw": "attw --pack ."
   },
   "peerDependencies": {
     "vite": "catalog:",

@@ -16,7 +16,7 @@
  *
  * @since 4.0.0
  */
-import { Effect, Match, Option, Schema, SchemaGetter, SchemaIssue } from 'effect'
+import { Effect, Equal, Match, Option, Schema, SchemaGetter, SchemaIssue } from 'effect'
 
 /** The seed a replay names: the whole number a generator chose, never negative (SF-IMP-1). */
 export const ReplaySeed = Schema.Int.pipe(
@@ -440,8 +440,11 @@ if (import.meta.vitest !== void 0) {
     failure: ReplayFailureTag,
   })
 
+  const ReplayRecord = Schema.Union([Replay, Schema.NonEmptyArray(PropertyReplay)])
   const decodeChannel = (text: string): Option.Option<ReplayChannel> => Schema.decodeOption(ReplayChannelFromText)(text)
   const acceptsChannel = (text: string): boolean => Option.isSome(channelOfName(text))
+  const encodedChannelText = (channel: ReplayChannel): string =>
+    Option.getOrThrow(Schema.encodeOption(ReplayChannelFromText)(channel))
 
   type EncodedPlain = typeof PlainPropertyReplay.Encoded
   type EncodedRefuted = typeof RefutedPropertyReplay.Encoded
@@ -516,11 +519,39 @@ if (import.meta.vitest !== void 0) {
     },
   )
 
+  it.prop(
+    '∀text,record_ReplayChannel_≡TheNamedGrammar',
+    { of: [Schema.String, ReplayRecord], subject: { accepts: acceptsChannel } },
+    (grammar, [text, drawn]) => {
+      const expected: ReplayChannel = drawn
+      const encoded = encodedChannelText(expected)
+      return and(
+        grammar.accepts(text) === namesAReplayChannel(text),
+        grammar.accepts(encoded) === namesAReplayChannel(encoded),
+      )
+    },
+  )
+
+  it.prop(
+    '∀record_ReplayRecord_≡ItsEncodedText',
+    { of: [ReplayRecord], subject: { accepts: acceptsChannel, decode: decodeChannel } },
+    (grammar, [drawn]) => {
+      const expected: ReplayChannel = drawn
+      const text = encodedChannelText(expected)
+      return Equal.equals(
+        Option.filter(grammar.decode(text), () => grammar.accepts(text)),
+        Option.some(expected),
+      )
+    },
+  )
+
   const MALFORMED_REPLAY_TEXTS: ReadonlyArray<string> = [
     '',
     'foo',
     'seed=7',
     'seed=7;path=1|',
+    'seed=-3;path=',
+    'seed=;path=1',
     'property=;seed=1;runs=1',
     'property=1;seed=1',
     'property=1;seed=1;runs=1;attempt=1',
@@ -530,22 +561,16 @@ if (import.meta.vitest !== void 0) {
     'seed=7;path=1|property=1;seed=1;runs=1',
   ]
 
-  const VALID_REPLAY_TEXTS: ReadonlyArray<string> = [
-    'seed=7;path=1,2,3',
-    'seed=1;path=',
-    'property=1;seed=2;runs=3',
-    'property=9;seed=2;runs=3;attempt=0;size=5;path=1,2;failure=ReturnedFalse',
-  ]
+  it('Should_RefuseTheText_When_ItNamesNoReplayChannel', function*({ expect }) {
+    yield* expect(
+      MALFORMED_REPLAY_TEXTS.map((text) => ({
+        decoded: Option.isNone(decodeChannel(text)),
+        grammar: namesAReplayChannel(text),
+      })),
+    ).toEqual(MALFORMED_REPLAY_TEXTS.map(() => ({ decoded: true, grammar: false })))
+  })
 
-  const BoundaryText = Schema.Union(
-    [...MALFORMED_REPLAY_TEXTS, ...VALID_REPLAY_TEXTS].map((text) => Schema.Literal(text)),
-  )
-
-  it.prop(
-    '∀t_ReplayChannelRefusal_≡TheNamedGrammar',
-    { of: [Schema.Tuple([Schema.String, BoundaryText])], subject: { accepts: acceptsChannel } },
-    (grammar, [[text, boundary]]) =>
-      (grammar.accepts(text) === namesAReplayChannel(text)) &&
-      (grammar.accepts(boundary) === namesAReplayChannel(boundary)),
-  )
+  it('Should_ThrowNamingTheText_When_TheTextNamesNoReplay', function*({ expect }) {
+    yield* expect(() => replayOfText('foo')).toThrow(/: foo$/)
+  })
 }

@@ -1,0 +1,35 @@
+{
+  "name": "@systemfsoftware/trace-spec-tests",
+  "private": true,
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0"
+  },
+  "description": "Private behaviour suite for @systemfsoftware/trace-spec.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "mutation": "stryker run",
+    "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; effect-tsgo oxlint . --format=${f:-default}"
+  },
+  "devDependencies": {
+    "@effect/opentelemetry": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "@systemfsoftware/conformance-spec": "workspace:^",
+    "@systemfsoftware/effect-gherkin-spec": "workspace:^",
+    "@systemfsoftware/oxlint-config-recommended": "^10.0.2",
+    "@systemfsoftware/stryker-config": "workspace:^",
+    "@systemfsoftware/stryker-js": "link:../../.stryker/@systemfsoftware/stryker-js",
+    "@systemfsoftware/trace-spec": "workspace:^",
+    "@systemfsoftware/trace-taxonomy": "workspace:^",
+    "@systemfsoftware/tsconfig": "^2.3.2",
+    "@systemfsoftware/vitest": "workspace:^",
+    "@systemfsoftware/vitest-config": "workspace:^",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "oxlint": "catalog:oxlint",
+    "vitest": "catalog:"
+  }
+}

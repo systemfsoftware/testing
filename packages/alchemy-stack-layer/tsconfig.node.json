@@ -8,8 +8,6 @@
   "include": [
     "oxlint.config.ts",
     "tsdown.config.ts",
-    "vitest.config.ts",
-    "vitest.toggle.config.ts",
-    "vitest.cloud.config.ts"
+    "vitest.config.ts"
   ]
 }
