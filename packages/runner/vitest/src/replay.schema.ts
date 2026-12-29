@@ -520,16 +520,25 @@ if (import.meta.vitest !== void 0) {
   )
 
   it.prop(
+    '∀record_ReplayRecord_∈TheNamedGrammar',
+    { of: [ReplayRecord], subject: { accepts: acceptsChannel } },
+    (grammar, [drawn]) => {
+      const expected: ReplayChannel = drawn
+      const text = encodedChannelText(expected)
+      return grammar.accepts(text) === namesAReplayChannel(text)
+    },
+  )
+
+  it.prop(
     '∀record_ReplayRecord_≡ItsEncodedText',
     { of: [ReplayRecord], subject: { accepts: acceptsChannel, decode: decodeChannel } },
     (grammar, [drawn]) => {
       const expected: ReplayChannel = drawn
       const text = encodedChannelText(expected)
-      return namesAReplayChannel(text) && grammar.accepts(text) &&
-        Option.match(grammar.decode(text), {
-          onNone: () => false,
-          onSome: (channel) => Equal.equals(channel, expected),
-        })
+      return Equal.equals(
+        Option.filter(grammar.decode(text), () => grammar.accepts(text)),
+        Option.some(expected),
+      )
     },
   )
 
