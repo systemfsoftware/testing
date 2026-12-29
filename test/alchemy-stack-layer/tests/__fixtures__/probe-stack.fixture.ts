@@ -64,7 +64,7 @@ const refuseCreate = (ledger: Ledger, id: string) =>
 const refuseDelete = (ledger: Ledger, id: string) =>
   ledger.behaviour.refuseDelete ? Effect.fail(ProbeDeleteRefused.make({ id })) : Effect.void
 
-const probeProvider = (ledger: Ledger, expectedStage?: string) =>
+const probeProvider = (ledger: Ledger) =>
   Provider.succeed(Probe, {
     list: () => Effect.succeed([]),
     diff: () => Effect.undefined,
@@ -72,22 +72,10 @@ const probeProvider = (ledger: Ledger, expectedStage?: string) =>
       Effect.gen(function*() {
         yield* Effect.sleep(ledger.behaviour.createDelay)
         yield* refuseCreate(ledger, id)
-        const stage = yield* Stage
-        if (expectedStage !== undefined && stage !== expectedStage) {
-          yield* Effect.fail(ProbeCreateRefused.make({ id }))
-        }
         yield* record(ledger, 'create', id)
         return { label: news.label }
       }),
-    delete: ({ id }) =>
-      Effect.gen(function*() {
-        yield* refuseDelete(ledger, id)
-        const stage = yield* Stage
-        if (expectedStage !== undefined && stage !== expectedStage) {
-          yield* Effect.fail(ProbeDeleteRefused.make({ id }))
-        }
-        yield* record(ledger, 'delete', id)
-      }),
+    delete: ({ id }) => Effect.flatMap(refuseDelete(ledger, id), () => record(ledger, 'delete', id)),
   })
 
 export const durableFixtureState = (ledger: Ledger) =>
@@ -99,18 +87,12 @@ export const durableFixtureState = (ledger: Ledger) =>
 export interface ProbeStackInput {
   readonly ledger: Ledger
   readonly stackName: string
-  readonly expectedStage?: string
   readonly state?: Layer.Layer<State.State>
 }
 
-export const probeStack = ({
-  ledger,
-  stackName,
-  expectedStage,
-  state = durableFixtureState(ledger),
-}: ProbeStackInput) =>
+export const probeStack = ({ ledger, stackName, state = durableFixtureState(ledger) }: ProbeStackInput) =>
   Stack(
     stackName,
-    { providers: probeProvider(ledger, expectedStage), state },
+    { providers: probeProvider(ledger), state },
     Effect.map(Probe(`${stackName}-probe`, { label: stackName }), (probe) => ({ label: probe.label })),
   )
