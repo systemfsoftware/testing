@@ -6,20 +6,16 @@
   ],
   "compilerOptions": {
     "composite": true,
-    "noEmit": false,
-    "emitDeclarationOnly": true,
-    "outDir": "node_modules/.cache/tsc/test",
+    "noEmit": true,
     "tsBuildInfoFile": "node_modules/.cache/tsconfig.test.tsbuildinfo",
     "customConditions": [
       "@systemfsoftware/source"
+    ],
+    "types": [
+      "node"
     ]
   },
   "include": [
     "tests"
-  ],
-  "references": [
-    {
-      "path": "./tsconfig.app.json"
-    }
   ]
 }

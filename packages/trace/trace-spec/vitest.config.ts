@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     ...sharedConfig.test,
     name: 'unit',
-    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
+    include: ['src/**/*.test.ts'],
     includeSource: ['src/**/*.ts'],
     passWithNoTests: false,
   },

@@ -5,7 +5,7 @@ import { Effect, FileSystem, Layer } from 'effect'
 import { Charge, FulfillmentTaxonomy, Settle } from '../fulfillment-trace.fixture.js'
 import type { CorpusFixture } from './record.js'
 
-export const defectFile = 'packages/trace/trace-spec/tests/__fixtures__/failure-corpus/break.ts'
+export const defectFile = 'test/trace-spec/tests/__fixtures__/failure-corpus/break.ts'
 
 const memoryTraceFileSystem = Layer.effect(
   FileSystem.FileSystem,

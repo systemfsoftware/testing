@@ -1,7 +1,7 @@
 import { Span } from '@systemfsoftware/trace-taxonomy'
 import { Effect, Schema as S } from 'effect'
 import { describe, expect, it } from 'tstyche'
-import type { PlaceOrder, PlaceOrderAttrs } from '../tests/__fixtures__/declared-span.fixture.js'
+import type { PlaceOrder, PlaceOrderAttrs } from './declared-span.fixture.js'
 
 declare const placeOrder: typeof PlaceOrder
 

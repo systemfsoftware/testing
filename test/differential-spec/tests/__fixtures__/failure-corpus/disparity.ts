@@ -4,7 +4,7 @@ import { Effect } from 'effect'
 import { integers } from '../arbitraries.js'
 import type { CorpusFixture } from './record.js'
 
-export const defectFile = 'packages/sim/differential-spec/tests/__fixtures__/failure-corpus/disparity.ts'
+export const defectFile = 'test/differential-spec/tests/__fixtures__/failure-corpus/disparity.ts'
 
 const reference = (value: number): Effect.Effect<number> => Effect.succeed(value * 2)
 

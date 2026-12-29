@@ -4,7 +4,7 @@ import { Context, Effect, Layer, Match, Ref } from 'effect'
 import { LockCommand, lockModel } from '../lock.model.js'
 import type { CorpusFixture } from './record.js'
 
-export const defectFile = 'packages/sim/conformance-spec/tests/__fixtures__/failure-corpus/judgement-failure.ts'
+export const defectFile = 'test/conformance-spec/tests/__fixtures__/failure-corpus/judgement-failure.ts'
 
 interface LockHandle {
   readonly tryAcquire: (key: string) => Effect.Effect<boolean>

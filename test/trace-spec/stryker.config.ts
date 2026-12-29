@@ -23,6 +23,12 @@ const config: PartialStrykerOptions = defineConfig({
   thresholds: { high: 100, low: 100, break: 100 },
   dryRunTimeoutMinutes: 10,
   ignorePatterns: [],
+  mutate: [
+    '../../packages/trace/trace-spec/src/**/*.workflow.ts',
+    '!../../packages/trace/trace-spec/src/**/__tests__/**',
+    '!../../packages/trace/trace-spec/src/**/__fixtures__/**',
+    '!../../packages/trace/trace-spec/src/**/__mocks__/**',
+  ],
 })
 
 export default config

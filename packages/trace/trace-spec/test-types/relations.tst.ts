@@ -7,7 +7,7 @@ import {
   Settle,
   spanRecord,
   TRACE_ID,
-} from '../tests/__fixtures__/fulfillment-trace.fixture.js'
+} from './relations.fixture.js'
 
 describe('Rel', () => {
   it('Should_BeEvaluationAnsweringVerdictUnion_When_RelationConstructed', () => {
