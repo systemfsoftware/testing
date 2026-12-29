@@ -41,6 +41,17 @@ export const Disjoint = Schema.Struct({
 
 export type Disjoint = typeof Disjoint.Type
 
+const RareWidth = 600
+const RareLeftValues = Array.from({ length: RareWidth }, (_, index) => index)
+const RareRightValues = Array.from({ length: RareWidth }, (_, index) => index + RareWidth - 1)
+
+export const RareOverlap = Schema.Struct({
+  left: Schema.Literals(RareLeftValues),
+  right: Schema.Literals(RareRightValues),
+})
+
+export type RareOverlap = typeof RareOverlap.Type
+
 const Token = Schema.Struct({ value: Schema.String })
 
 export const Triple = Schema.Struct({

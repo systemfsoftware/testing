@@ -15,6 +15,7 @@ import {
   DomainPair,
   Nested,
   type NestedCommand,
+  RareOverlap,
   Triple,
 } from './__fixtures__/property-matching-fields.schema.js'
 
@@ -386,4 +387,21 @@ it('Should_KeepTheClassInstance_When_ClassFieldIsMatched', function*({ expect })
     allInstances: true,
     matchedSeen: true,
   })
+})
+
+it('Should_AcceptAPairMatchedInALaterBatch_When_NoDrawMatchesInTheFirst', function*({ expect }) {
+  const record = yield* Effect.promise(() =>
+    recordOfProperty({
+      name: '∀command_RareOverlap_⊆Literals',
+      spec: {
+        of: { command: RareOverlap },
+        subject: (): boolean => true,
+        matchingFields: [['command.left', 'command.right']],
+        runs: 5,
+        arbitrary: { seed: 1 },
+      },
+      holds: () => true,
+    })
+  )
+  yield* expect(record).toEqual(undefined)
 })

@@ -88,8 +88,15 @@ interface MatchState<G extends Gens> {
   readonly held: ReadonlyArray<MatchingFieldPair>
 }
 
+interface BatchCheck {
+  readonly found: Option.Option<FoundValues>
+  readonly drawn: number
+  readonly accepted: boolean
+}
+
 const SAMPLE_COUNT = 200
-const SAMPLE_OPTIONS: Arbitrary.SampleOptions = { count: SAMPLE_COUNT, size: 10, seed: 0, maxDiscards: 2000 }
+const SAMPLE_SEEDS: ReadonlyArray<number> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+const NO_BATCH: BatchCheck = { found: Option.none(), drawn: 0, accepted: false }
 const NO_HELD: ReadonlyArray<MatchingFieldPair> = []
 const DIGITS = /^\d+$/u
 
@@ -109,11 +116,7 @@ const indexOfSegment = (segment: string): Option.Option<number> =>
 const asObject = (value: Opaque): Option.Option<object> =>
   Option.filter(Option.fromNullishOr(value), (held): held is object => typeof held === 'object')
 
-const leafOption = (value: Option.Option<Opaque>): Option.Option<Opaque> =>
-  Option.isSome(value) ? Option.some(value) : Option.none()
-
-const leafAt = (value: Opaque): Option.Option<Opaque> =>
-  Option.isOption(value) ? leafOption(value) : Option.fromNullishOr(value)
+const leafAt = (value: Opaque): Option.Option<Opaque> => Option.fromNullishOr(value)
 
 const ownValue = (object: object, key: string): Option.Option<Opaque> =>
   Object.hasOwn(object, key) ? Option.fromNullishOr(Reflect.get(object, key)) : Option.none()
@@ -285,17 +288,17 @@ const refuseArbitrary = (key: string): never =>
     `✗ matchingFields: found an Arbitrary at \`${key}\`, not a Schema. Write that input as a Schema so its fields can be shared and the changed value checked.`,
   )
 
-const refuseUnheld = (pair: MatchingFieldPair): never =>
+const refuseUnheld = (pair: MatchingFieldPair, drawn: number): never =>
   refuse(
     `✗ matchingFields ${
       pairText(pair)
-    }: no draw held both paths in the ${SAMPLE_COUNT} sampled draws. Write a pair whose paths occur together in drawn values, or remove this pair from matchingFields.`,
+    }: no draw held both paths in the ${drawn} sampled draws. Write a pair whose paths occur together in drawn values, or remove this pair from matchingFields.`,
   )
 
-const refuseUnmatched = (pair: MatchingFieldPair, found: FoundValues): never => {
+const refuseUnmatched = (pair: MatchingFieldPair, found: FoundValues, drawn: number): never => {
   const [leftPath, rightPath] = pair
   return refuse(
-    `✗ matchingFields ${pairText(pair)}: no copy was accepted; found \`${leftPath}\` = ${
+    `✗ matchingFields ${pairText(pair)}: no copy was accepted in the ${drawn} sampled draws; found \`${leftPath}\` = ${
       witnessOf(found.left).rendered
     } and \`${rightPath}\` = ${
       witnessOf(found.right).rendered
@@ -325,8 +328,18 @@ const schemaOf = (of: Gens): Schema.Top => {
   return isTupleOf(of) ? Schema.Tuple(entries.map(([, schema]) => schema)) : Schema.Struct(fieldsOf(entries))
 }
 
-const samplesOf = <G extends Gens>(base: Arbitrary.Arbitrary<Values<G>>): ReadonlyArray<Values<G>> =>
-  Exit.match(Effect.runSyncExit(Arbitrary.sampleEffect(base, SAMPLE_OPTIONS)), {
+const sampleOptionsOf = (seed: number): Arbitrary.SampleOptions => ({
+  count: SAMPLE_COUNT,
+  size: 10,
+  seed,
+  maxDiscards: 2000,
+})
+
+const samplesOf = <G extends Gens>(
+  base: Arbitrary.Arbitrary<Values<G>>,
+  seed: number,
+): ReadonlyArray<Values<G>> =>
+  Exit.match(Effect.runSyncExit(Arbitrary.sampleEffect(base, sampleOptionsOf(seed))), {
     onSuccess: (drawn) => drawn,
     onFailure: (): ReadonlyArray<Values<G>> => [],
   })
@@ -350,25 +363,48 @@ const anyCopyOf = <G extends Gens>(
   pair: MatchingFieldPair,
 ): boolean => samples.some((sample) => copyAccepted<G>(schema, sample, pair))
 
-const validateHeld = <G extends Gens>(
+const checkBatch = <G extends Gens>(
   schema: Schema.Top,
-  samples: ReadonlyArray<Values<G>>,
+  base: Arbitrary.Arbitrary<Values<G>>,
   pair: MatchingFieldPair,
-  found: FoundValues,
-): void => {
-  if (anyCopyOf<G>(schema, samples, pair)) return
-  refuseUnmatched(pair, found)
+  seed: number,
+  previous: BatchCheck,
+): BatchCheck => {
+  const samples = samplesOf<G>(base, seed)
+  return {
+    found: Option.orElse(previous.found, () => firstHeldOf(samples, pair)),
+    drawn: previous.drawn + samples.length,
+    accepted: anyCopyOf<G>(schema, samples, pair),
+  }
 }
+
+const checkBatches = <G extends Gens>(
+  schema: Schema.Top,
+  base: Arbitrary.Arbitrary<Values<G>>,
+  pair: MatchingFieldPair,
+  seeds: ReadonlyArray<number>,
+  previous: BatchCheck,
+): BatchCheck =>
+  Option.match(Option.fromNullishOr(seeds[0]), {
+    onNone: () => previous,
+    onSome: (seed) => {
+      const next = checkBatch<G>(schema, base, pair, seed, previous)
+      return next.accepted ? next : checkBatches<G>(schema, base, pair, seeds.slice(1), next)
+    },
+  })
 
 const validatePair = <G extends Gens>(
   schema: Schema.Top,
-  samples: ReadonlyArray<Values<G>>,
+  base: Arbitrary.Arbitrary<Values<G>>,
   pair: MatchingFieldPair,
-): void =>
-  Option.match(firstHeldOf(samples, pair), {
-    onNone: () => refuseUnheld(pair),
-    onSome: (found) => validateHeld<G>(schema, samples, pair, found),
+): void => {
+  const check = checkBatches<G>(schema, base, pair, SAMPLE_SEEDS, NO_BATCH)
+  if (check.accepted) return
+  Option.match(check.found, {
+    onNone: () => refuseUnheld(pair, check.drawn),
+    onSome: (found) => refuseUnmatched(pair, found, check.drawn),
   })
+}
 
 const hasPairs = (pairs: MatchingFieldsInput | undefined): pairs is MatchingFieldsInput =>
   pairs !== undefined && pairs.length > 0
@@ -379,8 +415,7 @@ const matchedArbitrary = <G extends Gens>(
   pairs: MatchingFieldsInput,
 ): Arbitrary.Arbitrary<Values<G>> => {
   const schema = schemaOf(of)
-  const samples = samplesOf<G>(base)
-  pairs.forEach((pair) => validatePair<G>(schema, samples, pair))
+  pairs.forEach((pair) => validatePair<G>(schema, base, pair))
   const draw = Arbitrary.all({
     values: base,
     matched: Arbitrary.schema(Schema.Boolean),
