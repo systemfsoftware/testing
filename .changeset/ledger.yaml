@@ -46,3 +46,8 @@
   dir: packages/runner/vitest
   intents:
     - platform-node-is-yours
+"@systemfsoftware/vitest@4.7.0":
+  dir: packages/runner/vitest
+  intents:
+    - coverage-draws-keep-size
+    - property-matching-fields

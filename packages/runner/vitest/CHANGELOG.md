@@ -1,5 +1,13 @@
 # @systemfsoftware/vitest
 
+## 4.7.0
+
+### Minor Changes
+
+- Coverage top-up draws now keep the property's configured generation size and discard cap, so a label that needs larger inputs is judged at the property's size. A positive coverage minimum too low for the judge to ever fail is refused with `InvalidCoverageMinimum` when the property is registered.
+
+- A property can name pairs of field paths in its drawn input with `matchingFields`. Part of its draws give both fields one shared value drawn from their schemas, so branches that need equal fields are reached without a hand-written generator; the rest stay independent.
+
 ## 4.6.0
 
 ### Minor Changes
