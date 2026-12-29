@@ -63,6 +63,17 @@ export class InvalidBudget extends S.TaggedError<InvalidBudget, { readonly brand
 }
 
 /** @internal */
+export class InvalidFieldMatch
+  extends S.TaggedError<InvalidFieldMatch, { readonly brand: unique symbol }>()('InvalidFieldMatch', {
+    detail: S.String,
+  })
+{
+  override get message(): string {
+    return this.detail
+  }
+}
+
+/** @internal */
 export class FailureRecordRefused
   extends S.TaggedError<FailureRecordRefused, { readonly brand: unique symbol }>()('FailureRecordRefused', {
     breaches: Breaches,

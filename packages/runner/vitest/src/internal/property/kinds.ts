@@ -7,8 +7,9 @@
  * functions, and the kind relates their outputs with Effect's structural `Equal`.
  */
 import * as Equal from 'effect/Equal'
-import type { ElementValues, Gens, PropertySpec, Values } from './engine.js'
+import type { CheckedPropertySpec, ElementValues, Gens, Values } from './engine.js'
 import { NonTupleOf } from './error.schema.js'
+import type { MatchingFieldsInput } from './matching.js'
 
 /** @internal */
 export type LawKind = 'model' | 'metamorphic' | 'roundTrip' | 'invariant' | 'idempotent' | 'deterministic'
@@ -36,37 +37,68 @@ export interface MetamorphicRelation<G extends Gens, A> {
  * @internal
  */
 export interface LawApi {
-  readonly model: <const G extends Gens, A, N extends number, S extends LawSubject<G, A>>(
+  readonly model: <
+    const G extends Gens,
+    A,
+    N extends number,
+    S extends LawSubject<G, A>,
+    const M extends MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
     oracle: LawSubject<G, A>,
   ) => void
-  readonly metamorphic: <const G extends Gens, A, N extends number, S extends LawSubject<G, A>>(
+  readonly metamorphic: <
+    const G extends Gens,
+    A,
+    N extends number,
+    S extends LawSubject<G, A>,
+    const M extends MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
     relation: MetamorphicRelation<G, A>,
   ) => void
-  readonly roundTrip: <const G extends Gens, E, N extends number, S extends LawSubject<G, E>>(
+  readonly roundTrip: <
+    const G extends Gens,
+    E,
+    N extends number,
+    S extends LawSubject<G, E>,
+    const M extends MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
     decode: (encoded: E) => Values<G>,
   ) => void
-  readonly invariant: <const G extends Gens, A, N extends number, S extends LawSubject<G, A>>(
+  readonly invariant: <
+    const G extends Gens,
+    A,
+    N extends number,
+    S extends LawSubject<G, A>,
+    const M extends MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
     holds: (output: A, ...values: ReadonlyArray<ElementValues<G>>) => boolean,
   ) => void
   readonly idempotent: <
     const G extends Gens,
     N extends number,
     S extends (value: ElementValues<G>) => ElementValues<G>,
+    const M extends MatchingFieldsInput = readonly [],
   >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
   ) => void
-  readonly deterministic: <const G extends Gens, A, N extends number, S extends LawSubject<G, A>>(
+  readonly deterministic: <
+    const G extends Gens,
+    A,
+    N extends number,
+    S extends LawSubject<G, A>,
+    const M extends MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
   ) => void
 }
 
