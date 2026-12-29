@@ -495,64 +495,76 @@ it('Should_RenderTheInterruptLayer_When_TheCauseWasInterrupted', function*({ exp
   }).toEqual({ interrupted: true, effectCause: false })
 })
 
+type SummaryValue =
+  | { readonly length: number }
+  | ReadonlyArray<number>
+  | Error
+  | { readonly _tag: string; readonly user: string }
+  | string
+  | bigint
+  | null
+  | undefined
+
+const namedSlopError = (): Error => {
+  const error = new Error('first line\nsecond line')
+  error.name = 'Slop'
+  return error
+}
+
 const summaryCases: ReadonlyArray<{
   readonly name: string
-  readonly value: () => unknown
+  readonly value: SummaryValue
   readonly expected: string
 }> = [
   {
     name: 'Should_RenderAnUntaggedObjectAsItsOwnRecord_When_TheValueIsNotAnError',
-    value: () => ({ length: 2 }),
+    value: { length: 2 },
     expected: '{"length":2}',
   },
   {
     name: 'Should_RenderAListAsItsElements_When_TheValueIsAnArray',
-    value: () => [1, 2],
+    value: [1, 2],
     expected: '[1,2]',
   },
   {
     name: 'Should_NameAnErrorWithItsOneLineMessage_When_TheValueIsAnError',
-    value: () => {
-      const error = new Error('first line\nsecond line')
-      error.name = 'Slop'
-      return error
-    },
+    value: namedSlopError(),
     expected: 'Slop: first line',
   },
   {
     name: 'Should_RenderTagAndFields_When_TheTaggedValueHasNoMessage',
-    value: () => ({ _tag: 'AccessDenied', user: 'bob' }),
+    value: { _tag: 'AccessDenied', user: 'bob' },
     expected: 'AccessDenied {"user":"bob"}',
   },
   {
     name: 'Should_QuoteTextAndKeepAnEmptyStringEmpty_When_TheValueIsAString',
-    value: () => 'text',
+    value: 'text',
     expected: '"text"',
   },
   {
     name: 'Should_KeepAnEmptyStringEmpty_When_TheValueIsAnEmptyString',
-    value: () => '',
+    value: '',
     expected: '',
   },
   {
     name: 'Should_RenderABigInt_When_TheValueIsABigInt',
-    value: () => 7n,
+    value: 7n,
     expected: '7n',
   },
   {
     name: 'Should_RenderNull_When_TheValueIsNull',
-    value: () => null,
+    value: null,
     expected: 'null',
   },
   {
     name: 'Should_RenderUndefined_When_TheValueIsUndefined',
-    value: () => undefined,
+    value: undefined,
     expected: 'undefined',
   },
 ]
 
 it.each(summaryCases)('$name', function*({ value, expected }, { expect }) {
-  yield* expect(summaryOf(value())).toEqual(expected)
+  yield* expect(summaryOf(value)).toEqual(expected)
 })
 
 it('Should_KeepTheWholeCauseMessage_When_TheChainLayerHasThreeLines', function*({ expect }) {

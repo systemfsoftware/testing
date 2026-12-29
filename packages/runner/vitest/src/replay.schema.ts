@@ -548,4 +548,10 @@ if (import.meta.vitest !== void 0) {
       (grammar.accepts(text) === namesAReplayChannel(text)) &&
       (grammar.accepts(boundary) === namesAReplayChannel(boundary)),
   )
+
+  it('Should_RefuseTheText_When_ItNamesNoSeedAndPath', function*({ expect }) {
+    yield* expect(
+      ['seed=-3;path=', 'seed=;path=1', 'foo'].map((text) => Option.isNone(decodeChannel(text))),
+    ).toEqual([true, true, true])
+  })
 }
