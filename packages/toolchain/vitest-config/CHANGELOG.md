@@ -1,5 +1,11 @@
 # @systemfsoftware/vitest-config
 
+## 0.3.2
+
+### Patch Changes
+
+- Move test suites out of libraries into private test packages; the alchemy-stack-layer manifest keeps only its source unit test script.
+
 ## 0.3.1
 
 ### Patch Changes

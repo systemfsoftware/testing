@@ -1,5 +1,11 @@
 # @systemfsoftware/alchemy-stack-layer
 
+## 0.1.9
+
+### Patch Changes
+
+- Move test suites out of libraries into private test packages; the alchemy-stack-layer manifest keeps only its source unit test script.
+
 ## 0.1.8
 
 ### Patch Changes
