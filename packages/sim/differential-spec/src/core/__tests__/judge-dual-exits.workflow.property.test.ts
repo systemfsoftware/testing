@@ -2,13 +2,7 @@ import { it } from '@systemfsoftware/vitest'
 import { Schema } from 'effect'
 import { absurd } from 'effect/Function'
 import * as Result from 'effect/Result'
-import {
-  Agreed,
-  DisagreedByFailureFingerprint,
-  DisagreedByOutput,
-  type DualExitJudgement,
-  JudgeDualExits,
-} from '../judge-dual-exits.schema.js'
+import { Agreed, DisagreedByFailureFingerprint, DisagreedByOutput, JudgeDualExits } from '../judge-dual-exits.schema.js'
 import { judgeDualExits } from '../judge-dual-exits.workflow.js'
 
 const decisionOf = <A>(result: Result.Result<A, never>): A =>
@@ -17,31 +11,45 @@ const decisionOf = <A>(result: Result.Result<A, never>): A =>
     onSuccess: (decision: A): A => decision,
   })
 
-const decideOf =
-  (workflow: typeof judgeDualExits) =>
-  (bothSucceeded: boolean, oracleHeld: boolean, failuresMatch: boolean): DualExitJudgement =>
-    decisionOf(workflow(JudgeDualExits.make({ bothSucceeded, oracleHeld, failuresMatch })))
-
 it.prop(
   '∀b_DualExits_≡Agreed',
-  { of: [Schema.Boolean, Schema.Boolean, Schema.Boolean], subject: judgeDualExits },
-  (subject, [bothSucceeded, oracleHeld, failuresMatch]) =>
-    Schema.is(Agreed)(decideOf(subject)(bothSucceeded, oracleHeld, failuresMatch)) ===
-      (bothSucceeded ? oracleHeld : failuresMatch),
+  {
+    of: [JudgeDualExits],
+    subject: judgeDualExits,
+    cover: {
+      oracleHeld: [(command) => command.bothSucceeded && command.oracleHeld, 0.05],
+      failuresMatch: [(command) => !command.bothSucceeded && command.failuresMatch, 0.05],
+    },
+  },
+  (subject, [command]) =>
+    Schema.is(Agreed)(subject(command).pipe(decisionOf)) ===
+      (command.bothSucceeded ? command.oracleHeld : command.failuresMatch),
 )
 
 it.prop(
   '∀b_DualExits_≡DisagreedByOutput',
-  { of: [Schema.Boolean, Schema.Boolean, Schema.Boolean], subject: judgeDualExits },
-  (subject, [bothSucceeded, oracleHeld, failuresMatch]) =>
-    Schema.is(DisagreedByOutput)(decideOf(subject)(bothSucceeded, oracleHeld, failuresMatch)) ===
-      (bothSucceeded && !oracleHeld),
+  {
+    of: [JudgeDualExits],
+    subject: judgeDualExits,
+    cover: {
+      oracleFailed: [(command) => command.bothSucceeded && !command.oracleHeld, 0.05],
+    },
+  },
+  (subject, [command]) =>
+    Schema.is(DisagreedByOutput)(subject(command).pipe(decisionOf)) ===
+      (command.bothSucceeded && !command.oracleHeld),
 )
 
 it.prop(
   '∀b_DualExits_≡DisagreedByFingerprint',
-  { of: [Schema.Boolean, Schema.Boolean, Schema.Boolean], subject: judgeDualExits },
-  (subject, [bothSucceeded, oracleHeld, failuresMatch]) =>
-    Schema.is(DisagreedByFailureFingerprint)(decideOf(subject)(bothSucceeded, oracleHeld, failuresMatch)) ===
-      (!bothSucceeded && !failuresMatch),
+  {
+    of: [JudgeDualExits],
+    subject: judgeDualExits,
+    cover: {
+      fingerprintMismatch: [(command) => !command.bothSucceeded && !command.failuresMatch, 0.05],
+    },
+  },
+  (subject, [command]) =>
+    Schema.is(DisagreedByFailureFingerprint)(subject(command).pipe(decisionOf)) ===
+      (!command.bothSucceeded && !command.failuresMatch),
 )

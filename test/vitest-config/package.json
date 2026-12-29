@@ -1,0 +1,23 @@
+{
+  "name": "@systemfsoftware/vitest-config-tests",
+  "private": true,
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
+  "description": "Private behaviour suite for @systemfsoftware/vitest-config.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; effect-tsgo oxlint . --format=${f:-default}"
+  },
+  "devDependencies": {
+    "@systemfsoftware/tsconfig": "^2.3.2",
+    "@systemfsoftware/vitest-config": "workspace:^",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:oxlint",
+    "vitest": "catalog:"
+  }
+}
