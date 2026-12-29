@@ -1,4 +1,4 @@
-import { Gherkin, pairwiseFor, type StepError } from '@systemfsoftware/effect-gherkin-spec'
+import { Gherkin, pairwiseFor, type StepError } from '../../mod.js'
 import { it } from '@systemfsoftware/vitest'
 import { Context, Effect, Layer, Ref, Result } from 'effect'
 

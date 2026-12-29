@@ -5,7 +5,7 @@ import {
   VitestTaskRef,
   type VitestTaskContext,
   When,
-} from '@systemfsoftware/effect-gherkin-spec'
+} from '../mod.js'
 import { it } from '@systemfsoftware/vitest'
 import { Effect, Fiber, Ref, Result } from 'effect'
 import { TestClock } from 'effect/testing'

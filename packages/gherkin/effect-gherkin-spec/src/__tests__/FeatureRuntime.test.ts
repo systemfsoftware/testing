@@ -1,4 +1,4 @@
-import { resolveScenarioArgs, StepError } from '@systemfsoftware/effect-gherkin-spec'
+import { resolveScenarioArgs, StepError } from '../mod.js'
 import { it } from '@systemfsoftware/vitest'
 import { Effect, Layer, Result } from 'effect'
 

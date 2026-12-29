@@ -3,7 +3,7 @@ import {
   renderTitle,
   stringifyForTitle,
   tokenizeTemplate,
-} from '@systemfsoftware/effect-gherkin-spec'
+} from '../mod.js'
 import { it } from '@systemfsoftware/vitest'
 import { Result } from 'effect'
 

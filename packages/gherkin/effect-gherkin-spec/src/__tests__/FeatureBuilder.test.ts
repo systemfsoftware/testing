@@ -1,11 +1,10 @@
-import { it, makeFeature } from '@systemfsoftware/effect-gherkin-spec'
-import { Gherkin, Given, Then } from '@systemfsoftware/effect-gherkin-spec'
+import { Gherkin, Given, it, makeFeature, Then } from '../mod.js'
 import { Context, Effect, Layer } from 'effect'
 
 const Feature = makeFeature({ it })
 
 class Widget extends Context.Service<Widget, { readonly label: string }>()(
-  '@systemfsoftware/effect-gherkin-spec/tests/feature-builder-surfaces.integration.test/Widget',
+  '@systemfsoftware/effect-gherkin-spec/__tests__/FeatureBuilder.test/Widget',
 ) {}
 
 const widgetLayer = Layer.succeed(Widget, { label: 'shared' })
