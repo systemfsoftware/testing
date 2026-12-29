@@ -29,7 +29,7 @@ const defineConfigIn = (pkg: string): string =>
     { cwd: `${workspace}${pkg}`, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
   )
 
-it('reads the package name and the workspace root from disk for an exempt package', () => {
+it('Should_ReadPackageNameAndWorkspaceRootFromDisk_When_PackageIsExempt', () => {
   expect(JSON.parse(defineConfigIn('exempt'))).toEqual({
     setupFiles: [],
     provide: {
@@ -39,12 +39,18 @@ it('reads the package name and the workspace root from disk for an exempt packag
   })
 })
 
-it('refuses a guarded package that has no fork linked', () => {
+it('Should_RefuseGuardedPackage_When_NoForkIsLinked', () => {
   expect(() => defineConfigIn('guarded')).toThrow(/guarded-fixture has no "@systemfsoftware\/vitest" linked/u)
 })
 
+interface OutputConfig {
+  readonly silent: string | boolean | null
+  readonly reporters: ReadonlyArray<string> | null
+  readonly sinceLastRun: boolean | null
+}
+
 // The run's markers are set on the child alone: this suite's own process keeps whatever started it.
-const outputIn = (env: Readonly<Record<string, string>>, test: string): unknown =>
+const outputIn = (env: Readonly<Record<string, string>>, test: string): OutputConfig =>
   JSON.parse(
     execFileSync(
       process.execPath,
@@ -64,42 +70,42 @@ const outputIn = (env: Readonly<Record<string, string>>, test: string): unknown 
     ),
   )
 
-it("prints only a failing test's console output on an agent run", () => {
+it('Should_PrintOnlyFailingTestConsoleOutput_When_AnAgentRuns', () => {
   expect(outputIn({ AGENT: '1' }, '{}')).toMatchObject({ silent: 'passed-only', reporters: null })
 })
 
-it('reruns only the tests whose loaded files changed since their last run on an agent run', () => {
+it('Should_RerunOnlyTestsWhoseLoadedFilesChanged_When_AnAgentRuns', () => {
   expect(outputIn({ AGENT: '1' }, '{}')).toMatchObject({ sinceLastRun: true })
 })
 
-it('runs every test on a CI or local run', () => {
+it('Should_RunEveryTest_When_CiOrLocalRun', () => {
   expect(outputIn({ CI: 'true' }, '{}')).toMatchObject({ sinceLastRun: null })
   expect(outputIn({}, '{}')).toMatchObject({ sinceLastRun: null })
 })
 
-it('keeps a sinceLastRun the config sets itself', () => {
+it('Should_KeepSinceLastRunSetByConfig_When_TheConfigSetsIt', () => {
   expect(outputIn({ AGENT: '1' }, '{ sinceLastRun: false }')).toMatchObject({ sinceLastRun: false })
 })
 
-it('adds the failures-only reporter and the annotations on a CI run', () => {
+it('Should_AddFailuresOnlyReporterAndAnnotations_When_CiRuns', () => {
   expect(outputIn({ CI: 'true' }, '{}')).toMatchObject({
     silent: 'passed-only',
     reporters: ['agent', 'github-actions'],
   })
 })
 
-it('sets the output on the root block of a config that declares projects', () => {
+it('Should_SetOutputOnRootBlock_When_ConfigDeclaresProjects', () => {
   expect(outputIn({ CI: 'true' }, '{ projects: [{ test: { name: "unit" } }] }')).toMatchObject({
     silent: 'passed-only',
     reporters: ['agent', 'github-actions'],
   })
 })
 
-it("leaves a local run's output alone", () => {
+it('Should_LeaveLocalRunOutputAlone_When_LocalRun', () => {
   expect(outputIn({}, '{}')).toMatchObject({ silent: null, reporters: null })
 })
 
-it('keeps the output a config sets itself', () => {
+it('Should_KeepOutputSetByConfig_When_TheConfigSetsIt', () => {
   expect(outputIn({ CI: 'true' }, '{ silent: false, reporters: ["dot"] }')).toMatchObject({
     silent: false,
     reporters: ['dot'],

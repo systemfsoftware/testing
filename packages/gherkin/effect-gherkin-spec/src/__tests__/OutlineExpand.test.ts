@@ -3,26 +3,53 @@ import {
   renderTitle,
   stringifyForTitle,
   tokenizeTemplate,
+  type OutlineRow,
+  type TemplateToken,
 } from '../mod.js'
 import { it } from '@systemfsoftware/vitest'
 import { Result } from 'effect'
 
 function sampleFunction(): void {}
 
-const stringifyCases = [
-  { label: 'bigint', value: 123n, rendered: '123' },
-  { label: 'symbol', value: Symbol.for('test_sym'), rendered: 'Symbol(test_sym)' },
-  { label: 'null', value: null, rendered: 'null' },
-  { label: 'undefined', value: undefined, rendered: 'undefined' },
-  { label: 'record', value: { id: 'abc', count: 2 }, rendered: '{"id":"abc","count":2}' },
-  { label: 'list', value: [1, 2, 3], rendered: '[1,2,3]' },
-  { label: 'function', value: sampleFunction, rendered: 'function sampleFunction() {}' },
+type StringifyValue =
+  | bigint
+  | symbol
+  | null
+  | undefined
+  | { readonly id: string; readonly count: number }
+  | ReadonlyArray<number>
+  | (() => void)
+
+const stringifyCases: ReadonlyArray<{
+  readonly name: string
+  readonly value: StringifyValue
+  readonly rendered: string
+}> = [
+  { name: 'Should_StringifyBigInt_When_ValueIsBigInt', value: 123n, rendered: '123' },
+  { name: 'Should_StringifySymbol_When_ValueIsSymbol', value: Symbol.for('test_sym'), rendered: 'Symbol(test_sym)' },
+  { name: 'Should_StringifyNull_When_ValueIsNull', value: null, rendered: 'null' },
+  { name: 'Should_StringifyUndefined_When_ValueIsUndefined', value: undefined, rendered: 'undefined' },
+  {
+    name: 'Should_StringifyRecordAsJson_When_ValueIsRecord',
+    value: { id: 'abc', count: 2 },
+    rendered: '{"id":"abc","count":2}',
+  },
+  { name: 'Should_StringifyListAsJson_When_ValueIsList', value: [1, 2, 3], rendered: '[1,2,3]' },
+  {
+    name: 'Should_StringifyFunctionSource_When_ValueIsFunction',
+    value: sampleFunction,
+    rendered: 'function sampleFunction() {}',
+  },
 ]
 
-const tokenizeCases = [
-  { label: 'a template without tags', template: 'hello world', tokens: [] },
+const tokenizeCases: ReadonlyArray<{
+  readonly name: string
+  readonly template: string
+  readonly tokens: ReadonlyArray<TemplateToken>
+}> = [
+  { name: 'Should_TokenizeEmpty_When_TemplateHasNoTags', template: 'hello world', tokens: [] },
   {
-    label: 'a template with several tags',
+    name: 'Should_TokenizeAllTags_When_TemplateHasSeveralTags',
     template: '<user> buys <item> for <price>',
     tokens: [
       { tag: 'user', rest: ' buys <item> for <price>' },
@@ -31,88 +58,122 @@ const tokenizeCases = [
     ],
   },
   {
-    label: 'a closed tag followed by unclosed markers',
+    name: 'Should_TokenizeClosedTagsOnly_When_TemplateHasUnclosedMarker',
     template: '<first> between <second> trailing <unclosed',
     tokens: [
       { tag: 'first', rest: ' between <second> trailing <unclosed' },
       { tag: 'second', rest: ' trailing <unclosed' },
     ],
   },
-  { label: 'text before the first tag', template: 'prefix<name>', tokens: [{ tag: 'name', rest: '' }] },
-  { label: 'adjacent angle brackets', template: '<>rest', tokens: [{ tag: '', rest: 'rest' }] },
+  {
+    name: 'Should_TokenizeTag_When_TextPrecedesFirstTag',
+    template: 'prefix<name>',
+    tokens: [{ tag: 'name', rest: '' }],
+  },
+  { name: 'Should_TokenizeEmptyTag_When_AdjacentAngleBrackets', template: '<>rest', tokens: [{ tag: '', rest: 'rest' }] },
 ]
 
-const renderCases = [
-  { label: 'every key present', template: '<a> and <b>', row: { a: '1', b: '2' }, title: '1 and 2' },
-  { label: 'a missing key', template: '<a> missing <b>', row: { a: 'found' }, title: 'found missing <b>' },
-  { label: 'a number', template: '<n> items', row: { n: 42 }, title: '42 items' },
-  { label: 'a boolean', template: '<flag> active', row: { flag: true }, title: 'true active' },
+type RenderRow = Record<string, string | number | boolean>
+
+const renderCases: ReadonlyArray<{
+  readonly name: string
+  readonly template: string
+  readonly row: RenderRow
+  readonly title: string
+}> = [
+  {
+    name: 'Should_RenderTitle_When_EveryKeyIsPresent',
+    template: '<a> and <b>',
+    row: { a: '1', b: '2' },
+    title: '1 and 2',
+  },
+  {
+    name: 'Should_RenderTitle_When_AKeyIsMissing',
+    template: '<a> missing <b>',
+    row: { a: 'found' },
+    title: 'found missing <b>',
+  },
+  { name: 'Should_RenderNumber_When_RowValueIsNumber', template: '<n> items', row: { n: 42 }, title: '42 items' },
+  {
+    name: 'Should_RenderBoolean_When_RowValueIsBoolean',
+    template: '<flag> active',
+    row: { flag: true },
+    title: 'true active',
+  },
 ]
+
+type OutlineRecord = Record<string, string>
 
 interface OutlineCase {
-  readonly label: string
-  readonly run: () => unknown
-  readonly expected: unknown
+  readonly name: string
+  readonly template: string
+  readonly rows: ReadonlyArray<OutlineRecord>
+  readonly expected: Result.Result<ReadonlyArray<OutlineRow<OutlineRecord>>, string>
 }
 
 const outlineCases: ReadonlyArray<OutlineCase> = [
   {
-    label: 'rows whose keys match the template',
-    run: () => expandOutline('Valid login for <user>', [{ user: 'alice' }, { user: 'bob' }]),
+    name: 'Should_ExpandOutline_When_RowKeysMatchTemplate',
+    template: 'Valid login for <user>',
+    rows: [{ user: 'alice' }, { user: 'bob' }],
     expected: Result.succeed([
       { row: { user: 'alice' }, title: 'Valid login for alice' },
       { row: { user: 'bob' }, title: 'Valid login for bob' },
     ]),
   },
   {
-    label: 'a template with several tokens',
-    run: () =>
-      expandOutline('<user> buys <item> for <price>', [{ user: 'alice', item: 'book', price: '$10' }]),
+    name: 'Should_ExpandOutline_When_TemplateHasSeveralTokens',
+    template: '<user> buys <item> for <price>',
+    rows: [{ user: 'alice', item: 'book', price: '$10' }],
     expected: Result.succeed([
       { row: { user: 'alice', item: 'book', price: '$10' }, title: 'alice buys book for $10' },
     ]),
   },
   {
-    label: 'an empty row set',
-    run: () => expandOutline('some name', []),
+    name: 'Should_ExpandOutline_When_RowSetIsEmpty',
+    template: 'some name',
+    rows: [],
     expected: Result.succeed([]),
   },
   {
-    label: 'a template without tokens',
-    run: () => expandOutline('Static scenario name', [{ user: 'alice' }]),
+    name: 'Should_ExpandOutline_When_TemplateHasNoTokens',
+    template: 'Static scenario name',
+    rows: [{ user: 'alice' }],
     expected: Result.succeed([{ row: { user: 'alice' }, title: 'Static scenario name' }]),
   },
   {
-    label: 'a missing tag on the first row',
-    run: () => expandOutline('<a> and <b>', [{ a: 'only-a' }]),
+    name: 'Should_FailExpandOutline_When_FirstRowMissesATag',
+    template: '<a> and <b>',
+    rows: [{ a: 'only-a' }],
     expected: Result.fail('scenarioOutline: template tag <b> has no matching row key on row 0 (available: a)'),
   },
   {
-    label: 'a missing tag on a later row',
-    run: () => expandOutline('<user> does <thing>', [{ user: 'a', thing: 'x' }, { user: 'b' }]),
+    name: 'Should_FailExpandOutline_When_LaterRowMissesATag',
+    template: '<user> does <thing>',
+    rows: [{ user: 'a', thing: 'x' }, { user: 'b' }],
     expected: Result.fail(
       'scenarioOutline: template tag <thing> has no matching row key on row 1 (available: user)',
     ),
   },
 ]
 
-it.each(stringifyCases)('stringifyForTitle renders $label', function*(row, { expect }) {
+it.each(stringifyCases)('$name', function*(row, { expect }) {
   yield* expect(stringifyForTitle(row.value)).toBe(row.rendered)
 })
 
-it.each(tokenizeCases)('tokenizeTemplate handles $label', function*(row, { expect }) {
+it.each(tokenizeCases)('$name', function*(row, { expect }) {
   yield* expect(tokenizeTemplate(row.template)).toEqual(row.tokens)
 })
 
-it.each(renderCases)('renderTitle renders $label', function*(row, { expect }) {
+it.each(renderCases)('$name', function*(row, { expect }) {
   yield* expect(renderTitle(row.template, row.row)).toBe(row.title)
 })
 
-it.each(outlineCases)('expandOutline handles $label', function*(row, { expect }) {
-  yield* expect(row.run()).toEqual(row.expected)
+it.each(outlineCases)('$name', function*(row, { expect }) {
+  yield* expect(expandOutline(row.template, row.rows)).toEqual(row.expected)
 })
 
-it('renderTitle uses a custom stringifier', function*({ expect }) {
+it('Should_RenderTitleWithCustomStringifier_When_CustomStringifierProvided', function*({ expect }) {
   yield* expect(renderTitle('Processing item <id>', { id: 99 }, (value) => `custom:${String(value)}`)).toBe(
     'Processing item custom:99',
   )

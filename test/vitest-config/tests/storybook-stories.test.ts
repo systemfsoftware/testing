@@ -39,22 +39,22 @@ const guardedBlocksOf = (config: string): Record<string, boolean> =>
     { cwd: `${workspace}app`, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
   ))
 
-it('leaves the guard off a project whose stories Storybook registers, and keeps it on the rest', () => {
+it('Should_LeaveGuardOffStorybookProjectAndOnRest_When_StorybookRegistersProject', () => {
   expect(guardedBlocksOf(`{ test: { projects: [
     { plugins: [${storybookTest}], test: { name: 'stories' } },
     { plugins: [[{ name: 'react' }]], test: { name: 'unit' } },
   ] } }`)).toEqual({ stories: false, unit: true })
 })
 
-it('leaves the guard off a config with no projects whose stories Storybook registers', () => {
+it('Should_LeaveGuardOffRoot_When_ConfigHasNoProjectsAndStorybookRegistersStories', () => {
   expect(guardedBlocksOf(`{ plugins: [${storybookTest}], test: {} }`)).toEqual({ root: false })
 })
 
-it('keeps the guard on a config with no projects and no Storybook plugin', () => {
+it('Should_KeepGuardOnRoot_When_ConfigHasNoProjectsAndNoStorybookPlugin', () => {
   expect(guardedBlocksOf(`{ plugins: [{ name: 'react' }], test: {} }`)).toEqual({ root: true })
 })
 
-it('leaves the guard off a project that extends a root whose stories Storybook registers', () => {
+it('Should_LeaveGuardOffExtendedProject_When_StorybookRegistersRootStories', () => {
   expect(guardedBlocksOf(`{ plugins: [${storybookTest}], test: { projects: [
     { extends: true, test: { name: 'stories' } },
     { test: { name: 'unit' } },
