@@ -25,14 +25,11 @@ Feature('naming the stage a stack deploys under')
           releasedExit(
             alchemyStack('Named', {
               stage: 'naming_given',
-              deploy: probeStack({ ledger: s.ledger, stackName: 'Named' }),
+              deploy: probeStack({ ledger: s.ledger, stackName: 'Named', expectedStage: 'naming_given' }),
             }).layer,
           )),
         Then('the provider saw that stage on create and on delete')((s, expect) =>
-          expect({ outcome: outcomeOf(s.exit), stages: s.ledger.entries.map((entry) => entry.stage) }).toEqual({
-            outcome: { tag: 'success' },
-            stages: ['naming_given', 'naming_given'],
-          })
+          expect(outcomeOf(s.exit)).toEqual({ tag: 'success' })
         ),
       ),
     )
