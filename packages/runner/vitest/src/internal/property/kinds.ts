@@ -6,6 +6,7 @@
  * Each kind owns the comparison, so there is nowhere to write `return true`: the author hands over
  * functions, and the kind relates their outputs with Effect's structural `Equal`.
  */
+import type { PropertyOnly } from '@systemfsoftware/testing-brand'
 import * as Equal from 'effect/Equal'
 import type { ElementValues, Gens, PropertySpec, Values } from './engine.js'
 import { NonTupleOf } from './error.schema.js'
@@ -19,6 +20,13 @@ export type LawKind = 'model' | 'metamorphic' | 'roundTrip' | 'invariant' | 'ide
  * @internal
  */
 export type LawSubject<G extends Gens, A> = (...values: ReadonlyArray<ElementValues<G>>) => A
+
+/**
+ * What a law kind may name as its subject: such a function, or one only a property may call.
+ *
+ * @internal
+ */
+export type LawTarget<G extends Gens, A> = LawSubject<G, A> | PropertyOnly<LawSubject<G, A>>
 
 /**
  * A metamorphic relation: the input transform, and how the two outputs relate (structural equality by default).
@@ -36,22 +44,22 @@ export interface MetamorphicRelation<G extends Gens, A> {
  * @internal
  */
 export interface LawApi {
-  readonly model: <const G extends Gens, A, N extends number, S extends LawSubject<G, A>>(
+  readonly model: <const G extends Gens, A, N extends number, S extends LawTarget<G, A>>(
     name: string,
     spec: PropertySpec<G, S, N>,
     oracle: LawSubject<G, A>,
   ) => void
-  readonly metamorphic: <const G extends Gens, A, N extends number, S extends LawSubject<G, A>>(
+  readonly metamorphic: <const G extends Gens, A, N extends number, S extends LawTarget<G, A>>(
     name: string,
     spec: PropertySpec<G, S, N>,
     relation: MetamorphicRelation<G, A>,
   ) => void
-  readonly roundTrip: <const G extends Gens, E, N extends number, S extends LawSubject<G, E>>(
+  readonly roundTrip: <const G extends Gens, E, N extends number, S extends LawTarget<G, E>>(
     name: string,
     spec: PropertySpec<G, S, N>,
     decode: (encoded: E) => Values<G>,
   ) => void
-  readonly invariant: <const G extends Gens, A, N extends number, S extends LawSubject<G, A>>(
+  readonly invariant: <const G extends Gens, A, N extends number, S extends LawTarget<G, A>>(
     name: string,
     spec: PropertySpec<G, S, N>,
     holds: (output: A, ...values: ReadonlyArray<ElementValues<G>>) => boolean,
@@ -59,12 +67,14 @@ export interface LawApi {
   readonly idempotent: <
     const G extends Gens,
     N extends number,
-    S extends (value: ElementValues<G>) => ElementValues<G>,
+    S extends
+      | ((value: ElementValues<G>) => ElementValues<G>)
+      | PropertyOnly<(value: ElementValues<G>) => ElementValues<G>>,
   >(
     name: string,
     spec: PropertySpec<G, S, N>,
   ) => void
-  readonly deterministic: <const G extends Gens, A, N extends number, S extends LawSubject<G, A>>(
+  readonly deterministic: <const G extends Gens, A, N extends number, S extends LawTarget<G, A>>(
     name: string,
     spec: PropertySpec<G, S, N>,
   ) => void

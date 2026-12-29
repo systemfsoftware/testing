@@ -73,6 +73,9 @@
     "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; effect-tsgo oxlint . --format=${f:-default}",
     "attw": "attw --pack ."
   },
+  "dependencies": {
+    "@systemfsoftware/testing-brand": "workspace:^"
+  },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@systemfsoftware/arethetypeswrong-cli": "catalog:",

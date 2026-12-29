@@ -242,11 +242,19 @@ export namespace Vitest {
   export type Values<G extends Gens> = Engine.Values<G>
 
   /**
-   * The function under test, handed to the property rather than imported into it.
+   * The function under test, handed to the property rather than imported into it. A `PropertyOnly` value from
+   * `@systemfsoftware/testing-brand`, such as a workflow, is one too: no test can call it, so a property is its only test.
    *
    * @since 4.0.0
    */
-  export type PropertySubject = Engine.PropertySubject
+  export type PropertySubject = Engine.PropertyTarget
+
+  /**
+   * What `holds` receives for a subject: the function inside a `PropertyOnly` value, and any other subject itself.
+   *
+   * @since 4.6.0
+   */
+  export type Opened<S extends PropertySubject> = Engine.Opened<S>
 
   /**
    * A property's subject, its optional budget and its coverage classes. `runs`, when given, must be a
@@ -265,7 +273,7 @@ export namespace Vitest {
   export type EffectProperty<R> = <const G extends Gens, S extends PropertySubject, N extends number, E>(
     name: string,
     spec: PropertySpec<G, S, N>,
-    holds: (subject: S, values: Values<G>) => Effect.Effect<boolean, E, R>,
+    holds: (subject: Opened<S>, values: Values<G>) => Effect.Effect<boolean, E, R>,
   ) => void
 
   /**
@@ -277,11 +285,11 @@ export namespace Vitest {
     <const G extends Gens, S extends PropertySubject, N extends number>(
       name: string,
       spec: PropertySpec<G, S, N>,
-      holds: (subject: S, values: Values<G>) => boolean,
+      holds: (subject: Opened<S>, values: Values<G>) => boolean,
     ): void
     <const G extends Gens, S extends PropertySubject, N extends number>(
       spec: PropertySpec<G, S, N>,
-      holds: (subject: S, values: Values<G>) => boolean,
+      holds: (subject: Opened<S>, values: Values<G>) => boolean,
     ): (name: string) => void
   }
 

@@ -57,6 +57,28 @@ Feature('Judging a property suite')
     )
 
     scenario(
+      'A subject only a property may call is opened for every property and law that names it',
+      Gherkin.Do.pipe(
+        Given('a suite whose subject is closed to plain tests')(
+          'report',
+          () => runFixtures(['property/closed-subject.property.runner.test.ts']),
+        ),
+        Then('each one holds, and the file judges them as one subject')((s, expect) => {
+          const file = fileOf(s.report, 'property/closed-subject.property.runner.test.ts')
+          return expect({ status: file.status, message: file.message, names: namesOf(s.report) }).toEqual({
+            status: 'passed',
+            message: '',
+            names: [
+              '∀n_ClosedSubject_≡OpenedForTheProperty',
+              '∀n_ClosedSubject_∈Integers',
+              'Should_AgreeWithTheSum_When_ALawOpensTheSubject',
+            ],
+          })
+        }),
+      ),
+    )
+
+    scenario(
       'The model law is reported as a pinned property',
       Gherkin.Do.pipe(
         Given('the corpus of property suites a runner must judge')('report', () => runFixtures(CHEATS)),

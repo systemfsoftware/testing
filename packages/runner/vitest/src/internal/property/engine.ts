@@ -7,6 +7,12 @@
  * `of` accepts what upstream accepts — a tuple or record of Schemas or Arbitraries (KTD10) — and `holds`
  * receives the generated values exactly as drawn, typed by the gens that produced them.
  */
+import {
+  isPropertyOnly,
+  type PropertyOnly,
+  PropertyOnlyTypeId,
+  type PropertyProof,
+} from '@systemfsoftware/testing-brand'
 import * as Arbitrary from 'effect/Arbitrary'
 import * as Cause from 'effect/Cause'
 import * as Effect from 'effect/Effect'
@@ -45,7 +51,15 @@ import {
   SelfModelLaw,
   type VerdictKind,
 } from './error.schema.js'
-import { type FileLedger, type Impostor, impostorOf, type Opaque, type Refutation, type Subject } from './impostor.js'
+import {
+  type FileLedger,
+  type Impostor,
+  impostorOf,
+  type Opaque,
+  type Refutation,
+  type Subject,
+  type SubjectFunction,
+} from './impostor.js'
 import {
   deterministicHolds,
   idempotentHolds,
@@ -53,6 +67,7 @@ import {
   type LawApi,
   type LawKind,
   type LawSubject,
+  type LawTarget,
   metamorphicHolds,
   modelHolds,
   roundTripHolds,
@@ -88,6 +103,18 @@ export type ElementValues<G extends Gens> = G extends ReadonlyArray<ArbitraryInp
 /** @internal */
 export type PropertySubject = Subject
 
+/**
+ * What a property may name as its subject: a function, a record of them, or a function only a property may call.
+ *
+ * @internal
+ */
+export type PropertyTarget = PropertySubject | PropertyOnly<SubjectFunction>
+
+/** @internal */
+export type Opened<S extends PropertyTarget> = S extends PropertyOnly<infer Run extends SubjectFunction> ? Run
+  : S extends PropertySubject ? S
+  : never
+
 /** @internal */
 export type CoveragePredicate<G extends Gens> = (...values: ReadonlyArray<ElementValues<G>>) => boolean
 
@@ -97,7 +124,7 @@ type PropertyRuns<N extends number> = number extends N ? number
   : never
 
 /** @internal */
-export interface PropertySpec<G extends Gens, S extends PropertySubject, N extends number> {
+export interface PropertySpec<G extends Gens, S extends PropertyTarget, N extends number> {
   readonly of: G
   readonly subject: S
   /**
@@ -138,15 +165,15 @@ export interface PropertyRuntime<R> {
 
 /** @internal */
 export interface PropApi<R> {
-  readonly prop: <const G extends Gens, S extends PropertySubject, N extends number>(
+  readonly prop: <const G extends Gens, S extends PropertyTarget, N extends number>(
     name: string,
     spec: PropertySpec<G, S, N>,
-    holds: (subject: S, values: Values<G>) => boolean,
+    holds: (subject: Opened<S>, values: Values<G>) => boolean,
   ) => void
-  readonly effectProp: <const G extends Gens, S extends PropertySubject, N extends number, E>(
+  readonly effectProp: <const G extends Gens, S extends PropertyTarget, N extends number, E>(
     name: string,
     spec: PropertySpec<G, S, N>,
-    holds: (subject: S, values: Values<G>) => Effect.Effect<boolean, E, R>,
+    holds: (subject: Opened<S>, values: Values<G>) => Effect.Effect<boolean, E, R>,
   ) => void
   readonly law: LawApi
 }
@@ -1090,6 +1117,21 @@ const programOf = <G extends Gens, S extends PropertySubject, E, R>(
   return registration.runtime.provide(program(registration, task))
 }
 
+/** The one place the runner makes the proof that opens a property-only subject. */
+function propertyProof(): PropertyProof
+function propertyProof(): object {
+  return {}
+}
+
+const openedRun = <Run>(subject: Run | PropertyOnly<Run>): Run =>
+  isPropertyOnly<Run, Run>(subject) ? subject[PropertyOnlyTypeId](propertyProof()) : subject
+
+/** The overload carries `Opened<S>` for callers; the implementation only opens a closed subject. */
+function openedOf<S extends PropertyTarget>(subject: S): Opened<S>
+function openedOf(subject: PropertyTarget): PropertySubject {
+  return openedRun<PropertySubject>(subject)
+}
+
 const isSelfModel = <G extends Gens, A>(subject: LawSubject<G, A>, oracle: LawSubject<G, A>): boolean =>
   Object.is(subject, oracle)
 
@@ -1126,49 +1168,67 @@ export const makeProperty = <R>(runtime: PropertyRuntime<R>): PropApi<R> => {
     runtime.register(name, (_task) => dieWithSite(SelfModelLaw.make({ law: name, site: site ?? null }), site))
   }
 
-  const judged = <G extends Gens, S extends PropertySubject, N extends number>(
+  const judged = <G extends Gens, S extends PropertySubject>(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: PropertySpec<G, S, number>,
     holds: (subject: S, values: Values<G>) => boolean,
   ): void => body(name, spec, holds, 'sync', true)
 
-  const exempted = <G extends Gens, S extends PropertySubject, N extends number>(
+  const exempted = <G extends Gens, S extends PropertySubject>(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: PropertySpec<G, S, number>,
     holds: (subject: S, values: Values<G>) => boolean,
     kind: LawKind,
   ): void => {
     body(`${name} [exempt: ${kind}]`, spec, holds, 'sync', false, { name, kind })
   }
 
-  const model = <G extends Gens, A, N extends number, S extends LawSubject<G, A>>(
+  const model = <G extends Gens, A, N extends number, S extends LawTarget<G, A>>(
     name: string,
     spec: PropertySpec<G, S, N>,
     oracle: LawSubject<G, A>,
-  ): void => isSelfModel(spec.subject, oracle) ? refuseSelfModel(name) : judged(name, spec, modelHolds(oracle))
+  ): void => {
+    const subject = openedRun<LawSubject<G, A>>(spec.subject)
+    return isSelfModel(subject, oracle) ? refuseSelfModel(name) : judged(name, { ...spec, subject }, modelHolds(oracle))
+  }
 
-  const idempotent = <G extends Gens, N extends number, S extends (value: ElementValues<G>) => ElementValues<G>>(
+  const idempotent = <G extends Gens, N extends number, S extends LawTarget<G, ElementValues<G>>>(
     name: string,
     spec: PropertySpec<G, S, N>,
-  ): void => exempted(name, spec, idempotentHolds<G>(), 'idempotent')
+  ): void =>
+    exempted(
+      name,
+      { ...spec, subject: openedRun<LawSubject<G, ElementValues<G>>>(spec.subject) },
+      idempotentHolds<G>(),
+      'idempotent',
+    )
 
-  const deterministic = <G extends Gens, A, N extends number, S extends LawSubject<G, A>>(
+  const deterministic = <G extends Gens, A, N extends number, S extends LawTarget<G, A>>(
     name: string,
     spec: PropertySpec<G, S, N>,
-  ): void => exempted(name, spec, deterministicHolds(), 'deterministic')
+  ): void =>
+    exempted(
+      name,
+      { ...spec, subject: openedRun<LawSubject<G, A>>(spec.subject) },
+      deterministicHolds(),
+      'deterministic',
+    )
 
   const law: LawApi = {
     model,
-    metamorphic: (name, spec, relation) => judged(name, spec, metamorphicHolds(relation)),
-    roundTrip: (name, spec, decode) => judged(name, spec, roundTripHolds(decode)),
-    invariant: (name, spec, holds) => judged(name, spec, invariantHolds(holds)),
+    metamorphic: (name, spec, relation) =>
+      judged(name, { ...spec, subject: openedRun(spec.subject) }, metamorphicHolds(relation)),
+    roundTrip: (name, spec, decode) =>
+      judged(name, { ...spec, subject: openedRun(spec.subject) }, roundTripHolds(decode)),
+    invariant: (name, spec, holds) =>
+      judged(name, { ...spec, subject: openedRun(spec.subject) }, invariantHolds(holds)),
     idempotent,
     deterministic,
   }
 
   return {
-    prop: (name, spec, holds) => body(name, spec, holds, 'sync', true),
-    effectProp: (name, spec, holds) => body(name, spec, holds, 'effect', true),
+    prop: (name, spec, holds) => body(name, { ...spec, subject: openedOf(spec.subject) }, holds, 'sync', true),
+    effectProp: (name, spec, holds) => body(name, { ...spec, subject: openedOf(spec.subject) }, holds, 'effect', true),
     law,
   }
 }

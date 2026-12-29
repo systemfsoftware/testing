@@ -7,6 +7,7 @@ Testing libraries for the systemfsoftware organization.
 | Package                                                                                      | What it does                                                |
 | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | [`@systemfsoftware/vitest`](packages/runner/vitest/README.md)                                | Vitest runner extensions for Effect tests.                  |
+| [`@systemfsoftware/testing-brand`](packages/runner/testing-brand/README.md)                  | A brand for functions that only a property may test.        |
 | [`@systemfsoftware/vitest-conformance`](packages/runner/vitest-conformance/README.md)        | Conformance test suite for the Vitest runner.               |
 | [`@systemfsoftware/vitest-config`](packages/toolchain/vitest-config/README.md)               | Shared Vitest configuration and the agent-scope test guard. |
 | [`@systemfsoftware/stryker-config`](packages/toolchain/stryker-config/README.md)             | Shared Stryker mutation-testing configuration.              |
