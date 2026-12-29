@@ -7,13 +7,13 @@
 import * as Arbitrary from 'effect/Arbitrary'
 import * as Effect from 'effect/Effect'
 import * as Exit from 'effect/Exit'
-import * as Function from 'effect/Function'
 import * as Option from 'effect/Option'
 import * as Schema from 'effect/Schema'
 import { InvalidFieldMatch } from '../errors.schema.js'
 import { witnessOf } from '../failure-record.js'
 import type { ArbitraryInput, Gens, Values } from './engine.js'
 import type { Opaque } from './impostor.js'
+import { sampleOptionsOf } from './sample-options.js'
 
 type TemplateKey<K> = K extends string | number ? `${K}` : never
 
@@ -328,21 +328,24 @@ const schemaOf = (of: Gens): Schema.Top => {
   return isTupleOf(of) ? Schema.Tuple(entries.map(([, schema]) => schema)) : Schema.Struct(fieldsOf(entries))
 }
 
-const sampleOptionsOf = (seed: number): Arbitrary.SampleOptions => ({
-  count: SAMPLE_COUNT,
-  size: 10,
-  seed,
-  maxDiscards: 2000,
-})
-
 const samplesOf = <G extends Gens>(
   base: Arbitrary.Arbitrary<Values<G>>,
   seed: number,
+  options: Arbitrary.CheckOptions,
 ): ReadonlyArray<Values<G>> =>
-  Exit.match(Effect.runSyncExit(Arbitrary.sampleEffect(base, sampleOptionsOf(seed))), {
-    onSuccess: (drawn) => drawn,
-    onFailure: (): ReadonlyArray<Values<G>> => [],
-  })
+  Exit.match(
+    Effect.runSyncExit(
+      Arbitrary.sampleEffect(base, {
+        ...sampleOptionsOf(options),
+        count: SAMPLE_COUNT,
+        seed,
+      }),
+    ),
+    {
+      onSuccess: (drawn) => drawn,
+      onFailure: (): ReadonlyArray<Values<G>> => [],
+    },
+  )
 
 const firstHeldOf = (samples: ReadonlyArray<Opaque>, pair: MatchingFieldPair): Option.Option<FoundValues> =>
   Option.firstSomeOf(samples.map((sample) => readPair(sample, pair)))
@@ -368,9 +371,10 @@ const checkBatch = <G extends Gens>(
   base: Arbitrary.Arbitrary<Values<G>>,
   pair: MatchingFieldPair,
   seed: number,
+  options: Arbitrary.CheckOptions,
   previous: BatchCheck,
 ): BatchCheck => {
-  const samples = samplesOf<G>(base, seed)
+  const samples = samplesOf<G>(base, seed, options)
   return {
     found: Option.orElse(previous.found, () => firstHeldOf(samples, pair)),
     drawn: previous.drawn + samples.length,
@@ -383,13 +387,14 @@ const checkBatches = <G extends Gens>(
   base: Arbitrary.Arbitrary<Values<G>>,
   pair: MatchingFieldPair,
   seeds: ReadonlyArray<number>,
+  options: Arbitrary.CheckOptions,
   previous: BatchCheck,
 ): BatchCheck =>
   Option.match(Option.fromNullishOr(seeds[0]), {
     onNone: () => previous,
     onSome: (seed) => {
-      const next = checkBatch<G>(schema, base, pair, seed, previous)
-      return next.accepted ? next : checkBatches<G>(schema, base, pair, seeds.slice(1), next)
+      const next = checkBatch<G>(schema, base, pair, seed, options, previous)
+      return next.accepted ? next : checkBatches<G>(schema, base, pair, seeds.slice(1), options, next)
     },
   })
 
@@ -397,8 +402,9 @@ const validatePair = <G extends Gens>(
   schema: Schema.Top,
   base: Arbitrary.Arbitrary<Values<G>>,
   pair: MatchingFieldPair,
+  options: Arbitrary.CheckOptions,
 ): void => {
-  const check = checkBatches<G>(schema, base, pair, SAMPLE_SEEDS, NO_BATCH)
+  const check = checkBatches<G>(schema, base, pair, SAMPLE_SEEDS, options, NO_BATCH)
   if (check.accepted) return
   Option.match(check.found, {
     onNone: () => refuseUnheld(pair, check.drawn),
@@ -413,9 +419,10 @@ const matchedArbitrary = <G extends Gens>(
   of: G,
   base: Arbitrary.Arbitrary<Values<G>>,
   pairs: MatchingFieldsInput,
+  options: Arbitrary.CheckOptions,
 ): Arbitrary.Arbitrary<Values<G>> => {
   const schema = schemaOf(of)
-  pairs.forEach((pair) => validatePair<G>(schema, base, pair))
+  pairs.forEach((pair) => validatePair<G>(schema, base, pair, options))
   const draw = Arbitrary.all({
     values: base,
     matched: Arbitrary.schema(Schema.Boolean),
@@ -427,21 +434,11 @@ const matchedArbitrary = <G extends Gens>(
   )
 }
 
-const withMatchingFieldsImpl = <G extends Gens>(
+/** @internal */
+export const withMatchingFields = <G extends Gens>(
   of: G,
   base: Arbitrary.Arbitrary<Values<G>>,
   matchingFields: MatchingFieldsInput | undefined,
-): Arbitrary.Arbitrary<Values<G>> => hasPairs(matchingFields) ? matchedArbitrary(of, base, matchingFields) : base
-
-/** @internal */
-export const withMatchingFields: {
-  <G extends Gens>(
-    of: G,
-    base: Arbitrary.Arbitrary<Values<G>>,
-    matchingFields: MatchingFieldsInput | undefined,
-  ): Arbitrary.Arbitrary<Values<G>>
-  <G extends Gens>(
-    base: Arbitrary.Arbitrary<Values<G>>,
-    matchingFields: MatchingFieldsInput | undefined,
-  ): (of: G) => Arbitrary.Arbitrary<Values<G>>
-} = Function.dual(3, withMatchingFieldsImpl)
+  options: Arbitrary.CheckOptions,
+): Arbitrary.Arbitrary<Values<G>> =>
+  hasPairs(matchingFields) ? matchedArbitrary(of, base, matchingFields, options) : base

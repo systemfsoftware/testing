@@ -67,6 +67,7 @@ import {
 } from './kinds.js'
 import { type MatchingFieldsInput, type MatchingFieldsValid, withMatchingFields } from './matching.js'
 import { plainReplayTextOf, refutedReplayTextOf, rootTokensOf, selectReplayEntry, tokenOfReplay } from './replay.js'
+import { sampleOptionsOf } from './sample-options.js'
 import {
   decodeStoreLines,
   entriesForProperty,
@@ -387,8 +388,9 @@ const baseArbitraryOf = (of: Gens): Arbitrary.Arbitrary<Opaque> =>
 
 const withMatchingFieldsFor = <G extends Gens>(
   of: G,
+  options: Arbitrary.CheckOptions,
   matchingFields: MatchingFieldsInput,
-): Arbitrary.Arbitrary<Values<G>> => withMatchingFields(of, arbitraryOf(of), matchingFields)
+): Arbitrary.Arbitrary<Values<G>> => withMatchingFields(of, arbitraryOf(of, options), matchingFields, options)
 
 /**
  * The Arbitrary of the generated values. The overload carries `Values<G>` for callers; the implementation
@@ -396,10 +398,15 @@ const withMatchingFieldsFor = <G extends Gens>(
  */
 function arbitraryOf<G extends Gens>(
   of: G,
+  options: Arbitrary.CheckOptions,
   matchingFields?: MatchingFieldsInput,
 ): Arbitrary.Arbitrary<Values<G>>
-function arbitraryOf(of: Gens, matchingFields?: MatchingFieldsInput): Arbitrary.Arbitrary<Opaque> {
-  return matchingFields === undefined ? baseArbitraryOf(of) : withMatchingFieldsFor(of, matchingFields)
+function arbitraryOf(
+  of: Gens,
+  options: Arbitrary.CheckOptions,
+  matchingFields?: MatchingFieldsInput,
+): Arbitrary.Arbitrary<Opaque> {
+  return matchingFields === undefined ? baseArbitraryOf(of) : withMatchingFieldsFor(of, options, matchingFields)
 }
 
 const minimumOf = <G extends Gens>(entry: CoverageEntry<G>): number => entry[1]
@@ -435,10 +442,9 @@ const drawFor = <G extends Gens>(
       const soFar = Effect.runSync(Ref.getAndUpdate(drawn, (total) => total + count))
       const sampled = Effect.runSync(
         Arbitrary.sampleEffect(arbitrary, {
+          ...sampleOptionsOf(options),
           count,
           seed: topUpSeed(seed, soFar),
-          size: options.size,
-          maxDiscards: options.maxDiscards,
         }).pipe(Effect.orDie),
       )
       return sampled.map((values) => satisfiedLabels(entries, values))
@@ -1150,7 +1156,7 @@ const program = <G extends Gens, S extends PropertySubject, E, R>(
       const hash = identityHash(task.identity)
       const replayText = settings.replay
       const entry = Option.getOrUndefined(yield* replayEntryOf(replayText, hash, registration.site))
-      const arbitrary = arbitraryOf(registration.spec.of, registration.spec.matchingFields)
+      const arbitrary = arbitraryOf(registration.spec.of, baseBudget.options, registration.spec.matchingFields)
       yield* Option.match(Option.fromNullishOr(entry), {
         onNone: () => storeRun(registration, budgeted, baseBudget, arbitrary, hash),
         onSome: (replay) => replayRun(registration, baseBudget, arbitrary, hash, replay, Option.getOrThrow(replayText)),
