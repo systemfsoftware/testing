@@ -22,7 +22,7 @@ it.prop(
     },
   },
   (subject, [command]) =>
-    Schema.is(Agreed)(subject(command).pipe(decisionOf)) ===
+    Schema.is(Agreed)(subject.decide(command).pipe(decisionOf)) ===
       (command.bothSucceeded ? command.oracleHeld : command.failuresMatch),
 )
 
@@ -36,7 +36,7 @@ it.prop(
     },
   },
   (subject, [command]) =>
-    Schema.is(DisagreedByOutput)(subject(command).pipe(decisionOf)) ===
+    Schema.is(DisagreedByOutput)(subject.decide(command).pipe(decisionOf)) ===
       (command.bothSucceeded && !command.oracleHeld),
 )
 
@@ -50,6 +50,6 @@ it.prop(
     },
   },
   (subject, [command]) =>
-    Schema.is(DisagreedByFailureFingerprint)(subject(command).pipe(decisionOf)) ===
+    Schema.is(DisagreedByFailureFingerprint)(subject.decide(command).pipe(decisionOf)) ===
       (!command.bothSucceeded && !command.failuresMatch),
 )

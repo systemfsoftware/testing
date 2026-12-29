@@ -8,9 +8,10 @@
  * everything they wake run to a stop before the next one. State lives in the
  * factory closures; nothing module-level survives a release.
  */
-import { Clock, Duration, Effect } from 'effect'
+import { Clock, Duration, Effect, Option } from 'effect'
 
 import type { TestClock } from '../Kernel/TestClock.js'
+import { InvalidTestClockDuration } from '../Kernel/TestClockErrors.schema.js'
 
 const NANOS_PER_MILLI = 1_000_000n
 
@@ -198,10 +199,11 @@ export interface RegisteredTestClock extends TestClock {
 export const makeTestClock = (live: KernelClock): RegisteredTestClock => {
   const time = makeVirtualTime()
   const requests: Array<TimeRequest> = []
-  const adjust = (duration: Duration.Input): Effect.Effect<void> =>
-    Effect.suspend(() =>
-      requestMoveTo(requests, time.currentTimeMillisUnsafe() + Duration.toMillis(Duration.fromInputUnsafe(duration)))
-    )
+  const adjust = (duration: Duration.Input): Effect.Effect<void, InvalidTestClockDuration> =>
+    Option.match(Duration.fromInput(duration), {
+      onNone: () => Effect.fail(InvalidTestClockDuration.make({ input: String(duration) })),
+      onSome: (parsed) => requestMoveTo(requests, time.currentTimeMillisUnsafe() + Duration.toMillis(parsed)),
+    })
   const setTime = (timestamp: number): Effect.Effect<void> => requestMoveTo(requests, timestamp)
   const withLive = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
     Effect.provideService(effect, Clock.Clock, live)

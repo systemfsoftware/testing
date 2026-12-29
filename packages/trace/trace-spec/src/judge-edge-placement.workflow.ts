@@ -1,4 +1,4 @@
-import { Workflow } from '@systemfsoftware/effect-cell-types'
+import { Workflow } from '@systemfsoftware/effect-machine'
 import { Array as Arr, Match, Schema } from 'effect'
 import * as Result from 'effect/Result'
 
@@ -56,6 +56,7 @@ const decide = (command: JudgeEdgePlacement): Result.Result<JudgeEdgePlacementDe
   )
 
 export const judgeEdgePlacement = Workflow.make({
+  name: 'trace.judge_edge_placement',
   command: JudgeEdgePlacement,
   decision: JudgeEdgePlacementDecision,
   error: Schema.Never,

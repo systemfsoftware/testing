@@ -1,4 +1,4 @@
-import { Workflow } from '@systemfsoftware/effect-cell-types'
+import { Workflow } from '@systemfsoftware/effect-machine'
 import { Array as Arr, Match, Option, Schema } from 'effect'
 import * as Result from 'effect/Result'
 import type { Break } from './Verdict.schema.js'
@@ -106,6 +106,7 @@ const decide = (command: CombineRelationVerdicts): Result.Result<CombineRelation
   )
 
 export const combineRelationVerdicts = Workflow.make({
+  name: 'trace.combine_relation_verdicts',
   command: CombineRelationVerdicts,
   decision: CombineRelationVerdictsDecision,
   error: Schema.Never,

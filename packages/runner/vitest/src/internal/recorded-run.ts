@@ -24,7 +24,7 @@ import { type DrawClock, type DrawMeter, makeDrawMeter } from './property/deadli
 import { type ProvidedCheckDefaults, providedCheckDefaults } from './property/defaults.js'
 import type * as Engine from './property/engine.js'
 import { makeProperty, type PropApi, type PropertyRuntime } from './property/engine.js'
-import type { NonBooleanVerdict, VacuousProperty } from './property/error.schema.js'
+import type { VacuousProperty } from './property/error.schema.js'
 import { type FileLedger, makeFileLedger } from './property/impostor.js'
 import type { MatchingFieldsInput } from './property/matching.js'
 import { providedRoot } from './provided.js'
@@ -57,7 +57,7 @@ export interface RecordedProperty<
   readonly clock?: DrawClock | undefined
 }
 
-type PropertyProgram = (task: Engine.PropertyTask) => Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, never>
+type PropertyProgram = (task: Engine.PropertyTask) => Effect.Effect<void, Error, never>
 
 const renderRecord = <E>(
   failure: Cause.Cause<E> | E,

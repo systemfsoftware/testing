@@ -1,4 +1,4 @@
-import { Workflow } from '@systemfsoftware/effect-cell-types'
+import { Workflow } from '@systemfsoftware/effect-machine'
 import { Match, Schema } from 'effect'
 import * as Result from 'effect/Result'
 import {
@@ -17,6 +17,7 @@ const judgedSeeded = (seededDisagrees: boolean): DisagreementAttempt =>
   )
 
 export const selectDisagreementAttempt = Workflow.make({
+  name: 'differential.select_disagreement_attempt',
   command: SelectDisagreementAttempt,
   decision: DisagreementAttempt,
   error: Schema.Never,

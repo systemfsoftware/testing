@@ -1,4 +1,4 @@
-import { Workflow } from '@systemfsoftware/effect-cell-types'
+import { Workflow } from '@systemfsoftware/effect-machine'
 import { Match, Schema } from 'effect'
 import * as Result from 'effect/Result'
 import { Verdict } from './Verdict.schema.js'
@@ -50,6 +50,7 @@ const decide = (command: NegateRelationVerdict): Result.Result<NegateRelationVer
   )
 
 export const negateRelationVerdict = Workflow.make({
+  name: 'trace.negate_relation_verdict',
   command: NegateRelationVerdict,
   decision: NegateRelationVerdictDecision,
   error: Schema.Never,

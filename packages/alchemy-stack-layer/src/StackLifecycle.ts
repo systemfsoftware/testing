@@ -81,7 +81,10 @@ const destroyIn = <A, E>(call: EngineCall<E>, stack: StackProgram<A>, child: Sco
   inEngine(call)(Core.destroy(call.engine.options, stack, { stage: call.engine.stage, scope: child }))
 
 const destroyThenClose = (destroy: Effect.Effect<void, StackDestroyFailed>, child: Scope.Closeable) =>
-  destroy.pipe(Effect.orDie, Effect.ensuring(Scope.close(child, Exit.void)))
+  destroy.pipe(
+    Effect.catch((error) => Effect.logError(error)),
+    Effect.ensuring(Scope.close(child, Exit.void)),
+  )
 
 export const deployStack = (engine: Engine): Deploy => <A>(stack: StackProgram<A>) =>
   Effect.gen(function*() {

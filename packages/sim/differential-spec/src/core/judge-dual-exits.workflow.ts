@@ -1,4 +1,4 @@
-import { Workflow } from '@systemfsoftware/effect-cell-types'
+import { Workflow } from '@systemfsoftware/effect-machine'
 import { Match, Schema } from 'effect'
 import * as Result from 'effect/Result'
 import {
@@ -24,6 +24,7 @@ const whenNotBothSucceeded = (failuresMatch: boolean): DualExitJudgement =>
   )
 
 export const judgeDualExits = Workflow.make({
+  name: 'differential.judge_dual_exits',
   command: JudgeDualExits,
   decision: DualExitJudgement,
   error: Schema.Never,

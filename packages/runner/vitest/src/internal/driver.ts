@@ -49,11 +49,11 @@ const runEffect = (value: Effect.Effect<never, never, never>, ledger: Ledger): E
   isCheck(value) ? value : Effect.andThen(Effect.sync(() => ledger.asserted.step()), value)
 
 /** One step: anything the driver cannot run is refused, because then no step of the test ran at all. */
-const runStep = <Y>(value: Y, ledger: Ledger): Effect.Effect<never, never, never> =>
-  isRunnable(value) ? runEffect(value, ledger) : Effect.die(refusalOf(refuseUnsteppable))
+const runStep = <Y>(value: Y, ledger: Ledger): Effect.Effect<never, Error, never> =>
+  isRunnable(value) ? runEffect(value, ledger) : Effect.fail(refusalOf(refuseUnsteppable))
 
 /** Steps the iterator to its end, feeding each yielded Effect's result back into the body. */
-const stepThrough = <Y, Done>(steps: Steps<Y, Done>, ledger: Ledger, input: undefined): Effect.Effect<void> =>
+const stepThrough = <Y, Done>(steps: Steps<Y, Done>, ledger: Ledger, input: undefined): Effect.Effect<void, Error> =>
   Effect.suspend(() => {
     const state = steps.next(input)
     if (state.done === true) return Effect.void
@@ -65,16 +65,17 @@ const stepThrough = <Y, Done>(steps: Steps<Y, Done>, ledger: Ledger, input: unde
  * Both carry the same text the refusal carries on its compile channel, branded by `refusalOf` so the runner's
  * second run re-throws them as the refusals they are.
  */
-const gate = (ledger: Ledger): Effect.Effect<void> => Effect.andThen(refusingUnyielded(ledger), judgedNone(ledger))
+const gate = (ledger: Ledger): Effect.Effect<void, Error> =>
+  Effect.andThen(refusingUnyielded(ledger), judgedNone(ledger))
 
 /** @internal */
-export const refusingUnyielded = (ledger: Ledger): Effect.Effect<void> =>
+export const refusingUnyielded = (ledger: Ledger): Effect.Effect<void, Error> =>
   Effect.suspend(() => ledger.unyielded() > 0 ? refuse(refuseUnyielded) : Effect.void)
 
-const judgedNone = (ledger: Ledger): Effect.Effect<void> =>
+const judgedNone = (ledger: Ledger): Effect.Effect<void, Error> =>
   Effect.suspend(() => ledger.judged() === 0 ? refuse(noCheckRefusal) : Effect.void)
 
-const refuse = (text: string): Effect.Effect<never> => Effect.die(refusalOf(text))
+const refuse = (text: string): Effect.Effect<never, Error> => Effect.fail(refusalOf(text))
 
 /**
  * A failure or an interruption returns the generator, so its `finally` blocks run and the step after the failed
@@ -89,12 +90,12 @@ const driveBody = <Arg, Y, Done>(
   body: Body<Arg, Y, Done>,
   args: ReadonlyArray<Arg>,
   ledger: Ledger,
-): Effect.Effect<void, never, never> =>
+): Effect.Effect<void, Error, never> =>
   Effect.suspend(() => {
     const steps = body(...args)
     return Effect.onError(
       Effect.flatMap(stepThrough(steps, ledger, undefined), () => gate(ledger)),
-      () => unwind(steps),
+      (cause) => Effect.as(unwind(steps), cause),
     )
   })
 
@@ -103,18 +104,19 @@ const driven = <Arg, Y, Done>(
   body: Body<Arg, Y, Done>,
   args: ReadonlyArray<Arg>,
   ledger: Ledger,
-): Effect.Effect<void, never, never> => Effect.provideService(driveBody(body, args, ledger), Asserted, ledger.asserted)
+): Effect.Effect<void, Error, never> =>
+  Effect.provideService(driveBody(body, args, ledger), Asserted, ledger.asserted)
 
 type Drive = {
   <Arg = never, Y = never, Done = never>(
     body: Body<Arg, Y, Done>,
     args: ReadonlyArray<Arg>,
     ledger: Ledger,
-  ): Effect.Effect<void, never, never>
+  ): Effect.Effect<void, Error, never>
   <Arg = never, Y = never, Done = never>(
     args: ReadonlyArray<Arg>,
     ledger: Ledger,
-  ): (body: Body<Arg, Y, Done>) => Effect.Effect<void, never, never>
+  ): (body: Body<Arg, Y, Done>) => Effect.Effect<void, Error, never>
 }
 
 /**

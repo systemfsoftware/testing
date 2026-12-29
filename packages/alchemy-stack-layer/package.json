@@ -57,7 +57,7 @@
     "@microsoft/api-extractor": "catalog:",
     "@systemfsoftware/arethetypeswrong-cli": "catalog:",
     "@systemfsoftware/effect-gherkin-spec": "workspace:^",
-    "@systemfsoftware/oxlint-config-recommended": "^10.0.2",
+    "@systemfsoftware/oxlint-config-recommended": "11.0.0-beta.8",
     "@systemfsoftware/tsconfig": "^2.3.2",
     "@systemfsoftware/tsdown-config": "^0.2.4",
     "@systemfsoftware/vitest": "workspace:^",

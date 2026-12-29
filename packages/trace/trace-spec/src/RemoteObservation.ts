@@ -9,6 +9,7 @@ import {
   type ObservationFailure,
   type TransportObservationError,
 } from './Observation.service.js'
+import { InvalidRemoteObservationOptions } from './InvalidRemoteObservationOptions.schema.js'
 import { SettleRemoteRead, settleRemoteRead, type SettleRemoteReadDecision } from './settle-remote-read.workflow.js'
 import type { SpanRecord } from './TraceGraph.schema.js'
 
@@ -67,7 +68,7 @@ const NO_SPANS: ReadonlyArray<SpanRecord> = []
 const NEVER_READ: Settlement = { spans: NO_SPANS, addedAtMillis: 0 }
 
 const settlementOf = (command: SettleRemoteRead): SettleRemoteReadDecision =>
-  Result.match(settleRemoteRead(command), {
+  Result.match(settleRemoteRead.decide(command), {
     onFailure: (unreachable: never): SettleRemoteReadDecision => absurd(unreachable),
     onSuccess: (decision): SettleRemoteReadDecision => decision,
   })
@@ -120,14 +121,15 @@ const windowsOf = (options: Options): Windows => ({
 const nonPositive = (options: Options): boolean =>
   [options.interval, options.settle, options.timeout].some((input) => millisOf(input) <= 0)
 
-const requirePositive = (options: Options): Effect.Effect<void> =>
+const requirePositive = (options: Options): Effect.Effect<void, InvalidRemoteObservationOptions> =>
   nonPositive(options)
-    ? Effect.die(
-      new Error(
-        `remote observation durations must be positive milliseconds: interval=${millisOf(options.interval)}, settle=${
-          millisOf(options.settle)
-        }, timeout=${millisOf(options.timeout)}`,
-      ),
+    ? Effect.fail(
+      InvalidRemoteObservationOptions.make({
+        detail:
+          `remote observation durations must be positive milliseconds: interval=${millisOf(options.interval)}, settle=${
+            millisOf(options.settle)
+          }, timeout=${millisOf(options.timeout)}`,
+      }),
     )
     : Effect.void
 
@@ -257,11 +259,21 @@ const collector = <R>(source: TraceSource<R>, options: Options, context: Context
  * every Effect layer constructor scopes it away).
  */
 export const layer: {
-  (options: Options): <R>(source: TraceSource<R>) => Layer.Layer<Observation, never, Exclude<R, Scope.Scope>>
-  <R>(source: TraceSource<R>, options: Options): Layer.Layer<Observation, never, Exclude<R, Scope.Scope>>
+  (
+    options: Options,
+  ): <R>(
+    source: TraceSource<R>,
+  ) => Layer.Layer<Observation, InvalidRemoteObservationOptions, Exclude<R, Scope.Scope>>
+  <R>(
+    source: TraceSource<R>,
+    options: Options,
+  ): Layer.Layer<Observation, InvalidRemoteObservationOptions, Exclude<R, Scope.Scope>>
 } = dual(
   2,
-  <R>(source: TraceSource<R>, options: Options): Layer.Layer<Observation, never, Exclude<R, Scope.Scope>> =>
+  <R>(
+    source: TraceSource<R>,
+    options: Options,
+  ): Layer.Layer<Observation, InvalidRemoteObservationOptions, Exclude<R, Scope.Scope>> =>
     Layer.effectContext(
       Effect.map(
         Effect.andThen(requirePositive(options), Effect.context<R>()),

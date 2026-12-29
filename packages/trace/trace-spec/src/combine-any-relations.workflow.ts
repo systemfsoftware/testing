@@ -1,4 +1,4 @@
-import { Workflow } from '@systemfsoftware/effect-cell-types'
+import { Workflow } from '@systemfsoftware/effect-machine'
 import { Array as Arr, Match, Schema } from 'effect'
 import * as Result from 'effect/Result'
 import { Verdict } from './Verdict.schema.js'
@@ -69,6 +69,7 @@ const decide = (command: CombineAnyRelations): Result.Result<CombineAnyRelations
 
 /** `any(...)`: holds as soon as one relation holds, and otherwise breaks naming every conjunct. */
 export const combineAnyRelations = Workflow.make({
+  name: 'trace.combine_any_relations',
   command: CombineAnyRelations,
   decision: CombineAnyRelationsDecision,
   error: Schema.Never,

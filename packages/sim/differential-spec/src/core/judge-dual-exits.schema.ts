@@ -1,4 +1,4 @@
-import { Workflow } from '@systemfsoftware/effect-cell-types'
+import { Workflow } from '@systemfsoftware/effect-machine'
 import { Schema } from 'effect'
 
 const DualExitJudgementTypeId: unique symbol = Symbol.for(

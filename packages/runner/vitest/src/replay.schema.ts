@@ -444,7 +444,12 @@ if (import.meta.vitest !== void 0) {
   const decodeChannel = (text: string): Option.Option<ReplayChannel> => Schema.decodeOption(ReplayChannelFromText)(text)
   const acceptsChannel = (text: string): boolean => Option.isSome(channelOfName(text))
   const encodedChannelText = (channel: ReplayChannel): string =>
-    Option.getOrThrow(Schema.encodeOption(ReplayChannelFromText)(channel))
+    Option.match(Schema.encodeOption(ReplayChannelFromText)(channel), {
+      onSome: (text) => text,
+      onNone: () => {
+        throw new Error('a branded replay channel failed to encode')
+      },
+    })
 
   type EncodedPlain = typeof PlainPropertyReplay.Encoded
   type EncodedRefuted = typeof RefutedPropertyReplay.Encoded

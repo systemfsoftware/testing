@@ -109,9 +109,17 @@ const vitestOptionsOf = <Eff, AEff>(given: Vitest.Vitest.TestOptions<Eff, AEff>)
 const registrationOptions = <Eff, AEff>(timeout?: number | Vitest.Vitest.TestOptions<Eff, AEff>): V.TestOptions =>
   typeof timeout === 'object' ? vitestOptionsOf(timeout) : testOptions(timeout)
 
+const durationOrThrow = (input: Duration.Input): Duration.Duration =>
+  Option.match(Duration.fromInput(input), {
+    onSome: (duration) => duration,
+    onNone: () => {
+      throw new Error('invalid duration')
+    },
+  })
+
 /** @internal */
 export const hookTimeout = (timeout?: Duration.Input): number | undefined =>
-  timeout === undefined ? undefined : Duration.toMillis(Duration.fromInputUnsafe(timeout))
+  timeout === undefined ? undefined : Duration.toMillis(durationOrThrow(timeout))
 
 type Timeout = number | V.TestOptions
 
@@ -321,7 +329,7 @@ const bindRun = <A, E>(effect: Effect.Effect<A, E, never>, ctx: V.TestContext): 
  * What a lane does with the program the driver built: the services of the lane and of its block come from here,
  * so the program is fully satisfied and the run reports only the body's own failure.
  */
-type MapEffect<R> = <A, E>(self: Effect.Effect<A, E, R>, env: RunEnv) => Effect.Effect<A, E, never>
+type MapEffect<R, EBlock> = <A, E>(self: Effect.Effect<A, E, R>, env: RunEnv) => Effect.Effect<A, E | EBlock, never>
 
 /**
  * The iterator the driver steps, erased: the driver reads every `next` without knowing what the body yields, and
@@ -397,9 +405,9 @@ const rowBodyOf = <Row, Eff, AEff>(
 (checks) => typeof body === 'string' ? refuseBody(refuseSyncBody) : stepsOfRow(row, body, checks)
 
 /** One test's run: a fresh ledger, and the lane's own services around the program the driver built. */
-const runLaned = <R>(
+const runLaned = <R, EBlock>(
   ctx: V.TestContext,
-  mapEffect: MapEffect<R>,
+  mapEffect: MapEffect<R, EBlock>,
   env: RunEnv,
   body: LaneBody,
 ): Promise<void> => {
@@ -679,8 +687,8 @@ const sharedContext = <R, E>(
   shared: Layer.Layer<R, E>,
   memoMap: Layer.MemoMap,
   scope: Scope.Scope,
-): Effect.Effect<Context.Context<R>, never, never> =>
-  Layer.buildWithMemoMap(shared, memoMap, scope).pipe(Effect.orDie, Effect.cached, Effect.runSync)
+): Effect.Effect<Context.Context<R>, E, never> =>
+  Layer.buildWithMemoMap(shared, memoMap, scope).pipe(Effect.cached, Effect.runSync)
 
 const makeScopeCloser = (scope: Scope.Closeable): () => Promise<void> => {
   let closed = false
@@ -783,9 +791,9 @@ const freshBlock = <R, E>(
     }, undefined)
   const nestedLayer: NestedLayerRegistrar<R> = Function.dual(byLayer, nestedOpen)
   const makeIt = (it: V.TestAPI): Vitest.Vitest.MethodsNonLive<R> =>
-    methodsFor<R>(
+    methodsFor<R, E>(
       (effect, env) =>
-        effect.pipe(Effect.scoped, (scoped) => Effect.provide(scoped, withTestEnv(env).pipe(Layer.fresh, Layer.orDie))),
+        effect.pipe(Effect.scoped, (scoped) => Effect.provide(scoped, withTestEnv(env).pipe(Layer.fresh))),
       it,
       perRun,
       true,
@@ -822,7 +830,7 @@ const sharedBlock = <R, E>(
     layerFor(() => Layer.provideMerge(nestedLayer, shared), nestedBlock(nestedOptions, memoMap), blockEnv)
   const nestedLayer: NestedLayerRegistrar<R> = Function.dual(byLayer, nestedOpen)
   const makeIt = (it: V.TestAPI): Vitest.Vitest.MethodsNonLive<R> =>
-    methodsFor<R>(
+    methodsFor<R, E>(
       (effect) =>
         Effect.flatMap(contextEffect, (context) =>
           effect.pipe(
@@ -841,12 +849,12 @@ const sharedBlock = <R, E>(
   )
 }
 
-const describeShared = <R>(
+const describeShared = <R, E>(
   name: string,
   f: BlockBody<R>,
   makeIt: (it: V.TestAPI) => Vitest.Vitest.MethodsNonLive<R>,
   options: LayerOptions | undefined,
-  contextEffect: Effect.Effect<Context.Context<R>, never, never>,
+  contextEffect: Effect.Effect<Context.Context<R>, E, never>,
   closeScope: () => Promise<void>,
   blockEnv: RunEnv,
 ): void => {
@@ -857,13 +865,13 @@ const describeShared = <R>(
   })
 }
 
-const sharedAnonymous = <R>(
+const sharedAnonymous = <R, E>(
   register: BlockBody<R>,
   makeIt: (it: V.TestAPI) => Vitest.Vitest.MethodsNonLive<R>,
   options: LayerOptions | undefined,
   blockTasks: ReadonlyArray<CollectedTask>,
   blockEnv: RunEnv,
-  contextEffect: Effect.Effect<Context.Context<R>, never, never>,
+  contextEffect: Effect.Effect<Context.Context<R>, E, never>,
   closeScope: () => Promise<void>,
 ): void => {
   const previousTasks = new Set(blockTasks)
@@ -876,10 +884,10 @@ const sharedAnonymous = <R>(
   openAddedTests(added, blockEnv, contextEffect, closeScope, options)
 }
 
-const openAddedTests = <R>(
+const openAddedTests = <R, E>(
   added: ReadonlyArray<V.TestContext['task']>,
   blockEnv: RunEnv,
-  contextEffect: Effect.Effect<Context.Context<R>, never, never>,
+  contextEffect: Effect.Effect<Context.Context<R>, E, never>,
   closeScope: () => Promise<void>,
   options: LayerOptions | undefined,
 ): void => {
@@ -899,11 +907,11 @@ const countDown = (remaining: number, closeScope: () => Promise<void>): () => Pr
   }
 }
 
-const sharedBeforeEach = <R>(
+const sharedBeforeEach = <R, E>(
   ctx: V.TestContext,
   blockTaskSet: ReadonlySet<V.TestContext['task']>,
   finish: () => Promise<void> | undefined,
-  contextEffect: Effect.Effect<Context.Context<R>, never, never>,
+  contextEffect: Effect.Effect<Context.Context<R>, E, never>,
   blockEnv: RunEnv,
 ): Promise<void> | undefined => {
   if (blockTaskSet.has(ctx.task) === false) return undefined
@@ -920,27 +928,33 @@ export const layer: {
   <R, E>(options?: LayerOptions): (layer_: Layer.Layer<R, E>) => BlockRegistrar<R>
 } = Function.dual(byLayer, layerImpl)
 
-const withinTimeout = (elapsed: Duration.Input, timeout: Duration.Input): boolean =>
-  Duration.isLessThanOrEqualTo(Duration.fromInputUnsafe(elapsed), Duration.fromInputUnsafe(timeout))
+const withinTimeout = (elapsed: number, timeout: Duration.Duration): boolean =>
+  elapsed <= Duration.toMillis(timeout)
 
-const retryWithin = (timeout: Duration.Input) =>
+const retryWithin = (timeout: Duration.Duration) =>
   Schedule.while(Schedule.recurs(10), (state) => Effect.succeed(withinTimeout(state.elapsed, timeout)))
 
 const flakyTestImpl = <A, E, R>(
   self: Effect.Effect<A, E, R | Scope.Scope>,
   timeout: Duration.Input = Duration.seconds(30),
-): Effect.Effect<A, never, R> =>
-  self.pipe(
+): Effect.Effect<A, Cause.Cause<E>, R> => {
+  const bound = durationOrThrow(timeout)
+  return self.pipe(
     Effect.scoped,
     Effect.sandbox,
-    (sandboxed) => Effect.retry(sandboxed, retryWithin(timeout)),
-    Effect.orDie,
+    (sandboxed) => Effect.retry(sandboxed, retryWithin(bound)),
   )
+}
 
 /** @internal */
 export const flakyTest: {
-  <A, E, R>(self: Effect.Effect<A, E, R | Scope.Scope>, timeout?: Duration.Input): Effect.Effect<A, never, R>
-  (timeout?: Duration.Input): <A, E, R>(self: Effect.Effect<A, E, R | Scope.Scope>) => Effect.Effect<A, never, R>
+  <A, E, R>(
+    self: Effect.Effect<A, E, R | Scope.Scope>,
+    timeout?: Duration.Input,
+  ): Effect.Effect<A, Cause.Cause<E>, R>
+  (
+    timeout?: Duration.Input,
+  ): <A, E, R>(self: Effect.Effect<A, E, R | Scope.Scope>) => Effect.Effect<A, Cause.Cause<E>, R>
 } = Function.dual(byEffect, flakyTestImpl)
 
 /**
@@ -960,8 +974,8 @@ const effectLaneRefusal = <R, Text extends string>(
  * The lanes over one `mapEffect`: `it`, its modifiers and `it.each` all register the same generator body, and
  * the Effect-lane property is bound to the same services the lane provides (R7, R9).
  */
-const makeTesterWith = <R>(
-  mapEffect: MapEffect<R>,
+const makeTesterWith = <R, EBlock>(
+  mapEffect: MapEffect<R, EBlock>,
   it: V.TestAPI,
   envFor: () => RunEnv,
   rerunnable: boolean,
@@ -1012,7 +1026,7 @@ const makeTesterWith = <R>(
     )
   }
 
-  const effectProperty = makeProperty<R>({
+  const effectProperty = makeProperty<R, EBlock>({
     register: (name, program) => marked(() => it(name, (ctx) => runProperty(ctx, program))),
     provide: (effect) => mapEffect(effect, envFor()),
     ledgerFor,
@@ -1028,14 +1042,14 @@ const makeTesterWith = <R>(
 }
 
 /** The block's methods: the generator lanes, the refusing habit lanes, and the block's own nested `layer`. */
-const methodsFor = <R>(
-  mapEffect: MapEffect<R | Scope.Scope>,
+const methodsFor = <R, EBlock>(
+  mapEffect: MapEffect<R | Scope.Scope, EBlock>,
   it: V.TestAPI,
   envFor: () => RunEnv,
   rerunnable: boolean,
   layer: Vitest.Vitest.LayerOf<R, Vitest.Vitest.NestedLayerOptions>,
 ): Vitest.Vitest.MethodsNonLive<R> => {
-  const tester = makeTesterWith<R | Scope.Scope>(mapEffect, it, envFor, rerunnable)
+  const tester = makeTesterWith<R | Scope.Scope, EBlock>(mapEffect, it, envFor, rerunnable)
   return Object.assign(tester, {
     effect: effectLaneRefusal(tester.prop, refuseEffectLane),
     scoped: effectLaneRefusal(tester.prop, refuseScopedLane),
@@ -1086,14 +1100,14 @@ export const afterEach: {
  * @internal
  */
 export const makeMethods = (it: V.TestAPI): Vitest.Vitest.Methods => {
-  const base = methodsFor<never>(
+  const base = methodsFor<never, never>(
     (effect, env) => effect.pipe(Effect.scoped, (scoped) => Effect.provide(scoped, testEnv(env))),
     it,
     perRun,
     true,
     layer,
   )
-  const live = makeTesterWith<Scope.Scope>((effect) => Effect.scoped(effect), it, () => realTime, true)
+  const live = makeTesterWith<Scope.Scope, never>((effect) => Effect.scoped(effect), it, () => realTime, true)
   return Object.assign(base, { live, layer })
 }
 

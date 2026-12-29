@@ -2,6 +2,7 @@ import { Suite as Runtime } from '@systemfsoftware/effect-spec-runtime'
 import type { Asserted, Expect, Vitest } from '@systemfsoftware/vitest'
 import { Cause, Effect, type FileSystem, Layer, Random, Schema } from 'effect'
 import type * as Arbitrary from 'effect/Arbitrary'
+import { randomBytesUnsafe } from 'effect/crypto/SecureRandom'
 import { dual } from 'effect/Function'
 import { type Pipeable, Prototype } from 'effect/Pipeable'
 import type * as Scope from 'effect/Scope'
@@ -18,7 +19,7 @@ export { StimulusFailure }
 export const TypeId = Symbol.for('@systemfsoftware/trace-spec/Suite')
 export type TypeId = typeof TypeId
 
-export type CaseFailure = HarnessFailure | StimulusFailure
+export type CaseFailure = HarnessFailure | StimulusFailure | Contract.BreakFailure
 
 /**
  * What every case's layers carry around the body: the observation harness and
@@ -85,12 +86,14 @@ const SALT_BYTES = 8
  * explored body.
  */
 const saltOf = (): string => {
-  const bytes = crypto.getRandomValues(new Uint8Array(SALT_BYTES))
+  const bytes = randomBytesUnsafe(SALT_BYTES)
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 const caseFailureOf = (stimulus: string, salt: string) => <E>(failure: E | CaseFailure): CaseFailure =>
-  isHarnessFailure(failure)
+  Schema.is(Contract.BreakFailure)(failure)
+    ? failure
+    : isHarnessFailure(failure)
     ? failure
     : StimulusFailure.make({ stimulus, detail: `${Cause.pretty(Cause.fail(failure))}\nrandom salt: ${salt}` })
 

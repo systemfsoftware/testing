@@ -1,3 +1,4 @@
+import { Workflow } from '@systemfsoftware/effect-machine'
 import { Effect, Match, Result, Schema } from 'effect'
 import * as HttpClient from 'effect/http/HttpClient'
 import type { HttpClientError } from 'effect/http/HttpClientError'
@@ -62,7 +63,7 @@ const readTrace = (
   body: string,
 ): Effect.Effect<ReadonlyArray<SpanRecord>, IncompleteObservationError | TransportObservationError> =>
   Effect.flatMap(
-    Effect.fromResult(judgeTempoAnswer(JudgeTempoAnswer.make({ body: bodyOf(parseBody(body)) }))),
+    Workflow.decide(judgeTempoAnswer, JudgeTempoAnswer.make({ body: bodyOf(parseBody(body)) })),
     (decision) =>
       Match.value(decision).pipe(
         Match.tag('TempoAnswerComplete', (complete) => Effect.succeed(complete.spans)),

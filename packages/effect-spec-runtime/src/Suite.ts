@@ -53,11 +53,11 @@ export interface RegisterFn<B, E, R> {
   (name: string, scenario: Scenario<B, E, R>, mode: Register.RegisterMode, live?: CaseLive<B, E, R>): void
 }
 
-const caseEffectOf = <B, E, R, RIn extends Scope.Scope>(
+const caseEffectOf = <B, E, EEnv, R, RIn extends Scope.Scope>(
   body: Effect.Effect<B, E, R | RIn | Scope.Scope>,
-  env: Layer.Layer<R, never, RIn>,
+  env: Layer.Layer<R, EEnv, RIn>,
   live: LiveCase | undefined,
-): Effect.Effect<B, E, Scope.Scope> => {
+): Effect.Effect<B, E | EEnv, Scope.Scope> => {
   if (live !== undefined) return KernelCase.liveCase(body, env, live.reason)
   return KernelCase.caseProgram(body, env)
 }
@@ -67,12 +67,12 @@ const caseEffectOf = <B, E, R, RIn extends Scope.Scope>(
  * layers build fresh around it — under the kernel's scheduled exploration, or on the live clock
  * when the case declares a reason.
  */
-const caseProgramOf = <B, E, R, RIn extends Scope.Scope>(
+const caseProgramOf = <B, E, EEnv, R, RIn extends Scope.Scope>(
   scenario: Scenario<B, E, R | RIn | Scope.Scope>,
-  env: Layer.Layer<R, never, RIn>,
+  env: Layer.Layer<R, EEnv, RIn>,
   live: LiveCase | undefined,
   binding: RunBinding,
-): (expect: Expect) => Effect.Effect<B, E, Scope.Scope> =>
+): (expect: Expect) => Effect.Effect<B, E | EEnv, Scope.Scope> =>
 (expect) => {
   const bound: Effect.Effect<B, E, R | RIn | Scope.Scope> = binding.bind(scenario(expect))
   return caseEffectOf(bound, env, live)
@@ -85,9 +85,9 @@ type Explorer = <A, E>(program: Effect.Effect<A, E, Scope.Scope>) => Effect.Effe
  * the running Vitest task to the step annotations, and runs the program the case declared — under
  * the kernel through `explorer`, or on the live clock.
  */
-const caseBody = <B, E, R, RIn extends Scope.Scope>(
+const caseBody = <B, E, EEnv, R, RIn extends Scope.Scope>(
   scenario: Scenario<B, E, R | RIn | Scope.Scope>,
-  env: Layer.Layer<R, never, RIn>,
+  env: Layer.Layer<R, EEnv, RIn>,
   live: LiveCase | undefined,
   explorer: Explorer,
 ) =>
@@ -102,11 +102,11 @@ const caseBody = <B, E, R, RIn extends Scope.Scope>(
     yield* program
   }
 
-const registerLiveCase = <B, E, R, RIn extends Scope.Scope>(
+const registerLiveCase = <B, E, EEnv, R, RIn extends Scope.Scope>(
   register: Vitest.Test<Scope.Scope>,
   name: string,
   scenario: Scenario<B, E, R | RIn | Scope.Scope>,
-  env: Layer.Layer<R, never, RIn>,
+  env: Layer.Layer<R, EEnv, RIn>,
   live: CaseLive<B, E, R | RIn | Scope.Scope>,
 ): void => {
   const first = caseBody(scenario, env, live, Register.exploredProgram)
@@ -117,11 +117,11 @@ const registerLiveCase = <B, E, R, RIn extends Scope.Scope>(
   register(name, first, { rerun: caseBody(live.rerun, env, live, Register.exploredProgram) })
 }
 
-const registerCase = <B, E, R, RIn extends Scope.Scope>(
+const registerCase = <B, E, EEnv, R, RIn extends Scope.Scope>(
   register: Vitest.Test<Scope.Scope>,
   name: string,
   scenario: Scenario<B, E, R | RIn | Scope.Scope>,
-  env: Layer.Layer<R, never, RIn>,
+  env: Layer.Layer<R, EEnv, RIn>,
   live: CaseLive<B, E, R | RIn | Scope.Scope> | undefined,
 ): void => {
   if (live === undefined) {
@@ -134,10 +134,10 @@ const registerCase = <B, E, R, RIn extends Scope.Scope>(
   registerLiveCase(register, name, scenario, env, live)
 }
 
-const registrarFor = <B, E, R, RIn extends Scope.Scope>(
+const registrarFor = <B, E, EEnv, R, RIn extends Scope.Scope>(
   methodsIt: Vitest.Methods,
   config: Config,
-  env: Layer.Layer<R, never, RIn>,
+  env: Layer.Layer<R, EEnv, RIn>,
 ): RegisterFn<B, E, R | RIn | Scope.Scope> =>
 (name, scenario, mode, caseLive) => {
   const live = caseLive ?? config.live
@@ -166,36 +166,41 @@ export const open: {
   ): void
 } = dual(3, openImpl)
 
-const sharedLayerOf = <RShared, EShared>(shared: Shared<RShared, EShared>): Layer.Layer<RShared> => {
+const sharedLayerOf = <RShared, EShared>(
+  shared: Shared<RShared, EShared>,
+): Layer.Layer<RShared, SharedLayerNotBuilt> => {
   const scope = Scope.makeUnsafe()
   const testFile = Option.some(testFileInfo(TestRunner.getCurrentSuite().file))
   let built: Context.Context<RShared> | undefined
   beforeAll(
     () =>
-      Effect.runPromise(
+      Effect.runPromiseExit(
         Effect.gen(function*() {
           const exit = yield* Effect.exit(
             Layer.buildWithScope(shared.layer, scope).pipe(Effect.provideService(TestFile, testFile)),
           )
           if (Exit.isFailure(exit)) {
-            yield* Scope.close(scope, Exit.void).pipe(Effect.ignore)
-            return yield* Effect.die(Cause.squash(exit.cause))
+            yield* Scope.close(scope, Exit.void)
+            return yield* Effect.failCause(exit.cause)
           }
           built = exit.value
         }),
-      ),
+      ).then((exit) => {
+        if (Exit.isFailure(exit)) throw Cause.squash(exit.cause)
+      }),
     Register.UNTIMED.timeout,
   )
   afterAll(() => Effect.runPromise(Scope.close(scope, Exit.void)), Register.UNTIMED.timeout)
   return Layer.unwrap(
     Effect.suspend(() =>
-      built === undefined ? Effect.die(SharedLayerNotBuilt.make()) : Effect.succeed(Layer.succeedContext(built))
+      built === undefined ? Effect.fail(SharedLayerNotBuilt.make()) : Effect.succeed(Layer.succeedContext(built))
     ),
   )
 }
 
-export const sharedLayer = <RShared, EShared>(layer: Layer.Layer<RShared, EShared>): Layer.Layer<RShared> =>
-  sharedLayerOf({ layer })
+export const sharedLayer = <RShared, EShared>(
+  layer: Layer.Layer<RShared, EShared>,
+): Layer.Layer<RShared, SharedLayerNotBuilt> => sharedLayerOf({ layer })
 
 const openSharedImpl = <B, E, RShared, EShared, C>(
   bindings: Bindings,

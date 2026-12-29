@@ -30,7 +30,7 @@
     "api:update": "api-extractor run --local"
   },
   "dependencies": {
-    "@systemfsoftware/effect-cell-types": "^12.2.7",
+    "@systemfsoftware/effect-machine": "1.0.0-beta.2",
     "@systemfsoftware/effect-sim-kernel": "workspace:^",
     "@systemfsoftware/vitest": "workspace:^",
     "effect": "catalog:",
@@ -40,7 +40,7 @@
     "@microsoft/api-extractor": "catalog:",
     "@systemfsoftware/effect-gherkin-spec": "workspace:^",
     "@systemfsoftware/effect-spec-runtime": "workspace:^",
-    "@systemfsoftware/oxlint-config-recommended": "^10.0.2",
+    "@systemfsoftware/oxlint-config-recommended": "11.0.0-beta.8",
     "@systemfsoftware/stryker-config": "workspace:^",
     "@systemfsoftware/stryker-js": "link:../../../.stryker/@systemfsoftware/stryker-js",
     "@systemfsoftware/tsconfig": "^2.3.2",

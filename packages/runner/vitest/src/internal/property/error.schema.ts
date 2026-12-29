@@ -8,7 +8,7 @@
  *
  * @since 4.0.0
  */
-import { Match, Option, Schema } from 'effect'
+import { Cause, Match, Option, Schema } from 'effect'
 import { PropertyTier } from './budget.schema.js'
 
 /**
@@ -455,6 +455,54 @@ export class SeedStoreUnreadable
 {
   override get message(): string {
     return `the seed store ${this.file} line ${this.line} could not be read: ${this.detail}`
+  }
+}
+
+/**
+ * The property configuration could not be read from the environment.
+ *
+ * @internal
+ */
+export class PropertyConfigInvalid
+  extends Schema.TaggedError<PropertyConfigInvalid, { readonly brand: unique symbol }>()('PropertyConfigInvalid', {
+    cause: Schema.Unknown,
+  })
+{
+  override get message(): string {
+    return `the property configuration is invalid: ${Cause.pretty(Cause.fail(this.cause))}`
+  }
+}
+
+/**
+ * The property's input generator failed while drawing inputs.
+ *
+ * @internal
+ */
+export class PropertySampleFailed
+  extends Schema.TaggedError<PropertySampleFailed, { readonly brand: unique symbol }>()('PropertySampleFailed', {
+    cause: Schema.Unknown,
+  })
+{
+  override get message(): string {
+    return `the property input generator failed: ${Cause.pretty(Cause.fail(this.cause))}`
+  }
+}
+
+/**
+ * The seed store could not be read or written; the cause is the platform or encoding failure.
+ *
+ * @internal
+ */
+export class SeedStoreFailure
+  extends Schema.TaggedError<SeedStoreFailure, { readonly brand: unique symbol }>()('SeedStoreFailure', {
+    operation: Schema.Literals(['read', 'write']),
+    file: Schema.String,
+    cause: Schema.Unknown,
+  })
+{
+  override get message(): string {
+    const action = this.operation === 'read' ? 'read' : 'written'
+    return `the seed store ${this.file} could not be ${action}: ${Cause.pretty(Cause.fail(this.cause))}`
   }
 }
 
