@@ -27,7 +27,7 @@ The same coverage judge has a second unreachable branch: a positive minimum at o
 
 ## How to spot it
 
-Look for a second sampling call built from partial options next to the primary check call. List the fields shared by `CheckOptions` and `SampleOptions` and verify every shared field is forwarded, rather than relying on defaults matching. Look at any refusal test whose failure condition has a numeric threshold that cannot be reached across its loop bound: derive whether the loop can ever enter the state and validate the declaration against that derived bound before running. A test that only checks a clearly failing value can miss a threshold that is unreachable only in a narrow lower interval.
+Look for a second sampling call built from partial options next to the primary check call. List the fields shared by `CheckOptions` and `SampleOptions` and verify every shared field is forwarded, rather than relying on defaults matching.
 
 ## What prevents it in the code
 

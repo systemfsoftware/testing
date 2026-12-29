@@ -390,7 +390,7 @@ const withMatchingFieldsFor = <G extends Gens>(
   of: G,
   options: Arbitrary.CheckOptions,
   matchingFields: MatchingFieldsInput,
-): Arbitrary.Arbitrary<Values<G>> => withMatchingFields(of, arbitraryOf(of, options), matchingFields, options)
+): Arbitrary.Arbitrary<Values<G>> => withMatchingFields({ of, base: arbitraryOf(of, options), matchingFields, options })
 
 /**
  * The Arbitrary of the generated values. The overload carries `Values<G>` for callers; the implementation

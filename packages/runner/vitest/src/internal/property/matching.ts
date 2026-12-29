@@ -412,9 +412,6 @@ const validatePair = <G extends Gens>(
   })
 }
 
-const hasPairs = (pairs: MatchingFieldsInput | undefined): pairs is MatchingFieldsInput =>
-  pairs !== undefined && pairs.length > 0
-
 const matchedArbitrary = <G extends Gens>(
   of: G,
   base: Arbitrary.Arbitrary<Values<G>>,
@@ -436,9 +433,16 @@ const matchedArbitrary = <G extends Gens>(
 
 /** @internal */
 export const withMatchingFields = <G extends Gens>(
-  of: G,
-  base: Arbitrary.Arbitrary<Values<G>>,
-  matchingFields: MatchingFieldsInput | undefined,
-  options: Arbitrary.CheckOptions,
+  {
+    of,
+    base,
+    matchingFields,
+    options,
+  }: {
+    readonly of: G
+    readonly base: Arbitrary.Arbitrary<Values<G>>
+    readonly matchingFields: MatchingFieldsInput
+    readonly options: Arbitrary.CheckOptions
+  },
 ): Arbitrary.Arbitrary<Values<G>> =>
-  hasPairs(matchingFields) ? matchedArbitrary(of, base, matchingFields, options) : base
+  matchingFields.length > 0 ? matchedArbitrary(of, base, matchingFields, options) : base
