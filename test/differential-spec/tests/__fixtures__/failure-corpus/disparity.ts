@@ -1,4 +1,4 @@
-import { differentialReport, reportCheck } from '@systemfsoftware/differential-spec'
+import { differentialReport, type DisparityFailure, reportCheck } from '@systemfsoftware/differential-spec'
 import type { RecordedRun } from '@systemfsoftware/vitest/failure'
 import { Effect } from 'effect'
 import { integers } from '../arbitraries.js'
@@ -12,13 +12,13 @@ const oneMoreThanDoubled = (value: number): Effect.Effect<number> => Effect.succ
 
 const sameOutcome = (left: number, right: number): boolean => left === right
 
-const program: RecordedRun<void, never> = (checks) =>
+const program: RecordedRun<void, DisparityFailure> = (checks) =>
   Effect.flatMap(
     differentialReport(reference, oneMoreThanDoubled, integers, sameOutcome, { runBudget: 10 }),
     (report) => reportCheck(report, checks.expect),
   )
 
-export const disparity: CorpusFixture<never> = {
+export const disparity: CorpusFixture<DisparityFailure> = {
   name: 'a differential disparity',
   defectFile,
   raisingFile: defectFile,

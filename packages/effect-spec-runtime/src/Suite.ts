@@ -1,4 +1,5 @@
 /// <reference types="vitest/importMeta" />
+import type { Kernel } from '@systemfsoftware/effect-sim-kernel'
 import { type Checks, type Expect, type Vitest, VitestTestContext } from '@systemfsoftware/vitest'
 import { type Asserted, captureRunBinding, type RunBinding } from '@systemfsoftware/vitest/integration'
 import { Cause, Context, Effect, Exit, Layer, Option, Scope } from 'effect'
@@ -57,7 +58,7 @@ const caseEffectOf = <B, E, EEnv, R, RIn extends Scope.Scope>(
   body: Effect.Effect<B, E, R | RIn | Scope.Scope>,
   env: Layer.Layer<R, EEnv, RIn>,
   live: LiveCase | undefined,
-): Effect.Effect<B, E | EEnv, Scope.Scope> => {
+): Effect.Effect<B, E | EEnv | Kernel.TestClock.TestClockOutsideKernel, Scope.Scope> => {
   if (live !== undefined) return KernelCase.liveCase(body, env, live.reason)
   return KernelCase.caseProgram(body, env)
 }
@@ -72,7 +73,7 @@ const caseProgramOf = <B, E, EEnv, R, RIn extends Scope.Scope>(
   env: Layer.Layer<R, EEnv, RIn>,
   live: LiveCase | undefined,
   binding: RunBinding,
-): (expect: Expect) => Effect.Effect<B, E | EEnv, Scope.Scope> =>
+): (expect: Expect) => Effect.Effect<B, E | EEnv | Kernel.TestClock.TestClockOutsideKernel, Scope.Scope> =>
 (expect) => {
   const bound: Effect.Effect<B, E, R | RIn | Scope.Scope> = binding.bind(scenario(expect))
   return caseEffectOf(bound, env, live)
@@ -150,7 +151,7 @@ const openImpl = <B, E, C>(
   use: (register: RegisterFn<B, E, Scope.Scope>, propIt: Vitest.MethodsNonLive<never>) => C,
 ): void => {
   Register.invokeDescribe(config.describe, config.name, config.options, () => {
-    use(registrarFor<B, E, never, never>(bindings.it, config, Layer.empty), bindings.it)
+    use(registrarFor<B, E, never, never, never>(bindings.it, config, Layer.empty), bindings.it)
   })
 }
 
@@ -209,7 +210,7 @@ const openSharedImpl = <B, E, RShared, EShared, C>(
   use: (register: RegisterFn<B, E, RShared | Scope.Scope>, propIt: Vitest.MethodsNonLive<never>) => C,
 ): void => {
   Register.invokeDescribe(config.describe, config.name, config.options, () => {
-    use(registrarFor<B, E, RShared, never>(bindings.it, config, sharedLayerOf(shared)), bindings.it)
+    use(registrarFor<B, E, SharedLayerNotBuilt, RShared, never>(bindings.it, config, sharedLayerOf(shared)), bindings.it)
   })
 }
 
@@ -238,7 +239,7 @@ const openCaseImpl = <B, E, RFresh, RFreshReq extends Scope.Scope, C>(
 ): void => {
   Register.invokeDescribe(config.describe, config.name, config.options, () => {
     use(
-      registrarFor<B, E, RFresh, RFreshReq>(bindings.it, config, Layer.fresh(caseLayer)),
+      registrarFor<B, E, never, RFresh, RFreshReq>(bindings.it, config, Layer.fresh(caseLayer)),
       bindings.it,
     )
   })
@@ -276,7 +277,7 @@ const openSharedCaseImpl = <B, E, RShared, EShared, RFresh, RFreshReq extends RS
 ): void => {
   Register.invokeDescribe(config.describe, config.name, config.options, () => {
     use(
-      registrarFor<B, E, RFresh | RShared, never>(
+      registrarFor<B, E, SharedLayerNotBuilt, RFresh | RShared, never>(
         bindings.it,
         config,
         Layer.fresh(caseLayer).pipe(Layer.provideMerge(sharedLayerOf(shared))),

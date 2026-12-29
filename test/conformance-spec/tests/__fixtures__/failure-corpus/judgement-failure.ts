@@ -1,6 +1,7 @@
 import { Conformance } from '@systemfsoftware/conformance-spec'
 import type { RecordedRun } from '@systemfsoftware/vitest/failure'
 import { Context, Effect, Layer, Match, Ref } from 'effect'
+import type { ConfigError } from 'effect/Config'
 import { LockCommand, lockModel } from '../lock.model.js'
 import type { CorpusFixture } from './record.js'
 
@@ -12,7 +13,7 @@ interface LockHandle {
 }
 
 class Locks extends Context.Service<Locks, LockHandle>()(
-  '@systemfsoftware/conformance-spec/tests/__fixtures__/failure-corpus/judgement-failure/Locks',
+  '@systemfsoftware/conformance-spec-tests/tests/__fixtures__/failure-corpus/judgement-failure/Locks',
 ) {}
 
 const twoStepLock: Layer.Layer<Locks> = Layer.effect(
@@ -52,16 +53,16 @@ const specification = {
 
 export const rejectedReport: Effect.Effect<
   Conformance.Report<LockCommand, boolean | void>,
-  Conformance.ModelError
+  Conformance.ModelError | ConfigError
 > = Conformance.linearizable(twoStepLock, specification)
 
-const program: RecordedRun<void, Conformance.ModelError> = (checks) =>
+const program: RecordedRun<void, Conformance.ModelError | ConfigError> = (checks) =>
   Effect.gen(function*() {
     const report = yield* rejectedReport
     yield* checks.expect(report, Conformance.render(report)).toMatchObject({ _tag: 'Pass' })
   })
 
-export const judgementFailure: CorpusFixture<Conformance.ModelError> = {
+export const judgementFailure: CorpusFixture<Conformance.ModelError | ConfigError> = {
   name: 'a linearizability judgement failure',
   defectFile,
   raisingFile: defectFile,

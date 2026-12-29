@@ -441,7 +441,7 @@ if (import.meta.vitest !== void 0) {
       yield* Effect.forEach(fibers, Fiber.join, { discard: true })
     })
 
-  const offeredIn = (program: Effect.Effect<void>): Promise<ReadonlyArray<number>> => {
+  const offeredIn = <E>(program: Effect.Effect<void, E>): Promise<ReadonlyArray<number>> => {
     const offered: Array<number> = []
     const record = (choice: Kernel.Choice): undefined => {
       offered.push(choice.index)

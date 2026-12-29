@@ -276,6 +276,9 @@ importers:
       '@alchemy.run/test':
         specifier: 'catalog:'
         version: 2.0.0-beta.87(alchemy@2.0.0-beta.87(@effect/platform-bun@4.2.1(effect@4.2.1))(@effect/platform-node@4.1.4(effect@4.2.1)(redis@6.4.0(@opentelemetry/api@1.10.0)))(effect@4.2.1)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.3))(effect@4.2.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+      '@systemfsoftware/effect-machine':
+        specifier: 1.0.0-beta.2
+        version: 1.0.0-beta.2(effect@4.2.1)(oxc-parser@0.161.0)
       '@systemfsoftware/effect-spec-runtime':
         specifier: workspace:^
         version: link:../effect-spec-runtime
@@ -523,9 +526,9 @@ importers:
 
   packages/sim/differential-spec:
     dependencies:
-      '@systemfsoftware/effect-cell-types':
-        specifier: ^12.2.7
-        version: 12.2.7(effect@4.2.1)
+      '@systemfsoftware/effect-machine':
+        specifier: 1.0.0-beta.2
+        version: 1.0.0-beta.2(effect@4.2.1)(oxc-parser@0.161.0)
       '@systemfsoftware/effect-sim-kernel':
         specifier: workspace:^
         version: link:../effect-sim-kernel
@@ -680,6 +683,9 @@ importers:
       '@systemfsoftware/effect-cell-types':
         specifier: ^12.2.7
         version: 12.2.7(effect@4.2.1)
+      '@systemfsoftware/effect-machine':
+        specifier: 1.0.0-beta.2
+        version: 1.0.0-beta.2(effect@4.2.1)(oxc-parser@0.161.0)
       '@systemfsoftware/effect-spec-runtime':
         specifier: workspace:^
         version: link:../../effect-spec-runtime
@@ -2544,6 +2550,17 @@ packages:
     resolution: {integrity: sha512-rSI6soZTj8N9s+/KpP/6TaLocokxbrPJSXzg+EgCisVG0v6eJnODUpUalIKH3LV8akoOpnm2Nkkm94OOODrPyw==}
     peerDependencies:
       effect: ^4.1.4
+
+  '@systemfsoftware/effect-machine@1.0.0-beta.2':
+    resolution: {integrity: sha512-esHLjKq8IEXQdyv8xvj7wI9n7UGL1wwjvJlqmvV1OW+3wNnjgaQVWF3XKvw5MNuaP3tOrX9EyMP6u/lhE7cQVQ==}
+    engines: {node: '>=24.11.0'}
+    hasBin: true
+    peerDependencies:
+      effect: ^4.1.4
+      oxc-parser: '>=0.150.0 <0.162.0'
+    peerDependenciesMeta:
+      oxc-parser:
+        optional: true
 
   '@systemfsoftware/oxlint-config-cell-architecture@8.0.0-beta.3':
     resolution: {integrity: sha512-2Fms4MH1yhAfnyx0//7U15rEvHizKyp+7TJzj/BQIUcC4Wt+Xg76TBS7izMfakKOu14BB40kurnXjd75oIGKGg==}
@@ -5152,6 +5169,12 @@ snapshots:
   '@systemfsoftware/effect-cell-types@12.2.7(effect@4.2.1)':
     dependencies:
       effect: 4.2.1
+
+  '@systemfsoftware/effect-machine@1.0.0-beta.2(effect@4.2.1)(oxc-parser@0.161.0)':
+    dependencies:
+      effect: 4.2.1
+    optionalDependencies:
+      oxc-parser: 0.161.0
 
   '@systemfsoftware/oxlint-config-cell-architecture@8.0.0-beta.3(effect@4.2.1)(oxlint-tsgolint@7.0.2007)(oxlint@1.93.0(oxlint-tsgolint@7.0.2007))(typescript@7.1.2)':
     dependencies:

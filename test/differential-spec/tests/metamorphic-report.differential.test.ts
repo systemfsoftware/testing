@@ -48,7 +48,7 @@ Feature('Proving a system obeys a relation when its input is transformed', { tim
           'report',
           (s) => metamorphicReport(s.system, integers, (x) => x * 2, (a, b) => b === a * 2),
         ),
-        Then('the asynchronous run completes without complaint')((s, expect) => reportCheck(s.report, expect)),
+        Then('the asynchronous run completes without complaint')((s, expect) => Effect.andThen(reportCheck(s.report, expect), Effect.succeed(Effect.void))),
       ),
     )
   })

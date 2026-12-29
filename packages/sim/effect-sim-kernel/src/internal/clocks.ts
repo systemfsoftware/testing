@@ -15,6 +15,9 @@ import { InvalidTestClockDuration } from '../Kernel/TestClockErrors.schema.js'
 
 const NANOS_PER_MILLI = 1_000_000n
 
+const durationText = (duration: Duration.Input): string =>
+  typeof duration === 'string' ? duration : 'an invalid duration'
+
 /** One registered sleep, with the order it registered in. */
 interface VirtualTimer {
   readonly at: number
@@ -201,7 +204,7 @@ export const makeTestClock = (live: KernelClock): RegisteredTestClock => {
   const requests: Array<TimeRequest> = []
   const adjust = (duration: Duration.Input): Effect.Effect<void, InvalidTestClockDuration> =>
     Option.match(Duration.fromInput(duration), {
-      onNone: () => Effect.fail(InvalidTestClockDuration.make({ input: String(duration) })),
+      onNone: () => Effect.fail(InvalidTestClockDuration.make({ input: durationText(duration) })),
       onSome: (parsed) => requestMoveTo(requests, time.currentTimeMillisUnsafe() + Duration.toMillis(parsed)),
     })
   const setTime = (timestamp: number): Effect.Effect<void> => requestMoveTo(requests, timestamp)

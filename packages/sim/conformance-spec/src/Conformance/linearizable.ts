@@ -54,7 +54,7 @@ const declaredState = <S>(state: Schema.Codec<S>, initial: S): Effect.Effect<voi
 const modelError = (
   problem: 'state-schema-mismatch' | 'state-not-structural' | 'sequence-generation-failed',
   detail: string,
-  cause?: unknown,
+  cause?: Schema.SchemaError | Arbitrary.SampleError,
 ): ModelError => ModelError.make({ problem, detail, ...(cause === undefined ? {} : { cause }) })
 
 /** Rejects a model at definition, before any run (R6: the state must be a structural Schema value). */

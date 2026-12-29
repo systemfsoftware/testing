@@ -38,7 +38,7 @@ export interface TestClock extends Clock.Clock {
  */
 export const make: Effect.Effect<TestClock, TestClockOutsideKernel> = Effect.gen(function*() {
   const kernel = currentKernel()
-  if (kernel === undefined) return yield* Effect.fail(TestClockOutsideKernel.make())
+  if (kernel === undefined) return yield* TestClockOutsideKernel.make()
   const testClock = makeTestClock(kernel.clocks.clock)
   kernel.clocks.testClocks.push(testClock)
   return testClock

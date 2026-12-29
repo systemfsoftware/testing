@@ -5,7 +5,7 @@ import { Context, Effect, Layer, Ref } from 'effect'
 const Feature = makeFeature({ it })
 
 class Approvals extends Context.Service<Approvals, Ref.Ref<ReadonlyArray<string>>>()(
-  '@systemfsoftware/effect-gherkin-spec/tests/live-scenario-rerun.integration.test/Approvals',
+  '@systemfsoftware/effect-gherkin-spec-tests/tests/live-scenario-rerun.integration.test/Approvals',
 ) {}
 
 const approvalsLayer = Layer.effect(Approvals, Ref.make<ReadonlyArray<string>>([]))

@@ -7,7 +7,7 @@ import * as State from 'alchemy/State'
 import { Context, Duration, Effect, Layer, Schema } from 'effect'
 
 export class ProbeRegion extends Context.Service<ProbeRegion, string>()(
-  '@systemfsoftware/alchemy-stack-layer/tests/__fixtures__/probe-stack.fixture/ProbeRegion',
+  '@systemfsoftware/alchemy-stack-layer-tests/tests/__fixtures__/probe-stack.fixture/ProbeRegion',
 ) {}
 
 export interface LedgerEntry {

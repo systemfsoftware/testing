@@ -20,21 +20,21 @@ it.prop(
   '∀b_Disagreement_≡OnOrder',
   {
     of: [SelectDisagreementAttempt],
-    subject: selectDisagreementAttempt,
+    subject: selectDisagreementAttempt.decide,
     cover: { onOrder: [(command) => command.orderDisagrees, 0.05] },
   },
-  (subject, [command]) => Schema.is(DisagreedOnOrder)(subject.decide(command).pipe(decisionOf)) === command.orderDisagrees,
+  (subject, [command]) => Schema.is(DisagreedOnOrder)(subject(command).pipe(decisionOf)) === command.orderDisagrees,
 )
 
 it.prop(
   '∀b_Disagreement_≡OnSeeded',
   {
     of: [SelectDisagreementAttempt],
-    subject: selectDisagreementAttempt,
+    subject: selectDisagreementAttempt.decide,
     cover: { onSeeded: [(command) => !command.orderDisagrees && command.seededDisagrees, 0.05] },
   },
   (subject, [command]) =>
-    Schema.is(DisagreedOnSeeded)(subject.decide(command).pipe(decisionOf)) ===
+    Schema.is(DisagreedOnSeeded)(subject(command).pipe(decisionOf)) ===
       (!command.orderDisagrees && command.seededDisagrees),
 )
 
@@ -42,10 +42,10 @@ it.prop(
   '∀b_Disagreement_≡None',
   {
     of: [SelectDisagreementAttempt],
-    subject: selectDisagreementAttempt,
+    subject: selectDisagreementAttempt.decide,
     cover: { none: [(command) => !command.orderDisagrees && !command.seededDisagrees, 0.05] },
   },
   (subject, [command]) =>
-    Schema.is(NoDisagreement)(subject.decide(command).pipe(decisionOf)) ===
+    Schema.is(NoDisagreement)(subject(command).pipe(decisionOf)) ===
       (!command.orderDisagrees && !command.seededDisagrees),
 )

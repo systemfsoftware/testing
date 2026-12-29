@@ -15,14 +15,14 @@ it.prop(
   '∀b_DualExits_≡Agreed',
   {
     of: [JudgeDualExits],
-    subject: judgeDualExits,
+    subject: judgeDualExits.decide,
     cover: {
       oracleHeld: [(command) => command.bothSucceeded && command.oracleHeld, 0.05],
       failuresMatch: [(command) => !command.bothSucceeded && command.failuresMatch, 0.05],
     },
   },
   (subject, [command]) =>
-    Schema.is(Agreed)(subject.decide(command).pipe(decisionOf)) ===
+    Schema.is(Agreed)(subject(command).pipe(decisionOf)) ===
       (command.bothSucceeded ? command.oracleHeld : command.failuresMatch),
 )
 
@@ -30,13 +30,13 @@ it.prop(
   '∀b_DualExits_≡DisagreedByOutput',
   {
     of: [JudgeDualExits],
-    subject: judgeDualExits,
+    subject: judgeDualExits.decide,
     cover: {
       oracleFailed: [(command) => command.bothSucceeded && !command.oracleHeld, 0.05],
     },
   },
   (subject, [command]) =>
-    Schema.is(DisagreedByOutput)(subject.decide(command).pipe(decisionOf)) ===
+    Schema.is(DisagreedByOutput)(subject(command).pipe(decisionOf)) ===
       (command.bothSucceeded && !command.oracleHeld),
 )
 
@@ -44,12 +44,12 @@ it.prop(
   '∀b_DualExits_≡DisagreedByFingerprint',
   {
     of: [JudgeDualExits],
-    subject: judgeDualExits,
+    subject: judgeDualExits.decide,
     cover: {
       fingerprintMismatch: [(command) => !command.bothSucceeded && !command.failuresMatch, 0.05],
     },
   },
   (subject, [command]) =>
-    Schema.is(DisagreedByFailureFingerprint)(subject.decide(command).pipe(decisionOf)) ===
+    Schema.is(DisagreedByFailureFingerprint)(subject(command).pipe(decisionOf)) ===
       (!command.bothSucceeded && !command.failuresMatch),
 )

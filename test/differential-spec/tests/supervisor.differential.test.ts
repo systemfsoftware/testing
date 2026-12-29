@@ -57,7 +57,7 @@ Feature('Proving two implementations agree under generated schedules', { timeout
           'report',
           (s) => differentialReport(s.targets.reference, s.targets.candidate, integers, sameOutcome),
         ),
-        Then('the run completes without complaint')((s, expect) => reportCheck(s.report, expect)),
+        Then('the run completes without complaint')((s, expect) => Effect.andThen(reportCheck(s.report, expect), Effect.succeed(Effect.void))),
       ),
     )
 
@@ -98,7 +98,7 @@ Feature('Proving two implementations agree under generated schedules', { timeout
           'report',
           (s) => differentialReport(s.implementations.reference, s.implementations.candidate, integers, sameOutcome),
         ),
-        Then('the comparison holds for every generated starting count')((s, expect) => reportCheck(s.report, expect)),
+        Then('the comparison holds for every generated starting count')((s, expect) => Effect.andThen(reportCheck(s.report, expect), Effect.succeed(Effect.void))),
       ),
     )
     scenario(
@@ -116,7 +116,7 @@ Feature('Proving two implementations agree under generated schedules', { timeout
           'report',
           (s) => differentialReport(s.targets.reference, s.targets.candidate, integers, (a, b) => a === b),
         ),
-        Then('the asynchronous run completes without complaint')((s, expect) => reportCheck(s.report, expect)),
+        Then('the asynchronous run completes without complaint')((s, expect) => Effect.andThen(reportCheck(s.report, expect), Effect.succeed(Effect.void))),
       ),
     )
 
@@ -167,7 +167,7 @@ Feature('Proving two implementations agree under generated schedules', { timeout
           'report',
           (s) => differentialReport(s.targets.reference, s.targets.candidate, integers, (a, b) => a === b),
         ),
-        Then('the deferred run completes without complaint')((s, expect) => reportCheck(s.report, expect)),
+        Then('the deferred run completes without complaint')((s, expect) => Effect.andThen(reportCheck(s.report, expect), Effect.succeed(Effect.void))),
       ),
     )
   })

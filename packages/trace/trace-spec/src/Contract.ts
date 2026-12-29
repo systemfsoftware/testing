@@ -1,6 +1,6 @@
 import { Failure } from '@systemfsoftware/effect-machine'
 import type { Taxonomy } from '@systemfsoftware/trace-taxonomy'
-import type { Asserted, Check, Expect } from '@systemfsoftware/vitest'
+import type { Asserted, Expect } from '@systemfsoftware/vitest'
 import { callFrameOutside, withRaisingFrame } from '@systemfsoftware/vitest/failure'
 import { Effect, FileSystem, Match, Option, Predicate } from 'effect'
 import { dual } from 'effect/Function'
@@ -134,10 +134,10 @@ const dumpOf = (
     onNone: () => Effect.succeed(null),
     onSome: (rendered) =>
       Effect.map(
-        Failure.bestEffortOr('write trace failure dump', Option.none<string>())(
+        Failure.bestEffortOr('write trace failure dump', '')(
           FailureDump.write({ ...observed, conjunct: verdict.conjunct, report: rendered, name: options?.dumpName }),
         ),
-        Option.getOrNull,
+        (dumpPath) => dumpPath === '' ? null : dumpPath,
       ),
   })
 

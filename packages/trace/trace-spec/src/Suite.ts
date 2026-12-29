@@ -76,6 +76,7 @@ export interface Shared<SharedProvided> extends Pipeable, LiveStage<Shared<Share
 }
 
 const isHarnessFailure = Schema.is(HarnessFailure)
+const isBreakFailure = Schema.is(Contract.BreakFailure)
 
 const SALT_BYTES = 8
 
@@ -90,12 +91,21 @@ const saltOf = (): string => {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-const caseFailureOf = (stimulus: string, salt: string) => <E>(failure: E | CaseFailure): CaseFailure =>
-  Schema.is(Contract.BreakFailure)(failure)
-    ? failure
-    : isHarnessFailure(failure)
-    ? failure
-    : StimulusFailure.make({ stimulus, detail: `${Cause.pretty(Cause.fail(failure))}\nrandom salt: ${salt}` })
+const breakFailureOf = <E>(failure: E | CaseFailure): Contract.BreakFailure | undefined =>
+  isBreakFailure(failure) ? failure : undefined
+
+const harnessFailureOf = <E>(failure: E | CaseFailure): HarnessFailure | undefined =>
+  isHarnessFailure(failure) ? failure : undefined
+
+const knownFailureOf = <E>(failure: E | CaseFailure): CaseFailure | undefined =>
+  breakFailureOf(failure) ?? harnessFailureOf(failure)
+
+const caseFailureOf = (stimulus: string, salt: string) => <E>(failure: E | CaseFailure): CaseFailure => {
+  const known = knownFailureOf(failure)
+  return known === undefined
+    ? StimulusFailure.make({ stimulus, detail: `${Cause.pretty(Cause.fail(failure))}\nrandom salt: ${salt}` })
+    : known
+}
 
 const caseBody = <Input, Output, E, Provided>(
   expect: Expect,

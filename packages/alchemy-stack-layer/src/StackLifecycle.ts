@@ -1,4 +1,5 @@
 import * as Core from '@alchemy.run/test/Core'
+import { Failure } from '@systemfsoftware/effect-machine'
 import { evalStack } from 'alchemy/EvalStack'
 import type { Input } from 'alchemy/Input'
 import { build as buildStack, type CompiledStack, type StackDefinition, type StackEffect } from 'alchemy/Stack'
@@ -81,8 +82,7 @@ const destroyIn = <A, E>(call: EngineCall<E>, stack: StackProgram<A>, child: Sco
   inEngine(call)(Core.destroy(call.engine.options, stack, { stage: call.engine.stage, scope: child }))
 
 const destroyThenClose = (destroy: Effect.Effect<void, StackDestroyFailed>, child: Scope.Closeable) =>
-  destroy.pipe(
-    Effect.catch((error) => Effect.logError(error)),
+  Failure.bestEffort('destroy stack when its scope closes')(destroy).pipe(
     Effect.ensuring(Scope.close(child, Exit.void)),
   )
 
