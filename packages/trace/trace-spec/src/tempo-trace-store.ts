@@ -96,8 +96,6 @@ export const source = (options: { readonly baseUrl: string }): TraceSource<HttpC
 const decodeId = Schema.decodeEffect(HexId)
 const encodeId = Schema.encodeEffect(HexId)
 
-const hexOf = (value: bigint, chars: number): string => BigInt.asUintN(chars, value).toString(16).padStart(chars, '0')
-
 if (import.meta.vitest !== void 0) {
   // Dynamic import: tsdown defines `import.meta.vitest` as `undefined`, so a static import would enter the published graph.
   const { it } = await import('@systemfsoftware/vitest')
@@ -108,8 +106,8 @@ if (import.meta.vitest !== void 0) {
     { of: [Schema.BigInt, Schema.BigInt], subject: HexIdCodec },
     (codec, [spanIdValue, traceIdValue]) =>
       Effect.gen(function*() {
-        const spanId = hexOf(spanIdValue, 16)
-        const traceId = hexOf(traceIdValue, 32)
+        const spanId = BigInt.asUintN(16, spanIdValue).toString(16).padStart(16, '0')
+        const traceId = BigInt.asUintN(32, traceIdValue).toString(16).padStart(32, '0')
         return (yield* codec.decode(yield* codec.encode(spanId))) === spanId &&
           (yield* codec.decode(yield* codec.encode(traceId))) === traceId
       }),
