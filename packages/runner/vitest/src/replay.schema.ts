@@ -520,12 +520,15 @@ if (import.meta.vitest !== void 0) {
   )
 
   it.prop(
-    '∀record_ReplayRecord_∈TheNamedGrammar',
-    { of: [ReplayRecord], subject: { accepts: acceptsChannel } },
-    (grammar, [drawn]) => {
+    '∀text,record_ReplayChannel_≡TheNamedGrammar',
+    { of: [Schema.String, ReplayRecord], subject: { accepts: acceptsChannel } },
+    (grammar, [text, drawn]) => {
       const expected: ReplayChannel = drawn
-      const text = encodedChannelText(expected)
-      return grammar.accepts(text) === namesAReplayChannel(text)
+      const encoded = encodedChannelText(expected)
+      return and(
+        grammar.accepts(text) === namesAReplayChannel(text),
+        grammar.accepts(encoded) === namesAReplayChannel(encoded),
+      )
     },
   )
 
