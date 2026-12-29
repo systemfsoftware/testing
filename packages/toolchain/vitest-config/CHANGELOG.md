@@ -1,5 +1,11 @@
 # @systemfsoftware/vitest-config
 
+## 0.3.1
+
+### Patch Changes
+
+- The agent-scope guard now exempts `@systemfsoftware/oxlint-plugin-alchemy` and `@systemfsoftware/oxlint-plugin-package-layout`, matching the other oxlint plugin packages whose tests register cases through oxlint's RuleTester.
+
 ## 0.3.0
 
 ### Minor Changes
