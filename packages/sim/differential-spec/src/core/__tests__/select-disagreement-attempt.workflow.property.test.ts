@@ -5,7 +5,6 @@ import * as Result from 'effect/Result'
 import {
   DisagreedOnOrder,
   DisagreedOnSeeded,
-  type DisagreementAttempt,
   NoDisagreement,
   SelectDisagreementAttempt,
 } from '../select-disagreement-attempt.schema.js'
@@ -17,30 +16,25 @@ const decisionOf = <A>(result: Result.Result<A, never>): A =>
     onSuccess: (decision: A): A => decision,
   })
 
-const decideOf =
-  (workflow: typeof selectDisagreementAttempt) =>
-  (orderDisagrees: boolean, seededDisagrees: boolean): DisagreementAttempt =>
-    decisionOf(workflow(SelectDisagreementAttempt.make({ orderDisagrees, seededDisagrees })))
-
 it.prop(
   '∀b_Disagreement_≡OnOrder',
-  { of: [Schema.Boolean, Schema.Boolean], subject: selectDisagreementAttempt },
-  (subject, [orderDisagrees, seededDisagrees]) =>
-    Schema.is(DisagreedOnOrder)(decideOf(subject)(orderDisagrees, seededDisagrees)) === orderDisagrees,
+  { of: [SelectDisagreementAttempt], subject: selectDisagreementAttempt },
+  (subject, [command]) =>
+    Schema.is(DisagreedOnOrder)(decisionOf(subject(command))) === command.orderDisagrees,
 )
 
 it.prop(
   '∀b_Disagreement_≡OnSeeded',
-  { of: [Schema.Boolean, Schema.Boolean], subject: selectDisagreementAttempt },
-  (subject, [orderDisagrees, seededDisagrees]) =>
-    Schema.is(DisagreedOnSeeded)(decideOf(subject)(orderDisagrees, seededDisagrees)) ===
-      (!orderDisagrees && seededDisagrees),
+  { of: [SelectDisagreementAttempt], subject: selectDisagreementAttempt },
+  (subject, [command]) =>
+    Schema.is(DisagreedOnSeeded)(decisionOf(subject(command))) ===
+      (!command.orderDisagrees && command.seededDisagrees),
 )
 
 it.prop(
   '∀b_Disagreement_≡None',
-  { of: [Schema.Boolean, Schema.Boolean], subject: selectDisagreementAttempt },
-  (subject, [orderDisagrees, seededDisagrees]) =>
-    Schema.is(NoDisagreement)(decideOf(subject)(orderDisagrees, seededDisagrees)) ===
-      (!orderDisagrees && !seededDisagrees),
+  { of: [SelectDisagreementAttempt], subject: selectDisagreementAttempt },
+  (subject, [command]) =>
+    Schema.is(NoDisagreement)(decisionOf(subject(command))) ===
+      (!command.orderDisagrees && !command.seededDisagrees),
 )
