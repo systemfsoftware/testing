@@ -604,20 +604,23 @@ const twoLineFailure = (): Error => {
 const messageRecord = (): FailureRecord =>
   renderFailureRecord({ failure: twoLineFailure(), spans: [], identity: MESSAGE_IDENTITY, replay: undefined })
 
-it('Should_KeepTheHeadlineOneLineAndIndentTheRestUnderTheFailingStep_When_TheHeadlineMessageHasThreeLines', function*({ expect }) {
-  const record = messageRecord()
-  yield* expect({
-    headline: record.record.split('\n')[0],
-    rest: record.record.split('\n').slice(2, 5),
-  }).toEqual({
-    headline: 'Slop: first line of the rewrite',
-    rest: [
-      'Failing step: no step ran',
-      '  second line of the rewrite',
-      '  third line of the rewrite',
-    ],
-  })
-})
+it(
+  'Should_KeepTheHeadlineOneLineAndIndentTheRestUnderTheFailingStep_When_TheHeadlineMessageHasThreeLines',
+  function*({ expect }) {
+    const record = messageRecord()
+    yield* expect({
+      headline: record.record.split('\n')[0],
+      rest: record.record.split('\n').slice(2, 5),
+    }).toEqual({
+      headline: 'Slop: first line of the rewrite',
+      rest: [
+        'Failing step: no step ran',
+        '  second line of the rewrite',
+        '  third line of the rewrite',
+      ],
+    })
+  },
+)
 
 const jsonTextOf = <A>(value: A): string =>
   Result.match(Schema.encodeUnknownResult(Schema.fromJsonString(Schema.Unknown))(value), {

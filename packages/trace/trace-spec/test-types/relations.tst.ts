@@ -1,13 +1,7 @@
 import { Contract, Graph, Rel } from '@systemfsoftware/trace-spec'
 import type * as Result from 'effect/Result'
 import { describe, expect, it } from 'tstyche'
-import {
-  Charge,
-  FulfillmentTaxonomy,
-  Settle,
-  spanRecord,
-  TRACE_ID,
-} from './relations.fixture.js'
+import { Charge, FulfillmentTaxonomy, Settle, spanRecord, TRACE_ID } from './relations.fixture.js'
 
 describe('Rel', () => {
   it('Should_BeEvaluationAnsweringVerdictUnion_When_RelationConstructed', () => {

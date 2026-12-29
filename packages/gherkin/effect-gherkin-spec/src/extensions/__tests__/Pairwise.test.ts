@@ -1,6 +1,6 @@
-import { Gherkin, pairwiseFor, type StepError } from '../../mod.js'
 import { it } from '@systemfsoftware/vitest'
 import { Context, Effect, Layer, Ref, Result } from 'effect'
+import { Gherkin, pairwiseFor, type StepError } from '../../mod.js'
 
 class Widget extends Context.Service<Widget, { readonly value: string }>()(
   '@systemfsoftware/effect-gherkin-spec/__tests__/Pairwise.test/Widget',

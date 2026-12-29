@@ -30,7 +30,8 @@ const raisedSiteOf = (record: FailureRecord | undefined): string | undefined =>
   RAISED_AT.exec(record?.record.split('\n')[1] ?? '')?.[1]
 
 /** The record writes locations repo-relative while a stack frame carries the absolute path: compare the part it keeps. */
-const repoRelative = (site: string | undefined): string | undefined => site?.replace(/^.*\/(?=(?:packages|test)\/)/u, '')
+const repoRelative = (site: string | undefined): string | undefined =>
+  site?.replace(/^.*\/(?=(?:packages|test)\/)/u, '')
 
 /** The property-form replay the refuted fixture's spec (`seed: 1`, `runs: 1`) must render (R9, R12). */
 const PROPERTY_REPLAY = /CONFORMANCE_REPLAY="property=\d+;seed=1;runs=1;/u

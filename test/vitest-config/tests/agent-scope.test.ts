@@ -1,3 +1,8 @@
+import {
+  createAgentScopeGlobalSetup,
+  type GlobalSetupDependencies,
+  type Tier,
+} from '@systemfsoftware/vitest-config/agent-scope-global-setup'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -5,11 +10,6 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import type { TestProject } from 'vitest/node'
-import {
-  createAgentScopeGlobalSetup,
-  type GlobalSetupDependencies,
-  type Tier,
-} from '@systemfsoftware/vitest-config/agent-scope-global-setup'
 
 const cli = join(
   dirname(fileURLToPath(import.meta.resolve('@systemfsoftware/vitest-config/agent-scope-global-setup'))),

@@ -23,8 +23,7 @@ it.prop(
     subject: selectDisagreementAttempt,
     cover: { onOrder: [(command) => command.orderDisagrees, 0.05] },
   },
-  (subject, [command]) =>
-    Schema.is(DisagreedOnOrder)(decisionOf(subject(command))) === command.orderDisagrees,
+  (subject, [command]) => Schema.is(DisagreedOnOrder)(subject(command).pipe(decisionOf)) === command.orderDisagrees,
 )
 
 it.prop(
@@ -35,7 +34,7 @@ it.prop(
     cover: { onSeeded: [(command) => !command.orderDisagrees && command.seededDisagrees, 0.05] },
   },
   (subject, [command]) =>
-    Schema.is(DisagreedOnSeeded)(decisionOf(subject(command))) ===
+    Schema.is(DisagreedOnSeeded)(subject(command).pipe(decisionOf)) ===
       (!command.orderDisagrees && command.seededDisagrees),
 )
 
@@ -47,6 +46,6 @@ it.prop(
     cover: { none: [(command) => !command.orderDisagrees && !command.seededDisagrees, 0.05] },
   },
   (subject, [command]) =>
-    Schema.is(NoDisagreement)(decisionOf(subject(command))) ===
+    Schema.is(NoDisagreement)(subject(command).pipe(decisionOf)) ===
       (!command.orderDisagrees && !command.seededDisagrees),
 )

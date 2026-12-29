@@ -1,13 +1,13 @@
-import {
-  expandOutline,
-  renderTitle,
-  stringifyForTitle,
-  tokenizeTemplate,
-  type OutlineRow,
-  type TemplateToken,
-} from '../mod.js'
 import { it } from '@systemfsoftware/vitest'
 import { Result } from 'effect'
+import {
+  expandOutline,
+  type OutlineRow,
+  renderTitle,
+  stringifyForTitle,
+  type TemplateToken,
+  tokenizeTemplate,
+} from '../mod.js'
 
 function sampleFunction(): void {}
 
@@ -70,7 +70,11 @@ const tokenizeCases: ReadonlyArray<{
     template: 'prefix<name>',
     tokens: [{ tag: 'name', rest: '' }],
   },
-  { name: 'Should_TokenizeEmptyTag_When_AdjacentAngleBrackets', template: '<>rest', tokens: [{ tag: '', rest: 'rest' }] },
+  {
+    name: 'Should_TokenizeEmptyTag_When_AdjacentAngleBrackets',
+    template: '<>rest',
+    tokens: [{ tag: '', rest: 'rest' }],
+  },
 ]
 
 type RenderRow = Record<string, string | number | boolean>

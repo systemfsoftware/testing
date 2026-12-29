@@ -1,6 +1,6 @@
-import { resolveScenarioArgs, StepError } from '../mod.js'
 import { it } from '@systemfsoftware/vitest'
 import { Effect, Layer, Result } from 'effect'
+import { resolveScenarioArgs, StepError } from '../mod.js'
 
 const readyPipeline = Effect.succeed('ready')
 

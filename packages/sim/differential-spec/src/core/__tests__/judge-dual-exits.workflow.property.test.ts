@@ -2,12 +2,7 @@ import { it } from '@systemfsoftware/vitest'
 import { Schema } from 'effect'
 import { absurd } from 'effect/Function'
 import * as Result from 'effect/Result'
-import {
-  Agreed,
-  DisagreedByFailureFingerprint,
-  DisagreedByOutput,
-  JudgeDualExits,
-} from '../judge-dual-exits.schema.js'
+import { Agreed, DisagreedByFailureFingerprint, DisagreedByOutput, JudgeDualExits } from '../judge-dual-exits.schema.js'
 import { judgeDualExits } from '../judge-dual-exits.workflow.js'
 
 const decisionOf = <A>(result: Result.Result<A, never>): A =>
@@ -27,7 +22,7 @@ it.prop(
     },
   },
   (subject, [command]) =>
-    Schema.is(Agreed)(decisionOf(subject(command))) ===
+    Schema.is(Agreed)(subject(command).pipe(decisionOf)) ===
       (command.bothSucceeded ? command.oracleHeld : command.failuresMatch),
 )
 
@@ -41,7 +36,7 @@ it.prop(
     },
   },
   (subject, [command]) =>
-    Schema.is(DisagreedByOutput)(decisionOf(subject(command))) ===
+    Schema.is(DisagreedByOutput)(subject(command).pipe(decisionOf)) ===
       (command.bothSucceeded && !command.oracleHeld),
 )
 
@@ -55,6 +50,6 @@ it.prop(
     },
   },
   (subject, [command]) =>
-    Schema.is(DisagreedByFailureFingerprint)(decisionOf(subject(command))) ===
+    Schema.is(DisagreedByFailureFingerprint)(subject(command).pipe(decisionOf)) ===
       (!command.bothSucceeded && !command.failuresMatch),
 )

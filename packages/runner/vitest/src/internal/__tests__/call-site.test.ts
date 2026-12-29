@@ -29,7 +29,8 @@ const raisedSiteOf = (record: FailureRecord | undefined): string | undefined =>
   RAISED_AT.exec(record?.record.split('\n')[1] ?? '')?.[1]
 
 /** The record writes locations repo-relative while a stack frame carries the absolute path: compare the part it keeps. */
-const repoRelative = (site: string | undefined): string | undefined => site?.replace(/^.*\/(?=(?:packages|test)\/)/u, '')
+const repoRelative = (site: string | undefined): string | undefined =>
+  site?.replace(/^.*\/(?=(?:packages|test)\/)/u, '')
 
 const checking = (sites: Array<string>): RecordedRun<void, never> => (checks) =>
   checks.expect(atThisLine(sites, 'the check the body wrote')).toEqual('never')

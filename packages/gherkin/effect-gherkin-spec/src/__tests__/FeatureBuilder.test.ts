@@ -1,5 +1,5 @@
-import { Gherkin, Given, it, makeFeature, Then } from '../mod.js'
 import { Context, Effect, Layer } from 'effect'
+import { Gherkin, Given, it, makeFeature, Then } from '../mod.js'
 
 const Feature = makeFeature({ it })
 

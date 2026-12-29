@@ -1,15 +1,7 @@
-import {
-  Gherkin,
-  Given,
-  type StepError,
-  Then,
-  VitestTaskRef,
-  type VitestTaskContext,
-  When,
-} from '../mod.js'
 import { it } from '@systemfsoftware/vitest'
 import { Effect, Fiber, Ref, Result } from 'effect'
 import { TestClock } from 'effect/testing'
+import { Gherkin, Given, type StepError, Then, type VitestTaskContext, VitestTaskRef, When } from '../mod.js'
 
 const convergesOnThirdPoll = (attempt: number) => attempt < 3 ? Effect.fail('not yet healthy') : Effect.void
 
