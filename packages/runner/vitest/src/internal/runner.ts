@@ -416,6 +416,7 @@ const isSlop = (error: Error): error is Refusals.Slop => Schema.is(Refusals.Slop
 const otherRefusals: ReadonlyArray<(error: Error) => boolean> = [
   isSlop,
   Schema.is(Refusals.InvalidBudget),
+  Schema.is(Refusals.InvalidCoverageMinimum),
   Schema.is(Refusals.InvalidFieldMatch),
   Schema.is(NonBooleanVerdict),
   Schema.is(Refusals.LeakedState),
