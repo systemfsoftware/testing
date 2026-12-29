@@ -1,5 +1,6 @@
 import { it } from '@systemfsoftware/vitest'
 import * as Schema from 'effect/Schema'
+import { IntFromTen } from '../../../../probe.schema.js'
 
 const increment = (n: number): number => n + 1
 const keepSmall = (n: number): number => Math.min(n, 10)
@@ -20,7 +21,7 @@ it.prop(
 it.prop(
   '∀n_KeepsLargeValues_⊥Small',
   {
-    of: [Schema.Int.check(Schema.isBetween({ minimum: SMALLEST_COUNTEREXAMPLE, maximum: Number.MAX_SAFE_INTEGER }))],
+    of: [IntFromTen],
     subject: keepSmall,
   },
   (subject, [n]) => subject(n) < SMALLEST_COUNTEREXAMPLE,

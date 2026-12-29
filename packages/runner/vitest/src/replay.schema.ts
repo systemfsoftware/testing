@@ -527,4 +527,8 @@ if (import.meta.vitest !== void 0) {
       ['seed=-3;path=', 'seed=;path=1', 'foo'].map((text) => Option.isNone(decodeChannel(text))),
     ).toEqual([true, true, true])
   })
+
+  it('Should_ThrowNamingTheText_When_TheTextNamesNoReplay', function*({ expect }) {
+    yield* expect(() => replayOfText('foo')).toThrow(/: foo$/)
+  })
 }

@@ -499,7 +499,7 @@ type SummaryValue =
   | { readonly length: number }
   | ReadonlyArray<number>
   | Error
-  | { readonly _tag: string; readonly user: string }
+  | { readonly [key: string]: unknown }
   | string
   | bigint
   | null

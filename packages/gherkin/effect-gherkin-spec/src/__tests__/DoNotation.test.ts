@@ -40,7 +40,7 @@ it('Should_ShortCircuitPipeline_When_TheFirstStepFails', function*({ expect }) {
   })
 })
 
-it('Should_PollOnTheTestClock_When_AStepFailsUntilItSucceeds', function*({ expect }) {
+it('Should_PollOnTheTestClock_When_StepFailsUntilItSucceeds', function*({ expect }) {
   const attempts = yield* Ref.make(0)
   const pipeline = Gherkin.Do.pipe(
     Given('a service deployment')('ready', () => Effect.succeed(true)),
@@ -66,7 +66,12 @@ it('Should_AnnotateEachStepLifecycle_When_ThePipelineRuns', function*({ expect }
   yield* Gherkin.Do.pipe(
     Given('a validated credential record')('credId', () => Effect.succeed('cred_42')),
     When('the credential is checked')('checked', () => Effect.succeed(true)),
-    Then('the credential is valid')((s, expect) => expect(s.checked).toEqual(true)),
+    Then('the credential is valid')((s, expect) =>
+      expect({ credId: s.credId, checked: s.checked }).toEqual({
+        credId: 'cred_42',
+        checked: true,
+      })
+    ),
     Effect.provideService(VitestTaskRef, context),
   )
   yield* expect({
