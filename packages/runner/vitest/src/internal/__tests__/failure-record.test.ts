@@ -495,11 +495,18 @@ it('Should_RenderTheInterruptLayer_When_TheCauseWasInterrupted', function*({ exp
   }).toEqual({ interrupted: true, effectCause: false })
 })
 
+const SummaryTag = { _tag: 'AccessDenied' } as const
+type SummaryTag = typeof SummaryTag
+
+interface SummaryTagged extends SummaryTag {
+  readonly user: string
+}
+
 type SummaryValue =
   | { readonly length: number }
   | ReadonlyArray<number>
   | Error
-  | { readonly _tag: string; readonly user: string }
+  | SummaryTagged
   | string
   | bigint
   | null
