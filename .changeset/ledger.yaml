@@ -2,10 +2,18 @@
   dir: packages/alchemy-stack-layer
   intents:
     - wide-ranges-return
+"@systemfsoftware/alchemy-stack-layer@0.1.9":
+  dir: packages/alchemy-stack-layer
+  intents:
+    - move-test-suites-to-private-packages
 "@systemfsoftware/conformance-spec@1.1.13":
   dir: packages/sim/conformance-spec
   intents:
     - wide-ranges-return
+"@systemfsoftware/conformance-spec@1.1.14":
+  dir: packages/sim/conformance-spec
+  intents:
+    - move-test-suites-to-private-packages
 "@systemfsoftware/effect-gherkin-spec@8.4.8":
   dir: packages/gherkin/effect-gherkin-spec
   intents:
@@ -34,6 +42,10 @@
   dir: packages/toolchain/vitest-config
   intents:
     - exempt-new-oxlint-plugins
+"@systemfsoftware/vitest-config@0.3.2":
+  dir: packages/toolchain/vitest-config
+  intents:
+    - move-test-suites-to-private-packages
 "@systemfsoftware/vitest@4.4.5":
   dir: packages/runner/vitest
   intents:

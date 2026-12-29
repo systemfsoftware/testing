@@ -1,5 +1,11 @@
 # @systemfsoftware/conformance-spec
 
+## 1.1.14
+
+### Patch Changes
+
+- Move test suites out of libraries into private test packages; the alchemy-stack-layer manifest keeps only its source unit test script.
+
 ## 1.1.13
 
 ### Patch Changes
