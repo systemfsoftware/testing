@@ -14,7 +14,7 @@
     "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; effect-tsgo oxlint . --format=${f:-default}"
   },
   "devDependencies": {
-    "@systemfsoftware/oxlint-config-recommended": "11.0.0-beta.8",
+    "@systemfsoftware/oxlint-config-recommended": "11.0.0-beta.9",
     "@systemfsoftware/tsconfig": "^2.3.2",
     "@systemfsoftware/vitest": "workspace:^",
     "@systemfsoftware/vitest-config": "workspace:^",

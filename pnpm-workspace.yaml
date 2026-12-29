@@ -53,7 +53,7 @@ minimumReleaseAgeExclude:
   - tstyche
 overrides:
   "@systemfsoftware/oxlint-plugin-effect-platform": 4.0.0-beta.1
-  "@systemfsoftware/oxlint-plugin-test-discipline": 11.0.0-beta.10
+  "@systemfsoftware/oxlint-plugin-test-discipline": 11.0.0-beta.11
   esbuild: ^0.28.2
   fast-check: "catalog:"
   vite: "catalog:"
