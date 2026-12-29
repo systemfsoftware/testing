@@ -1,6 +1,5 @@
 import { it } from '@systemfsoftware/vitest'
 import * as Schema from 'effect/Schema'
-import { ArrayOfInt } from '../../../probe.schema.js'
 
 /**
  * Raises each of the four property failure kinds once, so a nested run's reporter receives one of each (R8, R21):
@@ -18,8 +17,8 @@ const objectVerdict = (value: number): Record<string, number> => ({ answer: valu
 
 it.prop(
   '∀xs_DropsTheLast_⊆Input',
-  { of: [ArrayOfInt], subject: dropsLast },
-  (subject, [xs]) => subject(xs).length === xs.length,
+  { of: [Schema.Int], subject: dropsLast },
+  (subject, [n]) => subject(Array.from({ length: n }, (_, index) => index)).length === n,
 )
 
 it.prop(

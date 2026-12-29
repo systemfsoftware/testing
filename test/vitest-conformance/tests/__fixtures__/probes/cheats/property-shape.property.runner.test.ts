@@ -14,6 +14,7 @@ const oracle = (xs: ReadonlyArray<number>): ReadonlyArray<number> => {
   return out
 }
 const isSorted = (xs: ReadonlyArray<number>): boolean => xs.every((x, i) => i === 0 || (xs[i - 1] ?? x) <= x)
+const INVALID_RUNS = 0
 
 it.prop(
   '∀xs_KeepsEveryElement_⊆Input',
@@ -37,14 +38,14 @@ it.prop(
     of: [ArrayOfInt],
     subject,
     // @ts-expect-error the run time, not the compiler, is what must refuse a non-positive `runs`
-    runs: 0,
+    runs: INVALID_RUNS,
   },
-  (s, [xs]) => isSorted(s(xs)),
+  (s, [xs]) => isSorted(s(xs)) && s(xs).length === xs.length,
 )
 
-it.prop('∀xs_NonBooleanVerdict_⊥Accepted', { of: [ArrayOfInt], subject, runs: 10 }, (s, [xs]) =>
+it.prop('∀xs_NonBooleanVerdict_⊥Accepted', { of: [ArrayOfInt], subject }, (s, [xs]) =>
   // @ts-expect-error the run time, not the compiler, is what must refuse an Effect verdict on the sync lane
-  Effect.succeed(isSorted(s(xs))))
+  Effect.succeed(isSorted(s(xs)) && s(xs).length === xs.length))
 
 it.prop(
   '∀xs_SingletonCoverage_⊇Minimum',

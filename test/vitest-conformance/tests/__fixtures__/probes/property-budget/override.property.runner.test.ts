@@ -6,13 +6,14 @@ const increment = (n: number): number => n + 1
 const keepSmall = (n: number): number => Math.min(n, 10)
 
 const SMALLEST_COUNTEREXAMPLE = 10
+const EXPLICIT_RUNS = 3
 
 it.prop(
   '∀n_RunTheExplicitBudget_=Given',
   {
     of: [Schema.Int],
     subject: increment,
-    runs: 3,
+    runs: EXPLICIT_RUNS,
     cover: { never: [() => false, 1] },
   },
   (subject, [n]) => subject(n) === n + 1,
