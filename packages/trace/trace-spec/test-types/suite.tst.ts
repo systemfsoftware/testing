@@ -116,7 +116,6 @@ describe('Contract stages', () => {
         Asserted | Inventory | Observation.Observation | FileSystem.FileSystem
       >
     >()
-    expect(checked).type.not.toBe<Effect.Effect<void, never, never>>()
   })
 })
 

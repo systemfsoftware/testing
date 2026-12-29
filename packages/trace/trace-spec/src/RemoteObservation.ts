@@ -13,6 +13,8 @@ import { InvalidRemoteObservationOptions } from './InvalidRemoteObservationOptio
 import { SettleRemoteRead, settleRemoteRead, type SettleRemoteReadDecision } from './settle-remote-read.workflow.js'
 import type { SpanRecord } from './TraceGraph.schema.js'
 
+export { InvalidRemoteObservationOptions }
+
 /**
  * The cadence of the poll, the quiet window the observed span set must hold
  * before the read is trusted, and the deadline the whole poll runs under.
