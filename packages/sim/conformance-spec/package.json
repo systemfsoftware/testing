@@ -37,7 +37,6 @@
     "clean": "rimraf dist",
     "build": "tsdown -l warn && pnpm api:check",
     "typecheck": "tsc -b",
-    "test": "vitest run",
     "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; effect-tsgo oxlint . --format=${f:-default}",
     "api:check": "api-extractor-quiet run",
     "api:update": "api-extractor run --local"
@@ -46,22 +45,16 @@
     "@systemfsoftware/effect-sim-kernel": "workspace:^"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
     "@microsoft/api-extractor": "catalog:",
-    "@systemfsoftware/effect-gherkin-spec": "workspace:^",
-    "@systemfsoftware/effect-spec-runtime": "workspace:^",
     "@systemfsoftware/oxlint-config-recommended": "^10.0.2",
     "@systemfsoftware/tsconfig": "^2.3.2",
     "@systemfsoftware/tsdown-config": "^0.2.4",
-    "@systemfsoftware/vitest": "workspace:^",
-    "@systemfsoftware/vitest-config": "workspace:^",
     "@types/node": "catalog:",
     "effect": "catalog:",
     "oxlint": "catalog:oxlint",
     "rimraf": "catalog:",
     "tsdown": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   },
   "peerDependencies": {
     "effect": "catalog:peers"
