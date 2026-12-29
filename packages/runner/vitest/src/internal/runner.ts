@@ -43,10 +43,11 @@ import {
   type ReportedError,
 } from './property/deadline.js'
 import { providedCheckDefaults } from './property/defaults.js'
-import { makeProperty, type PropertyRuntime, type PropertyTask } from './property/engine.js'
+import { type CheckedPropertySpec, makeProperty, type PropertyRuntime, type PropertyTask } from './property/engine.js'
 import { NonBooleanVerdict, VacuousProperty } from './property/error.schema.js'
 import { type FileLedger, makeFileLedger } from './property/impostor.js'
 import { liveMachineGauges } from './property/machine-gauges.js'
+import type { MatchingFieldsInput } from './property/matching.js'
 import { providedRoot } from './provided.js'
 import {
   type HookRefusal,
@@ -415,6 +416,7 @@ const isSlop = (error: Error): error is Refusals.Slop => Schema.is(Refusals.Slop
 const otherRefusals: ReadonlyArray<(error: Error) => boolean> = [
   isSlop,
   Schema.is(Refusals.InvalidBudget),
+  Schema.is(Refusals.InvalidFieldMatch),
   Schema.is(NonBooleanVerdict),
   Schema.is(Refusals.LeakedState),
 ]
@@ -548,9 +550,14 @@ const syncRuntime: PropertyRuntime<never> = {
 
 const property = makeProperty(syncRuntime)
 
-const propImpl = <const G extends Vitest.Vitest.Gens, S extends Vitest.Vitest.PropertySubject, N extends number>(
+const propImpl = <
+  const G extends Vitest.Vitest.Gens,
+  S extends Vitest.Vitest.PropertySubject,
+  N extends number,
+  const M extends MatchingFieldsInput = readonly [],
+>(
   name: string,
-  spec: Vitest.Vitest.PropertySpec<G, S, N>,
+  spec: CheckedPropertySpec<G, S, N, M>,
   holds: (subject: S, values: Vitest.Vitest.Values<G>) => boolean,
 ): void => {
   refusePositional(spec)
