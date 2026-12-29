@@ -58,6 +58,10 @@ const forkPackage = '@systemfsoftware/vitest'
  * @type {Readonly<Record<string, { readonly projects: readonly string[] | '*', readonly registrar: string }>>}
  */
 const guardExemptions = {
+  '@systemfsoftware/oxlint-plugin-alchemy': {
+    projects: '*',
+    registrar: "oxlint's RuleTester registers every case with vitest's it",
+  },
   '@systemfsoftware/oxlint-plugin-cell-architecture': {
     projects: '*',
     registrar: "oxlint's RuleTester registers every case with vitest's it",
@@ -71,6 +75,10 @@ const guardExemptions = {
     registrar: "oxlint's RuleTester registers every case with vitest's it",
   },
   '@systemfsoftware/oxlint-plugin-effect-schema': {
+    projects: '*',
+    registrar: "oxlint's RuleTester registers every case with vitest's it",
+  },
+  '@systemfsoftware/oxlint-plugin-package-layout': {
     projects: '*',
     registrar: "oxlint's RuleTester registers every case with vitest's it",
   },
