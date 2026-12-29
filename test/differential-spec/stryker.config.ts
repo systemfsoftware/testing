@@ -23,12 +23,7 @@ const config: PartialStrykerOptions = defineConfig({
   thresholds: { high: 100, low: 100, break: 100 },
   dryRunTimeoutMinutes: 10,
   ignorePatterns: [],
-  mutate: [
-    '../../packages/sim/differential-spec/src/**/*.workflow.ts',
-    '!../../packages/sim/differential-spec/src/**/__tests__/**',
-    '!../../packages/sim/differential-spec/src/**/__fixtures__/**',
-    '!../../packages/sim/differential-spec/src/**/__mocks__/**',
-  ],
+  mutate: ['../../packages/sim/differential-spec/src/core/decisions.ts'],
 })
 
 export default config

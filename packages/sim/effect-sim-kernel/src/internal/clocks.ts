@@ -203,10 +203,12 @@ export const makeTestClock = (live: KernelClock): RegisteredTestClock => {
   const time = makeVirtualTime()
   const requests: Array<TimeRequest> = []
   const adjust = (duration: Duration.Input): Effect.Effect<void, InvalidTestClockDuration> =>
-    Option.match(Duration.fromInput(duration), {
-      onNone: () => Effect.fail(InvalidTestClockDuration.make({ input: durationText(duration) })),
-      onSome: (parsed) => requestMoveTo(requests, time.currentTimeMillisUnsafe() + Duration.toMillis(parsed)),
-    })
+    Effect.suspend(() =>
+      Option.match(Duration.fromInput(duration), {
+        onNone: () => Effect.fail(InvalidTestClockDuration.make({ input: durationText(duration) })),
+        onSome: (parsed) => requestMoveTo(requests, time.currentTimeMillisUnsafe() + Duration.toMillis(parsed)),
+      })
+    )
   const setTime = (timestamp: number): Effect.Effect<void> => requestMoveTo(requests, timestamp)
   const withLive = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
     Effect.provideService(effect, Clock.Clock, live)

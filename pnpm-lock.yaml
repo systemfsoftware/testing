@@ -526,9 +526,6 @@ importers:
 
   packages/sim/differential-spec:
     dependencies:
-      '@systemfsoftware/effect-machine':
-        specifier: 1.0.0-beta.2
-        version: 1.0.0-beta.2(effect@4.2.1)(oxc-parser@0.161.0)
       '@systemfsoftware/effect-sim-kernel':
         specifier: workspace:^
         version: link:../effect-sim-kernel

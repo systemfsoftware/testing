@@ -56,6 +56,7 @@ export class Slop extends S.TaggedError<Slop, { readonly brand: unique symbol }>
 /** @internal */
 export class InvalidBudget extends S.TaggedError<InvalidBudget, { readonly brand: unique symbol }>()('InvalidBudget', {
   detail: S.String,
+  cause: S.optional(S.Unknown),
 }) {
   override get message(): string {
     return this.detail
@@ -68,6 +69,24 @@ export class InvalidCoverageMinimum
     detail: S.String,
   })
 {
+  override get message(): string {
+    return this.detail
+  }
+}
+
+/** @internal */
+export class InvalidDuration extends S.TaggedError<InvalidDuration, { readonly brand: unique symbol }>()('InvalidDuration', {
+  detail: S.String,
+}) {
+  override get message(): string {
+    return this.detail
+  }
+}
+
+/** @internal */
+export class BodyRefusal extends S.TaggedError<BodyRefusal, { readonly brand: unique symbol }>()('BodyRefusal', {
+  detail: S.String,
+}) {
   override get message(): string {
     return this.detail
   }

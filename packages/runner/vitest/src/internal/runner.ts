@@ -109,17 +109,11 @@ const vitestOptionsOf = <Eff, AEff>(given: Vitest.Vitest.TestOptions<Eff, AEff>)
 const registrationOptions = <Eff, AEff>(timeout?: number | Vitest.Vitest.TestOptions<Eff, AEff>): V.TestOptions =>
   typeof timeout === 'object' ? vitestOptionsOf(timeout) : testOptions(timeout)
 
-const durationOrThrow = (input: Duration.Input): Duration.Duration =>
-  Option.match(Duration.fromInput(input), {
-    onSome: (duration) => duration,
-    onNone: () => {
-      throw new Error('invalid duration')
-    },
-  })
+const durationEffect = (input: Duration.Input): Effect.Effect<Duration.Duration, Refusals.InvalidDuration> =>
+  Effect.fromOption(Duration.fromInput(input), () => Refusals.InvalidDuration.make({ detail: 'invalid duration' }))
 
-/** @internal */
-export const hookTimeout = (timeout?: Duration.Input): number | undefined =>
-  timeout === undefined ? undefined : Duration.toMillis(durationOrThrow(timeout))
+const hookTimeout = (timeout?: Duration.Input): Effect.Effect<number | undefined, Refusals.InvalidDuration> =>
+  timeout === undefined ? Effect.undefined : Effect.map(durationEffect(timeout), Duration.toMillis)
 
 type Timeout = number | V.TestOptions
 
@@ -428,6 +422,7 @@ const otherRefusals: ReadonlyArray<(error: Error) => boolean> = [
   Schema.is(Refusals.InvalidFieldMatch),
   Schema.is(NonBooleanVerdict),
   Schema.is(Refusals.LeakedState),
+  Schema.is(Refusals.BodyRefusal),
 ]
 
 const isRefusal = (error: Error): boolean => isRefusalError(error) || otherRefusals.some((matches) => matches(error))
@@ -656,7 +651,22 @@ const blockEnvOf = (inherited: RunEnv | undefined): RunEnv =>
 const memoMapOf = (options: LayerOptions | undefined): Layer.MemoMap =>
   withDefault(memoMapIn(options), Effect.runSync(Layer.makeMemoMap))
 
-const blockHookTimeout = (options: LayerOptions | undefined): number | undefined => hookTimeout(timeoutIn(options))
+const registerBlockHook = <Args extends ReadonlyArray<object>>(
+  register: (body: (...args: Args) => Promise<void>, timeout: number | undefined) => void,
+  body: (...args: Args) => Promise<void>,
+  options: LayerOptions | undefined,
+): void => {
+  const input = timeoutIn(options)
+  if (input === undefined) {
+    register(body, undefined)
+    return
+  }
+  Option.match(Duration.fromInput(input), {
+    onNone: () =>
+      register(() => runPromise(hookTimeout(input), undefined, realTime).then(() => undefined), undefined),
+    onSome: (duration) => register(body, Duration.toMillis(duration)),
+  })
+}
 
 const isSharedBlock = (options: LayerOptions | undefined): boolean => sharedIn(options) === true
 
@@ -859,8 +869,9 @@ const describeShared = <R, E>(
   blockEnv: RunEnv,
 ): void => {
   V.describe(name, describeOptions(options, true), () => {
-    V.beforeAll(() => runPromise(Effect.asVoid(contextEffect), undefined, blockEnv), blockHookTimeout(options))
-    V.afterAll(() => closeScope(), blockHookTimeout(options))
+    registerBlockHook((hook, timeout) => V.beforeAll(hook, timeout), () =>
+      runPromise(Effect.asVoid(contextEffect), undefined, blockEnv).then(() => undefined), options)
+    registerBlockHook((hook, timeout) => V.afterAll(hook, timeout), () => closeScope(), options)
     return f(makeIt(V.it))
   })
 }
@@ -878,7 +889,7 @@ const sharedAnonymous = <R, E>(
   register(makeIt(V.it))
   const added = collectTasks(blockTasksOf().filter((task) => previousTasks.has(task) === false))
   if (added.length === 0) {
-    V.afterAll(() => closeScope(), blockHookTimeout(options))
+    registerBlockHook((hook, timeout) => V.afterAll(hook, timeout), () => closeScope(), options)
     return
   }
   openAddedTests(added, blockEnv, contextEffect, closeScope, options)
@@ -892,11 +903,15 @@ const openAddedTests = <R, E>(
   options: LayerOptions | undefined,
 ): void => {
   const blockTaskSet = new Set(added)
-  V.beforeEach(
-    (ctx) => sharedBeforeEach(ctx, blockTaskSet, countDown(added.length, closeScope), contextEffect, blockEnv),
-    blockHookTimeout(options),
+  registerBlockHook(
+    (hook, timeout) => V.beforeEach(hook, timeout),
+    (ctx: V.TestContext) =>
+      Promise.resolve(
+        sharedBeforeEach(ctx, blockTaskSet, countDown(added.length, closeScope), contextEffect, blockEnv),
+      ),
+    options,
   )
-  V.afterAll(() => closeScope(), blockHookTimeout(options))
+  registerBlockHook((hook, timeout) => V.afterAll(hook, timeout), () => closeScope(), options)
 }
 
 const countDown = (remaining: number, closeScope: () => Promise<void>): () => Promise<void> | undefined => {
@@ -937,24 +952,23 @@ const retryWithin = (timeout: Duration.Duration) =>
 const flakyTestImpl = <A, E, R>(
   self: Effect.Effect<A, E, R | Scope.Scope>,
   timeout: Duration.Input = Duration.seconds(30),
-): Effect.Effect<A, Cause.Cause<E>, R> => {
-  const bound = durationOrThrow(timeout)
-  return self.pipe(
-    Effect.scoped,
-    Effect.sandbox,
-    (sandboxed) => Effect.retry(sandboxed, retryWithin(bound)),
-  )
-}
+): Effect.Effect<A, Cause.Cause<E> | Refusals.InvalidDuration, R> =>
+  Effect.flatMap(durationEffect(timeout), (bound) =>
+    self.pipe(
+      Effect.scoped,
+      Effect.sandbox,
+      (sandboxed) => Effect.retry(sandboxed, retryWithin(bound)),
+    ))
 
 /** @internal */
 export const flakyTest: {
   <A, E, R>(
     self: Effect.Effect<A, E, R | Scope.Scope>,
     timeout?: Duration.Input,
-  ): Effect.Effect<A, Cause.Cause<E>, R>
+  ): Effect.Effect<A, Cause.Cause<E> | Refusals.InvalidDuration, R>
   (
     timeout?: Duration.Input,
-  ): <A, E, R>(self: Effect.Effect<A, E, R | Scope.Scope>) => Effect.Effect<A, Cause.Cause<E>, R>
+  ): <A, E, R>(self: Effect.Effect<A, E, R | Scope.Scope>) => Effect.Effect<A, Cause.Cause<E> | Refusals.InvalidDuration, R>
 } = Function.dual(byEffect, flakyTestImpl)
 
 /**

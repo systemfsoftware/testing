@@ -1,7 +1,14 @@
 import { Context, Function } from 'effect'
 import { tierRunsOf } from './budget.js'
 import type { PropertyTier } from './budget.schema.js'
-import { type OutOfTimeFacts, outOfTimeText, type RunnerLoad, unknownLoad } from './error.schema.js'
+import {
+  type OutOfTimeFacts,
+  outOfTimeText,
+  type PropertyRunCount,
+  type PropertySeed,
+  type RunnerLoad,
+  unknownLoad,
+} from './error.schema.js'
 
 /** @internal */
 export interface CpuTicks {
@@ -50,8 +57,8 @@ const startGauging = (gauges: MachineGauges): Gauging => ({
 export interface MeteredRun {
   readonly property: string
   readonly tier: PropertyTier
-  readonly runs: number
-  readonly seed: number
+  readonly runs: PropertyRunCount
+  readonly seed: PropertySeed
 }
 
 /** @internal */

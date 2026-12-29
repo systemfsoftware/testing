@@ -9,6 +9,7 @@
  * @since 4.0.0
  */
 import { Cause, Match, Option, Schema } from 'effect'
+import { InvalidBudget, InvalidCoverageMinimum } from '../errors.schema.js'
 import { PropertyTier } from './budget.schema.js'
 
 /**
@@ -154,8 +155,8 @@ export const unknownLoad: RunnerLoad = {
 export interface OutOfTimeFacts {
   readonly property: string
   readonly tier: PropertyTier
-  readonly runs: number
-  readonly seed: number
+  readonly runs: PropertyRunCount
+  readonly seed: PropertySeed
   readonly draws: number
   readonly elapsedMs: number
   readonly timeoutMs: number
@@ -648,6 +649,28 @@ export class ReplayNoLongerReproduces
       'for this property; the case it named is gone or its generator changed.'
   }
 }
+
+/**
+ * The typed failures a property run can fail with.
+ *
+ * @internal
+ */
+export type PropertyFailure =
+  | CoverageBelowMinimum
+  | InvalidBudget
+  | InvalidCoverageMinimum
+  | NonBooleanVerdict
+  | PropertyConfigInvalid
+  | PropertyExhausted
+  | PropertyOutOfTime
+  | PropertyRefuted
+  | PropertySampleFailed
+  | ReplayNoLongerReproduces
+  | ReplayUnreadable
+  | Schema.SchemaError
+  | SeedStoreFailure
+  | SeedStoreUnreadable
+  | SelfModelLaw
 
 /**
  * Thrown when a law kind is given a record `of`, which cannot be spread into its subject.

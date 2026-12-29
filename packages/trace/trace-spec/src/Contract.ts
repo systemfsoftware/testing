@@ -134,10 +134,12 @@ const dumpOf = (
     onNone: () => Effect.succeed(null),
     onSome: (rendered) =>
       Effect.map(
-        Failure.bestEffortOr('write trace failure dump', '')(
-          FailureDump.write({ ...observed, conjunct: verdict.conjunct, report: rendered, name: options?.dumpName }),
+        Failure.bestEffortOr('write trace failure dump', Option.none<string>())(
+          FailureDump.write({ ...observed, conjunct: verdict.conjunct, report: rendered, name: options?.dumpName }).pipe(
+            Effect.asSome,
+          ),
         ),
-        (dumpPath) => dumpPath === '' ? null : dumpPath,
+        Option.getOrNull,
       ),
   })
 
