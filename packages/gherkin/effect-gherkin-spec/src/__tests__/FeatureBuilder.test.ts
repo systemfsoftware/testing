@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from 'effect'
+import { Clock, Context, Effect, Layer } from 'effect'
 import { Gherkin, Given, it, makeFeature, Then } from '../mod.js'
 
 const Feature = makeFeature({ it })
@@ -19,6 +19,16 @@ Feature('Feature builder — live clock with a shared layer')
       Gherkin.Do.pipe(
         Given('the widget is in the environment')('label', () => Widget.pipe(Effect.map((w) => w.label))),
         Then('the label is the shared one')((s, expect) => expect(s.label).toBe('shared')),
+      ),
+    )
+
+    scenario(
+      'Reads the wall clock later than 2020-01-01 when the feature is live',
+      Gherkin.Do.pipe(
+        Given('the current wall-clock time')('now', () => Clock.currentTimeMillis),
+        Then('the time is later than 2020-01-01')((s, expect) =>
+          expect(s.now).toBeGreaterThan(Date.UTC(2020, 0, 1))
+        ),
       ),
     )
 
