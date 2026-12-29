@@ -1,3 +1,8 @@
+/**
+ * Restored from the library's suite. This drives the real `alchemyStack` engine against the offline
+ * `probeStack` stand-in peer used across this package. Alchemy's `Stage` service supplies the stage to
+ * the provider on create and delete; the assertions read the stage that the provider observed.
+ */
 import { alchemyStack } from '@systemfsoftware/alchemy-stack-layer'
 import { Gherkin, Given, it, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
 import { Layer } from 'effect'
