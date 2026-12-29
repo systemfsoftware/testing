@@ -2,7 +2,7 @@ import { KernelCase } from '@systemfsoftware/effect-spec-runtime'
 import { Effect, Fiber, Layer, Ref } from 'effect'
 import { CorpusDefect } from './failure-corpus/defect-error.js'
 
-const defectFile = 'packages/effect-spec-runtime/tests/__fixtures__/seed-budget.ts'
+const defectFile = 'test/effect-spec-runtime/tests/__fixtures__/seed-budget.ts'
 
 export const countedRuns = (runs: Ref.Ref<number>): Effect.Effect<void> =>
   Effect.gen(function*() {

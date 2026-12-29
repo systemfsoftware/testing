@@ -4,7 +4,7 @@ import { StepDefect } from './corpus-defect.js'
 import { Ledger } from './ledger.js'
 import type { CorpusFixture } from './record.js'
 
-const defectFile = 'packages/gherkin/effect-gherkin-spec/tests/__fixtures__/failure-corpus/step-error.ts'
+const defectFile = 'test/effect-gherkin-spec/tests/__fixtures__/failure-corpus/step-error.ts'
 
 export const stepErrorFixture: CorpusFixture = {
   name: 'a message-less error raised in a step',

@@ -3,7 +3,7 @@ import { Context, Effect, Layer } from 'effect'
 import { LayerDefect } from './corpus-defect.js'
 import type { CorpusFixture } from './record.js'
 
-const defectFile = 'packages/gherkin/effect-gherkin-spec/tests/__fixtures__/failure-corpus/layer-build.ts'
+const defectFile = 'test/effect-gherkin-spec/tests/__fixtures__/failure-corpus/layer-build.ts'
 
 export class MissingLedger extends Context.Service<MissingLedger, string>()(
   '@systemfsoftware/effect-gherkin-spec/tests/__fixtures__/failure-corpus/layer-build/MissingLedger',

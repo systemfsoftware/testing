@@ -2,7 +2,7 @@ import { Effect, Fiber, Ref } from 'effect'
 import { CorpusDefect } from './defect-error.js'
 import type { CorpusFixture } from './record.js'
 
-const defectFile = 'packages/effect-spec-runtime/tests/__fixtures__/failure-corpus/seeded-schedule.ts'
+const defectFile = 'test/effect-spec-runtime/tests/__fixtures__/failure-corpus/seeded-schedule.ts'
 
 const TOP_CLERK = 'the second clerk'
 
