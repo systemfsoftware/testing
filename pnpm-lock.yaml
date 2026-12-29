@@ -489,18 +489,9 @@ importers:
         specifier: workspace:^
         version: link:../effect-sim-kernel
     devDependencies:
-      '@effect/platform-node':
-        specifier: 'catalog:'
-        version: 4.1.4(effect@4.2.1)(redis@6.4.0(@opentelemetry/api@1.10.0))
       '@microsoft/api-extractor':
         specifier: 'catalog:'
         version: 7.60.2(@types/node@26.6.11)
-      '@systemfsoftware/effect-gherkin-spec':
-        specifier: workspace:^
-        version: link:../../gherkin/effect-gherkin-spec
-      '@systemfsoftware/effect-spec-runtime':
-        specifier: workspace:^
-        version: link:../../effect-spec-runtime
       '@systemfsoftware/oxlint-config-recommended':
         specifier: ^10.0.2
         version: 10.0.2(@effect/tsgo@0.70.0)(effect@4.2.1)(oxlint-tsgolint@7.0.2007)(oxlint@1.93.0(oxlint-tsgolint@7.0.2007))(typescript@7.1.2)
@@ -510,12 +501,6 @@ importers:
       '@systemfsoftware/tsdown-config':
         specifier: ^0.2.4
         version: 0.2.4(@microsoft/api-extractor@7.60.2(@types/node@26.6.11))(tsdown@0.23.8(tsrs@7.1.0)(typescript@7.1.2))
-      '@systemfsoftware/vitest':
-        specifier: workspace:^
-        version: link:../../runner/vitest
-      '@systemfsoftware/vitest-config':
-        specifier: workspace:^
-        version: link:../../toolchain/vitest-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -534,9 +519,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/sim/differential-spec:
     dependencies:

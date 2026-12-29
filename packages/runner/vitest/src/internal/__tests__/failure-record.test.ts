@@ -605,6 +605,7 @@ const MESSAGE_IDENTITY: TestIdentity = {
 const twoLineFailure = (): Error => {
   const error = new Error('first line of the rewrite\nsecond line of the rewrite\nthird line of the rewrite')
   error.name = 'Slop'
+  error.stack = `Slop: first line of the rewrite\n${frameLine('twoLineFailure', HANDLER_SITE)}`
   return error
 }
 

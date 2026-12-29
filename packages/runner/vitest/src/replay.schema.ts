@@ -16,7 +16,7 @@
  *
  * @since 4.0.0
  */
-import { Effect, Match, Option, Schema, SchemaGetter, SchemaIssue } from 'effect'
+import { Effect, Equal, Match, Option, Schema, SchemaGetter, SchemaIssue } from 'effect'
 
 /** The seed a replay names: the whole number a generator chose, never negative (SF-IMP-1). */
 export const ReplaySeed = Schema.Int.pipe(
@@ -440,8 +440,11 @@ if (import.meta.vitest !== void 0) {
     failure: ReplayFailureTag,
   })
 
+  const ReplayRecord = Schema.Union([Replay, Schema.NonEmptyArray(PropertyReplay)])
   const decodeChannel = (text: string): Option.Option<ReplayChannel> => Schema.decodeOption(ReplayChannelFromText)(text)
   const acceptsChannel = (text: string): boolean => Option.isSome(channelOfName(text))
+  const encodedChannelText = (channel: ReplayChannel): string =>
+    Option.getOrThrow(Schema.encodeOption(ReplayChannelFromText)(channel))
 
   type EncodedPlain = typeof PlainPropertyReplay.Encoded
   type EncodedRefuted = typeof RefutedPropertyReplay.Encoded
@@ -517,15 +520,42 @@ if (import.meta.vitest !== void 0) {
   )
 
   it.prop(
-    '∀t_ReplayChannelRefusal_≡TheNamedGrammar',
-    { of: [Schema.String], subject: { accepts: acceptsChannel } },
-    (grammar, [text]) => grammar.accepts(text) === namesAReplayChannel(text),
+    '∀record_ReplayRecord_≡ItsEncodedText',
+    { of: [ReplayRecord], subject: { accepts: acceptsChannel, decode: decodeChannel } },
+    (grammar, [drawn]) => {
+      const expected: ReplayChannel = drawn
+      const text = encodedChannelText(expected)
+      return namesAReplayChannel(text) && grammar.accepts(text) &&
+        Option.match(grammar.decode(text), {
+          onNone: () => false,
+          onSome: (channel) => Equal.equals(channel, expected),
+        })
+    },
   )
 
-  it('Should_RefuseTheText_When_ItNamesNoSeedAndPath', function*({ expect }) {
+  const MALFORMED_REPLAY_TEXTS: ReadonlyArray<string> = [
+    '',
+    'foo',
+    'seed=7',
+    'seed=7;path=1|',
+    'seed=-3;path=',
+    'seed=;path=1',
+    'property=;seed=1;runs=1',
+    'property=1;seed=1',
+    'property=1;seed=1;runs=1;attempt=1',
+    'property=1;seed=1;runs=1;attempt=1;size=1;path=1',
+    'property=1;seed=1;runs=1;attempt=1;size=1;path=1;failure=Nope',
+    'seed=1;property=2;runs=3',
+    'seed=7;path=1|property=1;seed=1;runs=1',
+  ]
+
+  it('Should_RefuseTheText_When_ItNamesNoReplayChannel', function*({ expect }) {
     yield* expect(
-      ['seed=-3;path=', 'seed=;path=1', 'foo'].map((text) => Option.isNone(decodeChannel(text))),
-    ).toEqual([true, true, true])
+      MALFORMED_REPLAY_TEXTS.map((text) => ({
+        decoded: Option.isNone(decodeChannel(text)),
+        grammar: namesAReplayChannel(text),
+      })),
+    ).toEqual(MALFORMED_REPLAY_TEXTS.map(() => ({ decoded: true, grammar: false })))
   })
 
   it('Should_ThrowNamingTheText_When_TheTextNamesNoReplay', function*({ expect }) {

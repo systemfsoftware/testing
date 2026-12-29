@@ -1,7 +1,18 @@
 import { it } from '@systemfsoftware/vitest'
-import { Effect, Fiber, Ref, Result } from 'effect'
+import { Effect, Fiber, Layer, Ref, Result } from 'effect'
 import { TestClock } from 'effect/testing'
-import { Gherkin, Given, type StepError, Then, type VitestTaskContext, VitestTaskRef, When } from '../mod.js'
+import {
+  Gherkin,
+  Given,
+  makeFeature,
+  type StepError,
+  Then,
+  type VitestTaskContext,
+  VitestTaskRef,
+  When,
+} from '../mod.js'
+
+const Feature = makeFeature({ it })
 
 const convergesOnThirdPoll = (attempt: number) => attempt < 3 ? Effect.fail('not yet healthy') : Effect.void
 
@@ -56,35 +67,47 @@ it('Should_PollOnTheTestClock_When_StepFailsUntilItSucceeds', function*({ expect
   yield* expect(yield* Ref.get(attempts)).toBe(3)
 })
 
-it('Should_AnnotateEachStepLifecycle_When_ThePipelineRuns', function*({ expect }) {
-  const annotations: Array<{ message: string; type: string | undefined }> = []
-  const context: VitestTaskContext = {
-    annotate: (message: string, type?: string) => {
-      annotations.push({ message, type })
-    },
-  }
-  yield* Gherkin.Do.pipe(
-    Given('a validated credential record')('credId', () => Effect.succeed('cred_42')),
-    When('the credential is checked')('checked', () => Effect.succeed(true)),
-    Then('the credential is valid')((s, expect) =>
-      expect({ credId: s.credId, checked: s.checked }).toEqual({
-        credId: 'cred_42',
-        checked: true,
-      })
-    ),
-    Effect.provideService(VitestTaskRef, context),
-  )
-  yield* expect({
-    count: annotations.length,
-    kinds: annotations.map((annotation) => annotation.type),
-    messages: annotations.map((annotation) => annotation.message.replace(/\(\d+ms\)/, '(ms)')),
-  }).toEqual({
-    count: 3,
-    kinds: ['notice', 'notice', 'notice'],
-    messages: [
-      '[GIVEN] a validated credential record - passed (ms)',
-      '[WHEN] the credential is checked - passed (ms)',
-      '[THEN] the credential is valid - passed (ms)',
-    ],
+Feature('DoNotation step lifecycle annotations')
+  .withLayer(Layer.empty)
+  .body(({ scenario }) => {
+    scenario(
+      'Annotates each step lifecycle when the pipeline runs',
+      Effect.gen(function*() {
+        const annotations: Array<{ message: string; type: string | undefined }> = []
+        const context: VitestTaskContext = {
+          annotate: (message: string, type?: string) => {
+            annotations.push({ message, type })
+          },
+        }
+        yield* Gherkin.Do.pipe(
+          Given('a validated credential record')('credId', () => Effect.succeed('cred_42')),
+          When('the credential is checked')('checked', () => Effect.succeed(true)),
+          Then('the credential is valid')((s, expect) =>
+            expect({ credId: s.credId, checked: s.checked }).toEqual({
+              credId: 'cred_42',
+              checked: true,
+            })
+          ),
+          Effect.provideService(VitestTaskRef, context),
+        )
+        return yield* Gherkin.Do.pipe(
+          Given('the annotations the run recorded')('annotations', () => Effect.succeed(annotations)),
+          Then('each step annotated its lifecycle notice')((s, expect) =>
+            expect({
+              count: s.annotations.length,
+              kinds: s.annotations.map((annotation) => annotation.type),
+              messages: s.annotations.map((annotation) => annotation.message.replace(/\(\d+ms\)/, '(ms)')),
+            }).toEqual({
+              count: 3,
+              kinds: ['notice', 'notice', 'notice'],
+              messages: [
+                '[GIVEN] a validated credential record - passed (ms)',
+                '[WHEN] the credential is checked - passed (ms)',
+                '[THEN] the credential is valid - passed (ms)',
+              ],
+            })
+          ),
+        )
+      }),
+    )
   })
-})

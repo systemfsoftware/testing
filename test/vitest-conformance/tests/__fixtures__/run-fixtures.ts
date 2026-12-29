@@ -36,21 +36,31 @@ const packageRoot = fileURLToPath(new URL('../..', import.meta.url))
 const require = createRequire(import.meta.url)
 const forkManifest = require.resolve('@systemfsoftware/vitest/package.json')
 const forkDir = dirname(forkManifest)
-const ForkExport = Schema.Struct({
+const ForkExportConditions = Schema.Struct({
   '@systemfsoftware/source': Schema.optional(Schema.String),
+  types: Schema.optional(Schema.String),
+  default: Schema.optional(Schema.String),
 })
+const ForkExport = Schema.Union([Schema.String, ForkExportConditions])
 const ForkManifest = Schema.Struct({
   exports: Schema.Record(Schema.String, ForkExport),
 })
-const forkExports = Option.getOrThrow(
-  Schema.decodeOption(Schema.fromJsonString(ForkManifest))(readFileSync(forkManifest, 'utf8')),
-).exports
+const forkExports = Result.match(
+  Schema.decodeResult(Schema.fromJsonString(ForkManifest))(readFileSync(forkManifest, 'utf8')),
+  {
+    onFailure: (error) => {
+      throw new Error(`cannot decode ${forkManifest}: ${error.message}`)
+    },
+    onSuccess: (manifest) => manifest.exports,
+  },
+)
 const forkSource = (subpath: string): string => {
-  const entry = forkExports[subpath]?.['@systemfsoftware/source']
-  if (entry === undefined) {
+  const entry = forkExports[subpath]
+  const source = typeof entry === 'string' ? undefined : entry?.['@systemfsoftware/source']
+  if (source === undefined) {
     throw new Error(`@systemfsoftware/vitest exports no source entry for ${subpath}`)
   }
-  return join(forkDir, entry)
+  return join(forkDir, source)
 }
 // Resolve the fork's published manifest so the nested run reads its source rather than an install's build output.
 const forkEntry = forkSource('.')
