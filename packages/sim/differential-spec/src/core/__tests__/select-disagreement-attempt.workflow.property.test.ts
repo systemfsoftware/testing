@@ -18,14 +18,22 @@ const decisionOf = <A>(result: Result.Result<A, never>): A =>
 
 it.prop(
   '∀b_Disagreement_≡OnOrder',
-  { of: [SelectDisagreementAttempt], subject: selectDisagreementAttempt },
+  {
+    of: [SelectDisagreementAttempt],
+    subject: selectDisagreementAttempt,
+    cover: { onOrder: [(command) => command.orderDisagrees, 0.05] },
+  },
   (subject, [command]) =>
     Schema.is(DisagreedOnOrder)(decisionOf(subject(command))) === command.orderDisagrees,
 )
 
 it.prop(
   '∀b_Disagreement_≡OnSeeded',
-  { of: [SelectDisagreementAttempt], subject: selectDisagreementAttempt },
+  {
+    of: [SelectDisagreementAttempt],
+    subject: selectDisagreementAttempt,
+    cover: { onSeeded: [(command) => !command.orderDisagrees && command.seededDisagrees, 0.05] },
+  },
   (subject, [command]) =>
     Schema.is(DisagreedOnSeeded)(decisionOf(subject(command))) ===
       (!command.orderDisagrees && command.seededDisagrees),
@@ -33,7 +41,11 @@ it.prop(
 
 it.prop(
   '∀b_Disagreement_≡None',
-  { of: [SelectDisagreementAttempt], subject: selectDisagreementAttempt },
+  {
+    of: [SelectDisagreementAttempt],
+    subject: selectDisagreementAttempt,
+    cover: { none: [(command) => !command.orderDisagrees && !command.seededDisagrees, 0.05] },
+  },
   (subject, [command]) =>
     Schema.is(NoDisagreement)(decisionOf(subject(command))) ===
       (!command.orderDisagrees && !command.seededDisagrees),
