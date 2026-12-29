@@ -65,6 +65,7 @@ import {
   roundTripHolds,
   spreadValues,
 } from './kinds.js'
+import { type MatchingFieldsInput, type MatchingFieldsValid, withMatchingFields } from './matching.js'
 import { plainReplayTextOf, refutedReplayTextOf, rootTokensOf, selectReplayEntry, tokenOfReplay } from './replay.js'
 import {
   decodeStoreLines,
@@ -104,7 +105,12 @@ type PropertyRuns<N extends number> = number extends N ? number
   : never
 
 /** @internal */
-export interface PropertySpec<G extends Gens, S extends PropertySubject, N extends number> {
+export interface PropertySpec<
+  G extends Gens,
+  S extends PropertySubject,
+  N extends number,
+  M extends MatchingFieldsInput = MatchingFieldsInput,
+> {
   readonly of: G
   readonly subject: S
   /**
@@ -116,7 +122,17 @@ export interface PropertySpec<G extends Gens, S extends PropertySubject, N exten
   readonly cover?: Readonly<Record<string, readonly [CoveragePredicate<G>, number]>>
   /** The property's own check options, merged field by field over the provided and built-in defaults. */
   readonly arbitrary?: Arbitrary.CheckOptions
+  /** Field path pairs whose drawn values sometimes share one value drawn from the fields' schemas. */
+  readonly matchingFields?: M
 }
+
+/** @internal */
+export type CheckedPropertySpec<
+  G extends Gens,
+  S extends PropertySubject,
+  N extends number,
+  M extends MatchingFieldsInput = readonly [],
+> = PropertySpec<G, S, N, M> & MatchingFieldsValid<Values<G>, M>
 
 /** @internal */
 export interface PropertyTask {
@@ -145,14 +161,25 @@ export interface PropertyRuntime<R> {
 
 /** @internal */
 export interface PropApi<R> {
-  readonly prop: <const G extends Gens, S extends PropertySubject, N extends number>(
+  readonly prop: <
+    const G extends Gens,
+    S extends PropertySubject,
+    N extends number,
+    const M extends MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
     holds: (subject: S, values: Values<G>) => boolean,
   ) => void
-  readonly effectProp: <const G extends Gens, S extends PropertySubject, N extends number, E>(
+  readonly effectProp: <
+    const G extends Gens,
+    S extends PropertySubject,
+    N extends number,
+    E,
+    const M extends MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
     holds: (subject: S, values: Values<G>) => Effect.Effect<boolean, E, R>,
   ) => void
   readonly law: LawApi
@@ -355,13 +382,24 @@ const recordArbitraries = (
 
 const isTupleOf = (of: Gens): of is ReadonlyArray<ArbitraryInput> => Array.isArray(of)
 
+const baseArbitraryOf = (of: Gens): Arbitrary.Arbitrary<Opaque> =>
+  isTupleOf(of) ? Arbitrary.all(of.map(toArbitrary)) : Arbitrary.all(recordArbitraries(of))
+
+const withMatchingFieldsFor = <G extends Gens>(
+  of: G,
+  matchingFields: MatchingFieldsInput,
+): Arbitrary.Arbitrary<Values<G>> => withMatchingFields(of, arbitraryOf(of), matchingFields)
+
 /**
  * The Arbitrary of the generated values. The overload carries `Values<G>` for callers; the implementation
  * only produces the runtime shape, which is the tuple or the record the gens described.
  */
-function arbitraryOf<G extends Gens>(of: G): Arbitrary.Arbitrary<Values<G>>
-function arbitraryOf(of: Gens): Arbitrary.Arbitrary<Opaque> {
-  return isTupleOf(of) ? Arbitrary.all(of.map(toArbitrary)) : Arbitrary.all(recordArbitraries(of))
+function arbitraryOf<G extends Gens>(
+  of: G,
+  matchingFields?: MatchingFieldsInput,
+): Arbitrary.Arbitrary<Values<G>>
+function arbitraryOf(of: Gens, matchingFields?: MatchingFieldsInput): Arbitrary.Arbitrary<Opaque> {
+  return matchingFields === undefined ? baseArbitraryOf(of) : withMatchingFieldsFor(of, matchingFields)
 }
 
 const minimumOf = <G extends Gens>(entry: CoverageEntry<G>): number => entry[1]
@@ -1112,7 +1150,7 @@ const program = <G extends Gens, S extends PropertySubject, E, R>(
       const hash = identityHash(task.identity)
       const replayText = settings.replay
       const entry = Option.getOrUndefined(yield* replayEntryOf(replayText, hash, registration.site))
-      const arbitrary = arbitraryOf(registration.spec.of)
+      const arbitrary = arbitraryOf(registration.spec.of, registration.spec.matchingFields)
       yield* Option.match(Option.fromNullishOr(entry), {
         onNone: () => storeRun(registration, budgeted, baseBudget, arbitrary, hash),
         onSome: (replay) => replayRun(registration, baseBudget, arbitrary, hash, replay, Option.getOrThrow(replayText)),
@@ -1173,35 +1211,62 @@ export const makeProperty = <R>(runtime: PropertyRuntime<R>): PropApi<R> => {
     runtime.register(name, (_task) => dieWithSite(SelfModelLaw.make({ law: name, site: site ?? null }), site))
   }
 
-  const judged = <G extends Gens, S extends PropertySubject, N extends number>(
+  const judged = <
+    G extends Gens,
+    S extends PropertySubject,
+    N extends number,
+    M extends MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
     holds: (subject: S, values: Values<G>) => boolean,
   ): void => body(name, spec, holds, 'sync', true)
 
-  const exempted = <G extends Gens, S extends PropertySubject, N extends number>(
+  const exempted = <
+    G extends Gens,
+    S extends PropertySubject,
+    N extends number,
+    M extends MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
     holds: (subject: S, values: Values<G>) => boolean,
     kind: LawKind,
   ): void => {
     body(`${name} [exempt: ${kind}]`, spec, holds, 'sync', false, { name, kind })
   }
 
-  const model = <G extends Gens, A, N extends number, S extends LawSubject<G, A>>(
+  const model = <
+    G extends Gens,
+    A,
+    N extends number,
+    S extends LawSubject<G, A>,
+    M extends MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
     oracle: LawSubject<G, A>,
   ): void => isSelfModel(spec.subject, oracle) ? refuseSelfModel(name) : judged(name, spec, modelHolds(oracle))
 
-  const idempotent = <G extends Gens, N extends number, S extends (value: ElementValues<G>) => ElementValues<G>>(
+  const idempotent = <
+    G extends Gens,
+    N extends number,
+    S extends (value: ElementValues<G>) => ElementValues<G>,
+    M extends MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
   ): void => exempted(name, spec, idempotentHolds<G>(), 'idempotent')
 
-  const deterministic = <G extends Gens, A, N extends number, S extends LawSubject<G, A>>(
+  const deterministic = <
+    G extends Gens,
+    A,
+    N extends number,
+    S extends LawSubject<G, A>,
+    M extends MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: CheckedPropertySpec<G, S, N, M>,
   ): void => exempted(name, spec, deterministicHolds(), 'deterministic')
 
   const law: LawApi = {
