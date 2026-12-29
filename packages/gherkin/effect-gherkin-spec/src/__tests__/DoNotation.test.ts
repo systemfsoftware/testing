@@ -2,6 +2,7 @@ import {
   Gherkin,
   Given,
   type StepError,
+  Then,
   VitestTaskRef,
   type VitestTaskContext,
   When,
@@ -73,6 +74,7 @@ it('annotates each step lifecycle with its keyword and no wall-clock timing', fu
   yield* Gherkin.Do.pipe(
     Given('a validated credential record')('credId', () => Effect.succeed('cred_42')),
     When('the credential is checked')('checked', () => Effect.succeed(true)),
+    Then('the credential is valid')((s, expect) => expect(s.checked).toBe(true)),
     Effect.provideService(VitestTaskRef, context),
   )
   yield* expect({
@@ -80,11 +82,12 @@ it('annotates each step lifecycle with its keyword and no wall-clock timing', fu
     kinds: annotations.map((annotation) => annotation.type),
     messages: annotations.map((annotation) => annotation.message.replace(/\(\d+ms\)/, '(ms)')),
   }).toEqual({
-    count: 2,
-    kinds: ['notice', 'notice'],
+    count: 3,
+    kinds: ['notice', 'notice', 'notice'],
     messages: [
       '[GIVEN] a validated credential record - passed (ms)',
       '[WHEN] the credential is checked - passed (ms)',
+      '[THEN] the credential is valid - passed (ms)',
     ],
   })
 })
