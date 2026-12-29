@@ -26,9 +26,7 @@ Feature('Feature builder — live clock with a shared layer')
       'Reads the wall clock later than 2020-01-01 when the feature is live',
       Gherkin.Do.pipe(
         Given('the current wall-clock time')('now', () => Clock.currentTimeMillis),
-        Then('the time is later than 2020-01-01')((s, expect) =>
-          expect(s.now).toBeGreaterThan(Date.UTC(2020, 0, 1))
-        ),
+        Then('the time is later than 2020-01-01')((s, expect) => expect(s.now).toBeGreaterThan(Date.UTC(2020, 0, 1))),
       ),
     )
 
