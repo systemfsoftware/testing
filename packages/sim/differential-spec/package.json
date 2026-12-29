@@ -22,8 +22,9 @@
   "scripts": {
     "clean": "rimraf dist",
     "build": "tsdown -l warn && pnpm api:check",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && tstyche",
     "test": "vitest run",
+    "test:types": "tstyche",
     "mutation": "stryker run",
     "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; effect-tsgo oxlint . --format=${f:-default}",
     "api:check": "api-extractor-quiet run",
@@ -49,6 +50,7 @@
     "oxlint": "catalog:oxlint",
     "rimraf": "catalog:",
     "tsdown": "catalog:",
+    "tstyche": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

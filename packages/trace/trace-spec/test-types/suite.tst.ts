@@ -1,6 +1,6 @@
 import { Contract, Observation, Rel, Stimulus, Suite } from '@systemfsoftware/trace-spec'
 import { Span, Taxonomy } from '@systemfsoftware/trace-taxonomy'
-import type { Check, Expect } from '@systemfsoftware/vitest'
+import type { Expect } from '@systemfsoftware/vitest'
 import type { Asserted } from '@systemfsoftware/vitest/integration'
 import { Context, Effect, type FileSystem, type Layer, Schema as S } from 'effect'
 import { describe, expect, it } from 'tstyche'
@@ -94,6 +94,7 @@ describe('Contract stages', () => {
     expect(Contract.check(selfContained, testExpect, 'order-1')).type.toBe<
       Effect.Effect<
         void,
+        | Contract.BreakFailure
         | Contract.ContractDecodeError
         | Observation.EmptyObservationError
         | Observation.IncompleteObservationError
@@ -101,7 +102,9 @@ describe('Contract stages', () => {
         Asserted | Observation.Observation | FileSystem.FileSystem
       >
     >()
-    expect(Contract.verdictCheck(selfContained, testExpect, judgment)).type.toBe<Check>()
+    expect(Contract.verdictCheck(selfContained, testExpect, judgment)).type.toBe<
+      Effect.Effect<void, Contract.BreakFailure, Asserted>
+    >()
   })
 
   it('Should_CarryBehaviourFailureOnErrorChannel_When_CheckCalled', () => {
@@ -109,7 +112,7 @@ describe('Contract stages', () => {
     expect(checked).type.toBe<
       Effect.Effect<
         void,
-        Contract.JudgeFailure<InventoryFailure>,
+        Contract.BreakFailure | Contract.JudgeFailure<InventoryFailure>,
         Asserted | Inventory | Observation.Observation | FileSystem.FileSystem
       >
     >()

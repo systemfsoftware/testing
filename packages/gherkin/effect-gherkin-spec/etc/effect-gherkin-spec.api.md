@@ -294,7 +294,7 @@ export const StageTypeId: unique symbol;
 export const stageWhen: WhenStage;
 
 // @public
-export type StepCheck<E = never, R = never> = Check | Effect.Effect<Check, E, R>;
+export type StepCheck<E = never, R = never> = Effect.Effect<Check | void, E, R>;
 
 // @public
 export class StepError extends StepFailure {

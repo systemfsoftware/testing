@@ -952,12 +952,14 @@ const retryWithin = (timeout: Duration.Duration) =>
 const flakyTestImpl = <A, E, R>(
   self: Effect.Effect<A, E, R | Scope.Scope>,
   timeout: Duration.Input = Duration.seconds(30),
-): Effect.Effect<A, Cause.Cause<E> | Refusals.InvalidDuration, R> =>
+): Effect.Effect<A, E | Refusals.InvalidDuration, R> =>
   Effect.flatMap(durationEffect(timeout), (bound) =>
     self.pipe(
       Effect.scoped,
       Effect.sandbox,
       (sandboxed) => Effect.retry(sandboxed, retryWithin(bound)),
+      // Effect 4 removed Effect.unsandbox; failCause restores the inner cause with defects and interrupts intact.
+      Effect.catch((cause: Cause.Cause<E>) => Effect.failCause(cause)),
     ))
 
 /** @internal */
@@ -965,10 +967,10 @@ export const flakyTest: {
   <A, E, R>(
     self: Effect.Effect<A, E, R | Scope.Scope>,
     timeout?: Duration.Input,
-  ): Effect.Effect<A, Cause.Cause<E> | Refusals.InvalidDuration, R>
+  ): Effect.Effect<A, E | Refusals.InvalidDuration, R>
   (
     timeout?: Duration.Input,
-  ): <A, E, R>(self: Effect.Effect<A, E, R | Scope.Scope>) => Effect.Effect<A, Cause.Cause<E> | Refusals.InvalidDuration, R>
+  ): <A, E, R>(self: Effect.Effect<A, E, R | Scope.Scope>) => Effect.Effect<A, E | Refusals.InvalidDuration, R>
 } = Function.dual(byEffect, flakyTestImpl)
 
 /**

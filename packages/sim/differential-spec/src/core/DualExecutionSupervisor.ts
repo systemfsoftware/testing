@@ -1,5 +1,5 @@
 import { Kernel } from '@systemfsoftware/effect-sim-kernel'
-import type { Asserted, Check, Expect } from '@systemfsoftware/vitest'
+import type { Asserted, Expect } from '@systemfsoftware/vitest'
 import { Cause, Effect, Exit, Fiber, Function, Match, Option } from 'effect'
 import * as fc from 'fast-check'
 
@@ -171,14 +171,14 @@ const disparate = (report: string): DifferentialReport => ({ holds: false, repor
 const reportCheckImpl = (
   report: DifferentialReport,
   expect: Expect,
-): Effect.Effect<Check, DisparityFailure, Asserted> =>
+): Effect.Effect<void, DisparityFailure, Asserted> =>
   report.holds
-    ? Effect.succeed(expect(report, report.report).toEqual(held))
+    ? expect(report, report.report).toEqual(held)
     : Effect.fail(DisparityFailure.make({ report: report.report }))
 
 export const reportCheck: {
-  (expect: Expect): (report: DifferentialReport) => Effect.Effect<Check, DisparityFailure, Asserted>
-  (report: DifferentialReport, expect: Expect): Effect.Effect<Check, DisparityFailure, Asserted>
+  (expect: Expect): (report: DifferentialReport) => Effect.Effect<void, DisparityFailure, Asserted>
+  (report: DifferentialReport, expect: Expect): Effect.Effect<void, DisparityFailure, Asserted>
 } = Function.dual(2, reportCheckImpl)
 
 const inconclusiveReport = <Input>(details: fc.RunDetails<[Input, number]>): DifferentialReport =>
@@ -537,7 +537,7 @@ const runDifferentialWithShrinkImpl = <Input, OutputA, OutputB, E>(
 ): Effect.Effect<void, DisparityFailure, Asserted> =>
   Effect.flatMap(
     differentialReportImpl(targetA, targetB, arb, oracle, options),
-    (report) => Effect.flatten(reportCheckImpl(report, expect)),
+    (report) => reportCheckImpl(report, expect),
   )
 
 export const runDifferentialWithShrink: {
@@ -606,7 +606,7 @@ const runMetamorphicWithShrinkImpl = <Input, Output, E>(
 ): Effect.Effect<void, DisparityFailure, Asserted> =>
   Effect.flatMap(
     metamorphicReportImpl(system, arb, transformInput, relation, options),
-    (report) => Effect.flatten(reportCheckImpl(report, expect)),
+    (report) => reportCheckImpl(report, expect),
   )
 
 export const runMetamorphicWithShrink: {

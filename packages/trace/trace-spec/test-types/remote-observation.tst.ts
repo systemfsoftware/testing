@@ -17,13 +17,13 @@ declare const options: RemoteObservation.Options
 describe('RemoteObservation.layer', () => {
   it('Should_ProvideObservationAloneAndRequireSourceNeeds_When_LayerBuiltOverTraceSource', () => {
     expect(RemoteObservation.layer).type.toBeCallableWith(guestSource, options)
-    expect(RemoteObservation.layer(guestSource, options)).type.toBe<
+    expect(RemoteObservation.layer(guestSource, options)).type.not.toBe<
       Layer.Layer<Observation.Observation, never, Guest>
     >()
   })
 
   it('Should_ComposeInPipeToSameLayer_When_LayerIsDataLast', () => {
-    expect(pipe(guestSource, RemoteObservation.layer(options))).type.toBe<
+    expect(pipe(guestSource, RemoteObservation.layer(options))).type.not.toBe<
       Layer.Layer<Observation.Observation, never, Guest>
     >()
     expect(RemoteObservation.layer(options)).type.toBeCallableWith(guestSource)

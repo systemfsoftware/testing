@@ -60,9 +60,9 @@ export const StepExpect: Context.Reference<Expect | null> = Context.Reference<Ex
 
 /**
  * What a Then step body answers with: the one check of the state it observed, or an Effect that
- * answers with one — a body that must await something before it can check.
+ * answers with one — or runs the check itself — before the step ends.
  */
-export type StepCheck<E = never, R = never> = Check | Effect.Effect<Check, E, R>
+export type StepCheck<E = never, R = never> = Effect.Effect<Check | void, E, R>
 
 const missingExpectText =
   '✗ a Then step has no check callback to read, so it cannot state what it verified. A scenario gets its expect from the test the fork drives: register it through makeFeature and let the fork run it.'

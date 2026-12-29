@@ -36,7 +36,7 @@
   "scripts": {
     "clean": "rimraf dist",
     "build": "tsdown -l warn",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && tstyche",
     "test": "vitest run",
     "mutation": "stryker run",
     "test:types": "tstyche",

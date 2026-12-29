@@ -15,7 +15,7 @@ const sameOutcome = (left: number, right: number): boolean => left === right
 const program: RecordedRun<void, DisparityFailure> = (checks) =>
   Effect.flatMap(
     differentialReport(reference, oneMoreThanDoubled, integers, sameOutcome, { runBudget: 10 }),
-    (report) => Effect.flatten(reportCheck(report, checks.expect)),
+    (report) => reportCheck(report, checks.expect),
   )
 
 export const disparity: CorpusFixture<DisparityFailure> = {
