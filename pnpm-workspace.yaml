@@ -65,6 +65,7 @@ packages:
   - packages/sim/*
   - packages/toolchain/*
   - packages/trace/*
+  - test/*
 supportedArchitectures:
   os: [linux]
   cpu: [x64, arm64]

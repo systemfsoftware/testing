@@ -482,7 +482,7 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/runner/vitest-conformance:
+  test/vitest-conformance:
     devDependencies:
       '@systemfsoftware/effect-gherkin-spec':
         specifier: workspace:^
@@ -673,7 +673,7 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/sim/effect-sim-kernel-tests:
+  test/effect-sim-kernel-tests:
     devDependencies:
       '@systemfsoftware/effect-gherkin-spec':
         specifier: workspace:^

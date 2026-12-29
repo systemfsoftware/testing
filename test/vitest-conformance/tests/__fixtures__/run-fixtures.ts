@@ -18,6 +18,7 @@
 import { Effect, Function, Option, Result, Schema } from 'effect'
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -32,13 +33,26 @@ const jsonTextOf = <A>(value: A): string =>
   })
 
 const packageRoot = fileURLToPath(new URL('../..', import.meta.url))
-// The fork is a sibling package; resolving by path keeps the conformance run independent of install state.
-const forkEntry = fileURLToPath(new URL('../../../vitest/src/mod.ts', import.meta.url))
-const forkFailure = fileURLToPath(new URL('../../../vitest/src/failure.ts', import.meta.url))
-const forkGuard = fileURLToPath(new URL('../../../vitest/src/guard.ts', import.meta.url))
-const forkIntegration = fileURLToPath(new URL('../../../vitest/src/integration.ts', import.meta.url))
+const require = createRequire(import.meta.url)
+const forkManifest = require.resolve('@systemfsoftware/vitest/package.json')
+const forkDir = dirname(forkManifest)
+const forkExports: Record<string, { readonly '@systemfsoftware/source'?: string }> = JSON.parse(
+  readFileSync(forkManifest, 'utf8'),
+).exports
+const forkSource = (subpath: string): string => {
+  const entry = forkExports[subpath]?.['@systemfsoftware/source']
+  if (entry === undefined) {
+    throw new Error(`@systemfsoftware/vitest exports no source entry for ${subpath}`)
+  }
+  return join(forkDir, entry)
+}
+// Resolve the fork's published manifest so the nested run reads its source rather than an install's build output.
+const forkEntry = forkSource('.')
+const forkFailure = forkSource('./failure')
+const forkGuard = forkSource('./guard')
+const forkIntegration = forkSource('./integration')
 const guardSetupFiles = ['@systemfsoftware/vitest/guard']
-const forkTestClock = fileURLToPath(new URL('../../../vitest/src/TestClock.ts', import.meta.url))
+const forkTestClock = forkSource('./TestClock')
 
 /**
  * Where a fixture appends evidence the report cannot carry, one file per glob, named from the fixture's own
