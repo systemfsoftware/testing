@@ -20,7 +20,7 @@ const stepErrorFacts = (result: Result.Result<object, StepError>) =>
     onSuccess: () => null,
   })
 
-it('labels and reads each side of the pairwise matrix', function*({ expect }) {
+it('Should_LabelAndReadEachSide_When_PairwiseMatrixRuns', function*({ expect }) {
   const scope = yield* Gherkin.Do.pipe(
     PairwiseAB('the workload reads Widget')('dual', () => (widget) => Effect.succeed(widget.value)),
   )
@@ -32,9 +32,17 @@ it('labels and reads each side of the pairwise matrix', function*({ expect }) {
   })
 })
 
-it('attributes a side-B failure to side B', function*({ expect }) {
-  const workload = (widget: { readonly value: string }) =>
-    widget.value === 'side-a' ? Effect.succeed(true) : Effect.fail('side_b_defect')
+const workloadFailingOnSideB = (widget: { readonly value: string }) =>
+  widget.value === 'side-a' ? Effect.succeed(true) : Effect.fail('side_b_defect')
+
+const workloadFailingOnSideA = (onSideB: () => void) => (widget: { readonly value: string }) => {
+  if (widget.value === 'side-a') return Effect.fail('side_a_fatal')
+  onSideB()
+  return Effect.succeed(true)
+}
+
+it('Should_AttributeFailureToSideB_When_SideBWorkloadFails', function*({ expect }) {
+  const workload = workloadFailingOnSideB
   const result = yield* Effect.result(
     Gherkin.Do.pipe(PairwiseAB('executing widget operation')('dual', () => workload)),
   )
@@ -48,13 +56,11 @@ it('attributes a side-B failure to side B', function*({ expect }) {
   })
 })
 
-it('halts after a side-A failure and never evaluates side B', function*({ expect }) {
+it('Should_HaltAfterSideAFailure_When_SideAWorkloadFails', function*({ expect }) {
   let sideBExecuted = false
-  const workload = (widget: { readonly value: string }) => {
-    if (widget.value === 'side-a') return Effect.fail('side_a_fatal')
+  const workload = workloadFailingOnSideA(() => {
     sideBExecuted = true
-    return Effect.succeed(true)
-  }
+  })
   const result = yield* Effect.result(
     Gherkin.Do.pipe(PairwiseAB('executing widget operation')('dual', () => workload)),
   )
@@ -69,7 +75,7 @@ it('halts after a side-A failure and never evaluates side B', function*({ expect
   })
 })
 
-it('acquires each side layer separately', function*({ expect }) {
+it('Should_AcquireEachSideLayerSeparately_When_PairwiseFreshRuns', function*({ expect }) {
   const counter = yield* Ref.make(0)
   const layerSide = Layer.effect(
     Widget,

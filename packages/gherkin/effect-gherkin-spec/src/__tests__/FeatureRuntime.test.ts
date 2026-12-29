@@ -6,13 +6,13 @@ const readyPipeline = Effect.succeed('ready')
 
 const missingPipelineCases = [
   {
-    label: 'an undefined second argument',
+    name: 'Should_FailResolvingScenarioArgs_When_SecondArgumentIsUndefined',
     second: undefined,
     third: undefined,
     expected: StepError.make({ keyword: 'scenario', text: 'pipeline or options required', cause: void 0 }),
   },
   {
-    label: 'options without a pipeline',
+    name: 'Should_FailResolvingScenarioArgs_When_OptionsHaveNoPipeline',
     second: { layer: Layer.empty },
     third: undefined,
     expected: StepError.make({
@@ -23,12 +23,12 @@ const missingPipelineCases = [
   },
 ]
 
-it.each(missingPipelineCases)('resolveScenarioArgs fails for $label', function*(row, { expect }) {
+it.each(missingPipelineCases)('$name', function*(row, { expect }) {
   const result = yield* Effect.result(resolveScenarioArgs<never>(row.second, row.third).pipeline)
   yield* expect(result).toEqual(Result.fail(row.expected))
 })
 
-it('resolveScenarioArgs resolves a live reason as options and preserves the pipeline', function*({ expect }) {
+it('Should_ResolveLiveReasonAsOptionsAndPreservePipeline_When_LiveOptionsAreProvided', function*({ expect }) {
   const resolved = resolveScenarioArgs<never>({ live: 'waits on real I/O' }, readyPipeline)
   yield* expect({ opts: resolved.opts, pipelinePreserved: resolved.pipeline === readyPipeline }).toEqual({
     opts: { live: 'waits on real I/O' },

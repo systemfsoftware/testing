@@ -28,13 +28,13 @@ const defineConfigIn = (config: string): string =>
     { cwd: `${workspace}pkg`, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
   )
 
-it('keeps a config globalSetup entry after the agent-scope guard', () => {
+it('Should_KeepConfigGlobalSetupEntryAfterAgentScopeGuard_When_GlobalSetupIsConfigured', () => {
   const test = JSON.parse(defineConfigIn("{ test: { globalSetup: 'own-setup.js' } }"))
   expect(test.globalSetup[0]).toMatch(/agent-scope-global-setup\.js$/u)
   expect(test.globalSetup.slice(1)).toEqual(['own-setup.js'])
 })
 
-it('adds the ci-only guard and strips tier from an inline project that extends the root', () => {
+it('Should_AddCiOnlyGuardAndStripTier_When_InlineProjectExtendsRoot', () => {
   const test = JSON.parse(defineConfigIn(`{
     test: {
       tier: 'unit',
@@ -49,6 +49,6 @@ it('adds the ci-only guard and strips tier from an inline project that extends t
   expect(test.projects[0].test).not.toHaveProperty('tier')
 })
 
-it('refuses a tier it does not know instead of guessing one', () => {
+it('Should_RefuseUnknownTier_When_TierIsNotRecognized', () => {
   expect(() => defineConfigIn("{ test: { tier: 'thorough' } }")).toThrow(/tier/u)
 })

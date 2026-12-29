@@ -43,7 +43,7 @@ const ForkManifest = Schema.Struct({
   exports: Schema.Record(Schema.String, ForkExport),
 })
 const forkExports = Option.getOrThrow(
-  Schema.decodeUnknownOption(Schema.fromJsonString(ForkManifest))(readFileSync(forkManifest, 'utf8')),
+  Schema.decodeOption(Schema.fromJsonString(ForkManifest))(readFileSync(forkManifest, 'utf8')),
 ).exports
 const forkSource = (subpath: string): string => {
   const entry = forkExports[subpath]?.['@systemfsoftware/source']

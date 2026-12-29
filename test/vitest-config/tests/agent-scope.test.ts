@@ -39,58 +39,76 @@ const runCli = (
     input,
   })
 
-const markerCases = [
+const markerCases: ReadonlyArray<{
+  readonly name: string
+  readonly env: Readonly<Record<string, string>>
+  readonly status: number
+  readonly refused: boolean
+}> = [
   {
-    name: 'treats an AGENT run outside GitHub Actions as an agent run',
+    name: 'Should_TreatAgentOutsideGitHubActionsAsAgent_When_AgentMarkerIsSet',
     env: { AGENT: '1' },
-    agent: true,
+    status: 1,
+    refused: true,
   },
   {
-    name: 'treats a CLAUDECODE run as an agent run',
+    name: 'Should_TreatClaudeCodeAsAgent_When_ClaudeCodeMarkerIsSet',
     env: { CLAUDECODE: '1' },
-    agent: true,
+    status: 1,
+    refused: true,
   },
   {
-    name: 'treats AGENT with GITHUB_ACTIONS=1 as an agent run',
+    name: 'Should_TreatAgentAsAgent_When_GitHubActionsIsOne',
     env: { AGENT: '1', GITHUB_ACTIONS: '1' },
-    agent: true,
+    status: 1,
+    refused: true,
   },
   {
-    name: 'never treats a CI run as an agent run',
+    name: 'Should_NeverTreatCiAsAgent_When_GitHubActionsIsTrue',
     env: { AGENT: '1', GITHUB_ACTIONS: 'true' },
-    agent: false,
+    status: 0,
+    refused: false,
   },
   {
-    name: 'never treats an empty AGENT marker as an agent run',
+    name: 'Should_NeverTreatEmptyAgentMarkerAsAgent_When_AgentMarkerIsEmpty',
     env: { AGENT: '' },
-    agent: false,
+    status: 0,
+    refused: false,
   },
   {
-    name: 'never treats an empty environment as an agent run',
+    name: 'Should_NeverTreatEmptyEnvironmentAsAgent_When_NoMarkerIsSet',
     env: {},
-    agent: false,
+    status: 0,
+    refused: false,
   },
 ]
 
-it.each(markerCases)('$name', ({ env, agent }) => {
+it.each(markerCases)('$name', ({ env, status, refused }) => {
   const result = runCli(['refuse-gate', 'marker'], env)
   expect({ status: result.status, refused: result.stderr.includes('Refusing the marker gate') }).toEqual({
-    status: agent ? 1 : 0,
-    refused: agent,
+    status,
+    refused,
   })
 })
 
-const gateCases = [
+const gateCases: ReadonlyArray<{
+  readonly name: string
+  readonly env: Readonly<Record<string, string>>
+  readonly args: ReadonlyArray<string>
+  readonly status: number
+  readonly matches: ReadonlyArray<RegExp>
+  readonly absent: ReadonlyArray<RegExp>
+}> = [
   {
-    name: 'refuses a root gate for an agent and names the command its consumer gives',
+    name: 'Should_RefuseRootGateForAgentAndNameConsumerCommand_When_AgentRunsRootGate',
     env: { AGENT: '1' },
     args: ['refuse-gate', 'gate:local', '--instead', 'just test-one <package>'],
     status: 1,
     matches: [/gate:local/u, /`just test-one <package>`/u, /CI/u],
-    absent: [] as ReadonlyArray<RegExp>,
+    absent: [],
   },
   {
-    name: 'names no package manager or task runner when the consumer gives no command',
+    name: 'Should_NameNoPackageManagerOrTaskRunner_When_ConsumerGivesNoCommand',
     env: { AGENT: '1' },
     args: ['refuse-gate', 'test'],
     status: 1,
@@ -98,7 +116,7 @@ const gateCases = [
     absent: [/\b(pnpm|npm|yarn|bun|turbo|nx)\b/u],
   },
   {
-    name: 'never refuses a run that is not an agent',
+    name: 'Should_Allow_When_NoAgentMarkerIsSet',
     env: {},
     args: ['refuse-gate', 'gate:local'],
     status: 0,
@@ -146,73 +164,84 @@ const outcomeOf = async (tier: Tier, dependencies: GlobalSetupDependencies): Pro
   }
 }
 
-const scopeCases = [
+interface ScopeCase {
+  readonly name: string
+  readonly tier: Tier
+  readonly environment: Readonly<Record<string, string>>
+  readonly responses: Readonly<Record<string, string>>
+}
+
+interface RefusalScopeCase extends ScopeCase {
+  readonly expected: RegExp
+}
+
+const refusalCases: ReadonlyArray<RefusalScopeCase> = [
   {
-    name: 'refuses an unchanged unit block for an agent',
-    tier: 'unit' as const,
+    name: 'Should_RefuseUnchangedUnitBlock_When_AnAgentRunsInAUnitBlock',
+    tier: 'unit',
     environment: { AGENT: '1' },
     responses: { ...clean, [detached]: '/repo\n', [base]: 'main\n', [committed]: '' },
     expected: /no change against origin\/main/u,
   },
   {
-    name: 'allows a changed unit block for an agent',
-    tier: 'unit' as const,
-    environment: { AGENT: '1' },
-    responses: { ...clean, [detached]: '/repo\n', [base]: 'main\n', [committed]: 'packages/a/src/index.ts\n' },
-    expected: undefined,
-  },
-  {
-    name: 'refuses a ci-only block for an agent even when the package changed',
-    tier: 'ci-only' as const,
+    name: 'Should_RefuseCiOnlyBlock_When_AnAgentChangedThePackage',
+    tier: 'ci-only',
     environment: { AGENT: '1' },
     responses: { ...clean, [detached]: '/repo\n', [base]: 'main\n', [committed]: 'packages/a/src/index.ts\n' },
     expected: /push and let CI run it/iu,
   },
   {
-    name: 'refuses when the merge-base is unknown instead of failing open',
-    tier: 'unit' as const,
+    name: 'Should_Refuse_When_TheMergeBaseIsUnknown',
+    tier: 'unit',
     environment: { AGENT: '1' },
     responses: { [detached]: '/repo\n' },
     expected: /git fetch origin main/u,
   },
   {
-    name: 'never refuses a run that is not an agent',
-    tier: 'ci-only' as const,
-    environment: {},
-    responses: {},
-    expected: undefined,
-  },
-  {
-    name: 'counts a change in a sibling directory with the package name as a prefix as unrelated',
-    tier: 'unit' as const,
+    name: 'Should_RefuseSiblingDirectoryChange_When_AnAgentChangedASiblingWithMatchingPrefix',
+    tier: 'unit',
     environment: { AGENT: '1' },
     responses: { ...clean, [detached]: '/repo\n', [base]: 'main\n', [committed]: 'packages/ab/src/index.ts\n' },
     expected: /no change against origin\/main/u,
   },
   {
-    name: 'drives the shell to a refusal for an unchanged agent package',
-    tier: 'unit' as const,
+    name: 'Should_RefuseUnchangedAgentPackage_When_TheShellRunsInAUnitBlock',
+    tier: 'unit',
     environment: { AGENT: '1' },
     responses: { ...clean, [detached]: '/repo\n', [base]: 'main\n', [committed]: '' },
     expected: /no change against origin\/main/u,
   },
   {
-    name: 'drives the shell to a refusal when git cannot compute the merge-base',
-    tier: 'unit' as const,
+    name: 'Should_Refuse_When_GitCannotComputeTheMergeBase',
+    tier: 'unit',
     environment: { AGENT: '1' },
     responses: { [detached]: '/repo\n' },
     expected: /git fetch origin main/u,
   },
+]
+
+const allowCases: ReadonlyArray<ScopeCase> = [
   {
-    name: 'lets the shell run a changed package for an agent',
-    tier: 'unit' as const,
+    name: 'Should_AllowChangedUnitBlock_When_AnAgentChangedThePackage',
+    tier: 'unit',
     environment: { AGENT: '1' },
     responses: { ...clean, [detached]: '/repo\n', [base]: 'main\n', [committed]: 'packages/a/src/index.ts\n' },
-    expected: undefined,
   },
   {
-    name: 'counts an untracked file in the package as a change for an agent',
-    tier: 'unit' as const,
+    name: 'Should_Allow_When_NoAgentMarkerIsSet',
+    tier: 'ci-only',
+    environment: {},
+    responses: {},
+  },
+  {
+    name: 'Should_AllowChangedPackage_When_TheShellRunsForAnAgent',
+    tier: 'unit',
+    environment: { AGENT: '1' },
+    responses: { ...clean, [detached]: '/repo\n', [base]: 'main\n', [committed]: 'packages/a/src/index.ts\n' },
+  },
+  {
+    name: 'Should_AllowUntrackedFile_When_AnAgentAddedAFileInThePackage',
+    tier: 'unit',
     environment: { AGENT: '1' },
     responses: {
       ...clean,
@@ -222,31 +251,51 @@ const scopeCases = [
       'ls-files --full-name --others --exclude-standard': 'packages/a/new-untracked.ts\n',
       'ls-files --others --exclude-standard': 'new-untracked.ts\n',
     },
-    expected: undefined,
   },
   {
-    name: 'lets the shell run in CI even when the merge-base is unknown',
-    tier: 'unit' as const,
+    name: 'Should_Allow_When_CiRunsWithUnknownMergeBase',
+    tier: 'unit',
     environment: { AGENT: '1', GITHUB_ACTIONS: 'true' },
     responses: {},
-    expected: undefined,
   },
 ]
 
-it.each(scopeCases)('$name', async ({ tier, environment, responses, expected }) => {
+it.each(refusalCases)('$name', async ({ tier, environment, responses, expected }) => {
   const outcome = await outcomeOf(tier, {
     env: environment,
     packageName: () => '@scope/a',
     run: fakeGit(responses),
   })
-  if (expected === undefined) expect(outcome).toBeUndefined()
-  else expect(outcome).toMatch(expected)
+  expect(outcome).toMatch(expected)
 })
 
-it('names each package whose test script runs vitest without this package defineConfig', () => {
+it.each(allowCases)('$name', async ({ tier, environment, responses }) => {
+  const outcome = await outcomeOf(tier, {
+    env: environment,
+    packageName: () => '@scope/a',
+    run: fakeGit(responses),
+  })
+  expect(outcome).toBeUndefined()
+})
+
+interface CoveragePackage {
+  readonly dir: string
+  readonly name: string
+  readonly testScript: string
+  readonly configText?: string
+}
+
+const writeCoveragePackage = (root: string, pkg: CoveragePackage): void => {
+  const dir = join(root, pkg.dir)
+  mkdirSync(dir)
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: pkg.name, scripts: { test: pkg.testScript } }))
+  if (pkg.configText !== undefined) writeFileSync(join(dir, 'vitest.config.ts'), pkg.configText)
+}
+
+it('Should_NameEachUncoveredPackage_When_ItsTestScriptRunsVitestWithoutDefineConfig', () => {
   const root = mkdtempSync(join(tmpdir(), 'vitest-config-coverage-'))
   try {
-    const packages = [
+    const packages: ReadonlyArray<CoveragePackage> = [
       {
         dir: 'covered',
         name: '@scope/covered',
@@ -259,15 +308,10 @@ it('names each package whose test script runs vitest without this package define
         testScript: 'vitest run',
         configText: "import { defineConfig } from 'vitest/config'\nexport default defineConfig({})",
       },
-      { dir: 'no-tests', name: '@scope/no-tests', testScript: 'tsc -b', configText: undefined },
-      { dir: 'script-noise', name: '@scope/script-noise', testScript: 'node tests/run.js', configText: undefined },
+      { dir: 'no-tests', name: '@scope/no-tests', testScript: 'tsc -b' },
+      { dir: 'script-noise', name: '@scope/script-noise', testScript: 'node tests/run.js' },
     ]
-    for (const pkg of packages) {
-      const dir = join(root, pkg.dir)
-      mkdirSync(dir)
-      writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: pkg.name, scripts: { test: pkg.testScript } }))
-      if (pkg.configText !== undefined) writeFileSync(join(dir, 'vitest.config.ts'), pkg.configText)
-    }
+    for (const pkg of packages) writeCoveragePackage(root, pkg)
     const result = runCli(['coverage'], {}, packages.map((pkg) => join(root, pkg.dir)).join('\n') + '\n')
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('@scope/uncovered')
