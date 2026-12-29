@@ -1,11 +1,33 @@
 /**
  * Matching field paths (R14): a property can name pairs of paths in its drawn input so part of its draws give both
- * fields one value drawn from their schemas, while the rest stay independent. The scenarios drive the public
- * in-process runner and assert on the values it produced, the refusal it reported, and the replay it returned.
+ * fields one value, while the rest stay independent. The scenarios drive the public in-process runner and assert on
+ * the values it produced, the refusal it reported, and the replay it returned.
  */
 import { it, PropertyRefuted, type PropertySettings } from '@systemfsoftware/vitest'
 import { type FailureRecord, recordOfProperty } from '@systemfsoftware/vitest/failure'
 import { Effect, Option, Result, Schema } from 'effect'
+import * as Arbitrary from 'effect/Arbitrary'
+import {
+  Access,
+  AccessCommand,
+  Bounds,
+  Disjoint,
+  DomainPair,
+  Nested,
+  type NestedCommand,
+  Triple,
+} from './property-matching-fields.schema.js'
+
+type Opaque<A = unknown> = A
+
+interface NestedObservation {
+  readonly nullableAbsent: boolean
+  readonly nullableMatched: boolean
+  readonly optionAbsent: boolean
+  readonly optionMatched: boolean
+  readonly unionAbsent: boolean
+  readonly unionMatched: boolean
+}
 
 const jsonTextOf = <A>(value: A): string =>
   Result.match(Schema.encodeUnknownResult(Schema.fromJsonString(Schema.Unknown))(value), {
@@ -13,7 +35,7 @@ const jsonTextOf = <A>(value: A): string =>
     onSuccess: (text) => text,
   })
 
-const failureOf = (record: FailureRecord | undefined): unknown => {
+const failureOf = (record: FailureRecord | undefined): Opaque => {
   if (record === undefined) throw new Error('expected a failure record')
   return record.failure
 }
@@ -24,6 +46,18 @@ const refutedOf = (record: FailureRecord | undefined): PropertyRefuted => {
   throw new Error('expected a PropertyRefuted failure')
 }
 
+const recordTextOf = (record: FailureRecord | undefined): string =>
+  Option.match(Option.fromNullishOr(record), {
+    onNone: () => '',
+    onSome: (found) => found.record,
+  })
+
+const recordNameOf = (record: FailureRecord | undefined): string | undefined =>
+  Option.match(Option.fromNullishOr(record), {
+    onNone: () => undefined,
+    onSome: (found) => found.name,
+  })
+
 const replaying = (text: string): PropertySettings => ({
   tier: 'replay',
   runs: Option.none(),
@@ -32,12 +66,111 @@ const replaying = (text: string): PropertySettings => ({
   commit: Option.none(),
 })
 
-const Access = Schema.Struct({
-  presented: Schema.String,
-  stored: Schema.String,
+const brokenEquality = (command: Access): boolean => command.presented !== command.stored
+
+const brokenEqualityHolds = (
+  subject: typeof brokenEquality,
+  values: { readonly command: Access },
+): boolean => values.command.presented !== values.command.stored || subject(values.command)
+
+const domainSubject = (pair: DomainPair): boolean => pair.left === pair.right
+
+const domainSummary = (draws: ReadonlyArray<DomainPair>) => {
+  const matched = draws.filter(({ left, right }) => left === right).map(({ left }) => left)
+  const independent = draws.filter(({ left, right }) => left !== right).map(({ left }) => left)
+  return {
+    matchedDraws: matched.length > 0,
+    independentDraws: independent.length > 0,
+    matchedValues: [...new Set(matched)].sort(),
+    independentValues: [...new Set(independent)].sort(),
+  }
+}
+
+const unionKeyOf = (union: NestedCommand['union']): string | undefined => 'key' in union ? union.key : undefined
+
+const nestedObservation = (command: NestedCommand): NestedObservation => ({
+  nullableAbsent: command.nullable === null,
+  nullableMatched: command.nullable !== null && command.nullable.key === command.nullableTarget,
+  optionAbsent: Option.isNone(command.option),
+  optionMatched: Option.isSome(command.option) && command.option.value.key === command.optionTarget,
+  unionAbsent: unionKeyOf(command.union) === undefined,
+  unionMatched: unionKeyOf(command.union) === command.unionTarget,
 })
 
-const brokenEquality = (command: typeof Access.Type): boolean => command.presented !== command.stored
+const nestedSummary = (seen: ReadonlyArray<NestedObservation>) => ({
+  nullableMatched: seen.some((entry) => entry.nullableMatched),
+  optionMatched: seen.some((entry) => entry.optionMatched),
+  unionMatched: seen.some((entry) => entry.unionMatched),
+  nullableAbsent: seen.some((entry) => entry.nullableAbsent),
+  optionAbsent: seen.some((entry) => entry.optionAbsent),
+  unionAbsent: seen.some((entry) => entry.unionAbsent),
+})
+
+const equalTimesFail = (command: Bounds): boolean => command.startedAt !== command.settledAt
+
+const equalTimesHolds = (subject: typeof equalTimesFail, values: { readonly command: Bounds }): boolean =>
+  subject(values.command)
+
+const asRecord = (value: Opaque): Option.Option<Readonly<Record<string, Opaque>>> =>
+  Option.filter(
+    Option.fromNullishOr(value),
+    (held): held is Readonly<Record<string, Opaque>> => typeof held === 'object' && !Array.isArray(held),
+  )
+
+const fieldOf = (value: Opaque, key: string): Opaque =>
+  Option.match(asRecord(value), {
+    onNone: () => undefined,
+    onSome: (object) => object[key],
+  })
+
+const equalCounterexample = (refuted: PropertyRefuted): boolean => {
+  const command = fieldOf(refuted.counterexample.value, 'command')
+  if (command === null || typeof command !== 'object') return false
+  return fieldOf(command, 'startedAt') === fieldOf(command, 'settledAt')
+}
+
+const disjointSubject = (command: Disjoint): boolean => command.left === command.right
+
+const refusalSummary = (record: FailureRecord | undefined) => {
+  const text = recordTextOf(record)
+  return {
+    name: recordNameOf(record),
+    namesLeft: text.includes('command.left'),
+    namesRight: text.includes('command.right'),
+    saysNoCopy: text.includes('no copy was accepted'),
+    saysFound: text.includes('found'),
+    saysWrite: text.includes('Write'),
+  }
+}
+
+const ArbitraryCommand = Arbitrary.Constant({ presented: 'alpha', stored: 'alpha' })
+
+const arbitrarySubject = (command: { readonly presented: string; readonly stored: string }): boolean =>
+  command.presented === command.stored
+
+const arbitraryRefusalSummary = (record: FailureRecord | undefined) => {
+  const text = recordTextOf(record)
+  return {
+    name: recordNameOf(record),
+    namesCommand: text.includes('`command`'),
+    saysArbitrary: text.includes('Arbitrary'),
+    saysSchema: text.includes('Schema'),
+  }
+}
+
+const tripleSubject = (command: Triple): boolean => command.first === command.shared
+
+const tripleSummary = (commands: ReadonlyArray<Triple>) => ({
+  allEqual: commands.some((command) => command.first === command.shared && command.shared === command.last),
+  brokenFirst: commands.some((command) => command.shared === command.last && command.first !== command.shared),
+})
+
+const classSubject = (command: AccessCommand): boolean => command.presented === command.stored
+
+const classSummary = (commands: ReadonlyArray<AccessCommand>) => ({
+  allInstances: commands.every((command) => command instanceof AccessCommand),
+  matchedSeen: commands.some((command) => command.presented === command.stored),
+})
 
 it('Should_RefuteABrokenEqualityRule_When_MatchingFieldsDrawEqualValues', function*({ expect }) {
   const name = '∀cmd_BrokenEquality_⊆Access'
@@ -51,77 +184,40 @@ it('Should_RefuteABrokenEqualityRule_When_MatchingFieldsDrawEqualValues', functi
         runs: 100,
         arbitrary: { seed: 1 },
       },
-      holds: (subject, values) => {
-        const command = values.command
-        return command.presented === command.stored ? subject(command) : true
-      },
+      holds: brokenEqualityHolds,
     })
   )
   yield* expect(refutedOf(record).property.name).toEqual(name)
 })
 
-const Three = Schema.Literals(['alpha', 'beta', 'gamma'])
-const DomainPair = Schema.Struct({ left: Three, right: Three })
-
 it('Should_CoverTheWholeFieldDomainAndBothDrawKinds_When_MatchingFieldsAreNamed', function*({ expect }) {
-  const matched: Array<string> = []
-  const independent: Array<string> = []
+  const draws: Array<DomainPair> = []
   yield* Effect.promise(() =>
     recordOfProperty({
       name: '∀pair_DomainCovered_⊆Literals',
       spec: {
         of: { pair: DomainPair },
-        subject: (pair: typeof DomainPair.Type): boolean => pair.left === pair.right,
+        subject: domainSubject,
         matchingFields: [['pair.left', 'pair.right']],
         runs: 200,
         arbitrary: { seed: 1 },
       },
       holds: (_subject, values) => {
-        const { left, right } = values.pair
-        if (left === right) matched.push(left)
-        else independent.push(left)
+        draws.push(values.pair)
         return true
       },
     })
   )
-  yield* expect({
-    matchedDraws: matched.length > 0,
-    independentDraws: independent.length > 0,
-    matchedValueCount: new Set(matched).size,
-    independentValueCount: new Set(independent).size,
-  }).toEqual({
+  yield* expect(domainSummary(draws)).toEqual({
     matchedDraws: true,
     independentDraws: true,
-    matchedValueCount: 3,
-    independentValueCount: 3,
+    matchedValues: ['alpha', 'beta', 'gamma'],
+    independentValues: ['alpha', 'beta', 'gamma'],
   })
 })
 
-const Nested = Schema.Struct({
-  nullable: Schema.NullOr(Schema.Struct({ key: Schema.String })),
-  option: Schema.Option(Schema.Struct({ key: Schema.String })),
-  union: Schema.Union([
-    Schema.Struct({ key: Schema.String }),
-    Schema.Struct({ other: Schema.String }),
-  ]),
-  nullableTarget: Schema.String,
-  optionTarget: Schema.String,
-  unionTarget: Schema.String,
-})
-
-type NestedCommand = typeof Nested.Type
-
-const unionKeyOf = (union: NestedCommand['union']): string | undefined => 'key' in union ? union.key : undefined
-
 it('Should_KeepDrawsWithoutTheFieldAndMatchThroughWrappers_When_PathsPassThroughThem', function*({ expect }) {
-  const seen = {
-    nullableMatched: false,
-    optionMatched: false,
-    unionMatched: false,
-    nullableAbsent: false,
-    optionAbsent: false,
-    unionAbsent: false,
-  }
+  const seen: Array<NestedObservation> = []
   yield* Effect.promise(() =>
     recordOfProperty({
       name: '∀cmd_NestedPaths_⊆Wrappers',
@@ -137,19 +233,12 @@ it('Should_KeepDrawsWithoutTheFieldAndMatchThroughWrappers_When_PathsPassThrough
         arbitrary: { seed: 1 },
       },
       holds: (_subject, values) => {
-        const command = values.command
-        if (command.nullable === null) seen.nullableAbsent = true
-        else if (command.nullable.key === command.nullableTarget) seen.nullableMatched = true
-        if (Option.isNone(command.option)) seen.optionAbsent = true
-        else if (command.option.value.key === command.optionTarget) seen.optionMatched = true
-        const unionKey = unionKeyOf(command.union)
-        if (unionKey === undefined) seen.unionAbsent = true
-        else if (unionKey === command.unionTarget) seen.unionMatched = true
+        seen.push(nestedObservation(values.command))
         return true
       },
     })
   )
-  yield* expect(seen).toEqual({
+  yield* expect(nestedSummary(seen)).toEqual({
     nullableMatched: true,
     optionMatched: true,
     unionMatched: true,
@@ -159,22 +248,7 @@ it('Should_KeepDrawsWithoutTheFieldAndMatchThroughWrappers_When_PathsPassThrough
   })
 })
 
-const Bounds = Schema.Struct({
-  startedAt: Schema.Int,
-  settledAt: Schema.Int,
-})
-
-const equalTimesFail = (command: typeof Bounds.Type): boolean => command.startedAt !== command.settledAt
-
-const equalCounterexample = (refuted: PropertyRefuted): boolean => {
-  const value = refuted.counterexample.value
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
-  const command = Reflect.get(value, 'command')
-  if (command === null || typeof command !== 'object') return false
-  return Reflect.get(command, 'startedAt') === Reflect.get(command, 'settledAt')
-}
-
-it('Should_ShrinkToTheBoundaryAndReplay_When_AEqualTimeDrawFails', function*({ expect }) {
+it('Should_ShrinkToTheBoundaryAndReplay_When_EqualTimeDrawFails', function*({ expect }) {
   const name = '∀cmd_EqualTimes_⊥Boundary'
   const spec = {
     of: { command: Bounds },
@@ -188,7 +262,7 @@ it('Should_ShrinkToTheBoundaryAndReplay_When_AEqualTimeDrawFails', function*({ e
       recordOfProperty({
         name,
         spec,
-        holds: (subject, values) => subject(values.command),
+        holds: equalTimesHolds,
       })
     ),
   )
@@ -197,7 +271,7 @@ it('Should_ShrinkToTheBoundaryAndReplay_When_AEqualTimeDrawFails', function*({ e
       recordOfProperty({
         name,
         spec,
-        holds: (subject, values) => subject(values.command),
+        holds: equalTimesHolds,
         settings: replaying(first.replay),
       })
     ),
@@ -217,18 +291,13 @@ it('Should_ShrinkToTheBoundaryAndReplay_When_AEqualTimeDrawFails', function*({ e
   })
 })
 
-const Disjoint = Schema.Struct({
-  left: Schema.String.check(Schema.isPattern(/^a+$/u)),
-  right: Schema.String.check(Schema.isPattern(/^b+$/u)),
-})
-
 it('Should_RefuseAPairThatCanNeverBeValid_When_MatchingFieldsAreNamed', function*({ expect }) {
   const record = yield* Effect.promise(() =>
     recordOfProperty({
       name: '∀cmd_DisjointFields_⊥Match',
       spec: {
         of: { command: Disjoint },
-        subject: (command: typeof Disjoint.Type): boolean => command.left === command.right,
+        subject: disjointSubject,
         matchingFields: [['command.left', 'command.right']],
         runs: 5,
         arbitrary: { seed: 1 },
@@ -236,18 +305,85 @@ it('Should_RefuseAPairThatCanNeverBeValid_When_MatchingFieldsAreNamed', function
       holds: () => true,
     })
   )
-  const text = record?.record ?? ''
-  yield* expect({
-    name: record?.name,
-    namesLeft: text.includes('command.left'),
-    namesRight: text.includes('command.right'),
-    saysFound: text.includes('found'),
-    saysWrite: text.includes('Write'),
-  }).toEqual({
+  yield* expect(refusalSummary(record)).toEqual({
     name: 'InvalidFieldMatch',
     namesLeft: true,
     namesRight: true,
+    saysNoCopy: true,
     saysFound: true,
     saysWrite: true,
+  })
+})
+
+it('Should_RefuseAnArbitraryInput_When_MatchingFieldsAreNamed', function*({ expect }) {
+  const record = yield* Effect.promise(() =>
+    recordOfProperty({
+      name: '∀cmd_ArbitraryInput_⊥Match',
+      spec: {
+        of: { command: ArbitraryCommand },
+        subject: arbitrarySubject,
+        matchingFields: [['command.presented', 'command.stored']],
+        runs: 5,
+        arbitrary: { seed: 1 },
+      },
+      holds: () => true,
+    })
+  )
+  yield* expect(arbitraryRefusalSummary(record)).toEqual({
+    name: 'InvalidFieldMatch',
+    namesCommand: true,
+    saysArbitrary: true,
+    saysSchema: true,
+  })
+})
+
+it('Should_KeepTheFirstMatchedPair_When_TwoPairsShareOnePath', function*({ expect }) {
+  const commands: Array<Triple> = []
+  yield* Effect.promise(() =>
+    recordOfProperty({
+      name: '∀cmd_TwoPairs_⊆Triple',
+      spec: {
+        of: { command: Triple },
+        subject: tripleSubject,
+        matchingFields: [
+          ['command.first', 'command.shared'],
+          ['command.shared', 'command.last'],
+        ],
+        runs: 200,
+        arbitrary: { seed: 1 },
+      },
+      holds: (_subject, values) => {
+        commands.push(values.command)
+        return true
+      },
+    })
+  )
+  yield* expect(tripleSummary(commands)).toEqual({
+    allEqual: true,
+    brokenFirst: false,
+  })
+})
+
+it('Should_KeepTheClassInstance_When_ClassFieldIsMatched', function*({ expect }) {
+  const commands: Array<AccessCommand> = []
+  yield* Effect.promise(() =>
+    recordOfProperty({
+      name: '∀cmd_ClassInstance_⊆AccessCommand',
+      spec: {
+        of: { command: AccessCommand },
+        subject: classSubject,
+        matchingFields: [['command.presented', 'command.stored']],
+        runs: 200,
+        arbitrary: { seed: 1 },
+      },
+      holds: (_subject, values) => {
+        commands.push(values.command)
+        return true
+      },
+    })
+  )
+  yield* expect(classSummary(commands)).toEqual({
+    allInstances: true,
+    matchedSeen: true,
   })
 })

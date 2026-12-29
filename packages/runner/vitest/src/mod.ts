@@ -14,6 +14,7 @@ import * as V from 'vitest'
 import type { Asserted, Check, Checks, Expect } from './internal/checks.js'
 import type * as Engine from './internal/property/engine.js'
 import type * as Property from './internal/property/kinds.js'
+import type { MatchingFieldsInput } from './internal/property/matching.js'
 import type {
   EffectLaneRefusal,
   NoCheckRefusal,
@@ -262,7 +263,7 @@ export namespace Vitest {
     G extends Gens,
     S extends PropertySubject,
     N extends number,
-    M extends Engine.MatchingFieldsInput = readonly [],
+    M extends MatchingFieldsInput = readonly [],
   > = Engine.CheckedPropertySpec<G, S, N, M>
 
   /**
@@ -275,7 +276,7 @@ export namespace Vitest {
     S extends PropertySubject,
     N extends number,
     E,
-    const M extends Engine.MatchingFieldsInput = readonly [],
+    const M extends MatchingFieldsInput = readonly [],
   >(
     name: string,
     spec: PropertySpec<G, S, N, M>,
@@ -292,7 +293,7 @@ export namespace Vitest {
       const G extends Gens,
       S extends PropertySubject,
       N extends number,
-      const M extends Engine.MatchingFieldsInput = readonly [],
+      const M extends MatchingFieldsInput = readonly [],
     >(
       name: string,
       spec: PropertySpec<G, S, N, M>,
@@ -302,7 +303,7 @@ export namespace Vitest {
       const G extends Gens,
       S extends PropertySubject,
       N extends number,
-      const M extends Engine.MatchingFieldsInput = readonly [],
+      const M extends MatchingFieldsInput = readonly [],
     >(
       spec: PropertySpec<G, S, N, M>,
       holds: (subject: S, values: Values<G>) => boolean,

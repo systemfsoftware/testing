@@ -26,6 +26,7 @@ import type * as Engine from './property/engine.js'
 import { makeProperty, type PropApi, type PropertyRuntime } from './property/engine.js'
 import type { NonBooleanVerdict, VacuousProperty } from './property/error.schema.js'
 import { type FileLedger, makeFileLedger } from './property/impostor.js'
+import type { MatchingFieldsInput } from './property/matching.js'
 import { providedRoot } from './provided.js'
 import type { SpanRecorder } from './span-recorder.js'
 import { createSpanRecorder } from './span-recorder.js'
@@ -41,7 +42,7 @@ export interface RecordedProperty<
   G extends Engine.Gens,
   S extends Engine.PropertySubject,
   N extends number,
-  M extends Engine.MatchingFieldsInput = readonly [],
+  M extends MatchingFieldsInput = readonly [],
 > {
   readonly name: string
   readonly spec: Engine.CheckedPropertySpec<G, S, N, M>
@@ -200,7 +201,7 @@ export const recordOfProperty = <
   const G extends Engine.Gens,
   S extends Engine.PropertySubject,
   N extends number,
-  const M extends Engine.MatchingFieldsInput = readonly [],
+  const M extends MatchingFieldsInput = readonly [],
 >(
   input: RecordedProperty<G, S, N, M>,
 ): Promise<FailureRecord | undefined> =>

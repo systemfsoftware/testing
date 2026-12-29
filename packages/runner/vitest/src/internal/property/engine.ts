@@ -71,7 +71,6 @@ import {
 import { appendStoreEntry, readStoreLines, storeFileOf } from './seed-store.js'
 import type { SeedStoreEntry } from './seed-store.schema.js'
 import { identityHash, resolveSeed, topUpSeed } from './seed.js'
-export type { MatchingFieldsInput } from './matching.js'
 
 /** @internal */
 export type ArbitraryInput = Schema.Top | Arbitrary.Arbitrary<Schema.Top['Type']>
@@ -350,6 +349,9 @@ const recordArbitraries = (
 
 const isTupleOf = (of: Gens): of is ReadonlyArray<ArbitraryInput> => Array.isArray(of)
 
+const baseArbitraryOf = (of: Gens): Arbitrary.Arbitrary<Opaque> =>
+  isTupleOf(of) ? Arbitrary.all(of.map(toArbitrary)) : Arbitrary.all(recordArbitraries(of))
+
 /**
  * The Arbitrary of the generated values. The overload carries `Values<G>` for callers; the implementation
  * only produces the runtime shape, which is the tuple or the record the gens described.
@@ -359,7 +361,7 @@ function arbitraryOf<G extends Gens>(
   matchingFields?: MatchingFieldsInput,
 ): Arbitrary.Arbitrary<Values<G>>
 function arbitraryOf(of: Gens, matchingFields?: MatchingFieldsInput): Arbitrary.Arbitrary<Opaque> {
-  const base = isTupleOf(of) ? Arbitrary.all(of.map(toArbitrary)) : Arbitrary.all(recordArbitraries(of))
+  const base = baseArbitraryOf(of)
   return matchingFields === undefined ? base : withMatchingFields(of, base, matchingFields)
 }
 

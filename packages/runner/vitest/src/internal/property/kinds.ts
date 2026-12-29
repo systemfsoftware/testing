@@ -7,8 +7,9 @@
  * functions, and the kind relates their outputs with Effect's structural `Equal`.
  */
 import * as Equal from 'effect/Equal'
-import type { CheckedPropertySpec, ElementValues, Gens, MatchingFieldsInput, Values } from './engine.js'
+import type { CheckedPropertySpec, ElementValues, Gens, Values } from './engine.js'
 import { NonTupleOf } from './error.schema.js'
+import type { MatchingFieldsInput } from './matching.js'
 
 /** @internal */
 export type LawKind = 'model' | 'metamorphic' | 'roundTrip' | 'invariant' | 'idempotent' | 'deterministic'
