@@ -251,7 +251,8 @@ export namespace Vitest {
   /**
    * A property's subject, its optional budget and its coverage classes. `runs`, when given, must be a
    * positive integer; omitted, the effective check options merge the property's fields over the configured
-   * default (`test.provide`) over the built-in `runs: 100`. `cover` declares the coverage classes of R14.
+   * default (`test.provide`) over the built-in `runs: 100`. `cover` declares the coverage classes of R14; a
+   * positive minimum too low for the judge to fail is refused as `InvalidCoverageMinimum`.
    *
    * @since 4.0.0
    */

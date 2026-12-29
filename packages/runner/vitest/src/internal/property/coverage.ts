@@ -74,6 +74,13 @@ const wilsonLower = (entry: CoverageClass, runs: number): number => wilson(entry
 
 const wilsonUpper = (entry: CoverageClass, runs: number): number => wilson(entry.hits, runs, TAIL_Z)
 
+/**
+ * The smallest coverage minimum the judge can fail: its Wilson upper bound for zero hits at the draw cap.
+ *
+ * @internal
+ */
+export const smallestCoverageMinimum = wilsonUpper({ hits: 0, minimum: 0 }, DRAW_CAP)
+
 const covered = (entry: CoverageClass, runs: number): boolean => wilsonLower(entry, runs) >= TOLERANCE * entry.minimum
 
 const uncovered = (entry: CoverageClass, runs: number): boolean => wilsonUpper(entry, runs) < entry.minimum
