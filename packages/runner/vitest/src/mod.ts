@@ -253,7 +253,8 @@ export namespace Vitest {
    * A property's subject, its optional budget, coverage classes and matching field paths. `runs`, when given,
    * must be a positive integer; omitted, the effective check options merge the property's fields over the
    * configured default (`test.provide`) over the built-in `runs: 100`. `cover` declares the coverage classes of
-   * R14. `matchingFields` names pairs of dot-separated field paths whose drawn values sometimes share one
+   * R14; a positive minimum too low for the judge to fail is refused as `InvalidCoverageMinimum`.
+   * `matchingFields` names pairs of dot-separated field paths whose drawn values sometimes share one
    * value drawn from the fields' schemas; a wrong path or two fields whose types cannot be equal is refused at
    * compile time.
    *

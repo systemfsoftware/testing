@@ -63,6 +63,17 @@ export class InvalidBudget extends S.TaggedError<InvalidBudget, { readonly brand
 }
 
 /** @internal */
+export class InvalidCoverageMinimum
+  extends S.TaggedError<InvalidCoverageMinimum, { readonly brand: unique symbol }>()('InvalidCoverageMinimum', {
+    detail: S.String,
+  })
+{
+  override get message(): string {
+    return this.detail
+  }
+}
+
+/** @internal */
 export class InvalidFieldMatch
   extends S.TaggedError<InvalidFieldMatch, { readonly brand: unique symbol }>()('InvalidFieldMatch', {
     detail: S.String,

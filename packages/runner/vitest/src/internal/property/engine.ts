@@ -23,11 +23,18 @@ import * as Schema from 'effect/Schema'
 import { PropertyConfig, type PropertySettings } from '../../config.js'
 import { type PropertyReplay, ReplayChannelFromText } from '../../replay.schema.js'
 import { callFrame, withRaisingFrame } from '../call-site.js'
-import { InvalidBudget } from '../errors.schema.js'
+import { InvalidBudget, InvalidCoverageMinimum } from '../errors.schema.js'
 import { type TestIdentity, witnessOf } from '../failure-record.js'
 import { providedCommit } from '../provided.js'
 import { tierBudgetOf, withSeedOverride } from './budget.js'
-import { countHit, type CoverageClass, type CoverageDraw, type CoverageFailure, judgeCoverage } from './coverage.js'
+import {
+  countHit,
+  type CoverageClass,
+  type CoverageDraw,
+  type CoverageFailure,
+  judgeCoverage,
+  smallestCoverageMinimum,
+} from './coverage.js'
 import { type DrawMeter, lateRunOf, type MeteredRun, outOfTimeFactsOf, PropertyDrawMeter } from './deadline.js'
 import { checkDefaultsKey, type ProvidedCheckDefaults } from './defaults.js'
 import {
@@ -60,6 +67,7 @@ import {
 } from './kinds.js'
 import { type MatchingFieldsInput, type MatchingFieldsValid, withMatchingFields } from './matching.js'
 import { plainReplayTextOf, refutedReplayTextOf, rootTokensOf, selectReplayEntry, tokenOfReplay } from './replay.js'
+import { sampleOptionsOf } from './sample-options.js'
 import {
   decodeStoreLines,
   entriesForProperty,
@@ -263,6 +271,32 @@ const invalidProvidedBudget = (runs: number): string =>
 const invalidPropertySeed = (name: string, seed: number): string =>
   `${name}: pass a non-negative integer \`seed\`; received ${describeRuns(seed)}. Write ${REWRITE}.`
 
+const invalidCoverageMinimum = (name: string, label: string, minimum: number): string =>
+  `${name}: coverage label \`${label}\` has minimum ${
+    String(minimum)
+  }; the minimum must be above the smallest minimum that can fail (${
+    String(smallestCoverageMinimum)
+  }); raise the minimum, make the case more common in the schema, or remove the label.`
+
+const isUnfailableCoverageMinimum = (minimum: number): boolean => minimum > 0 && minimum <= smallestCoverageMinimum
+
+const invalidCoverageEntry = <G extends Gens>(
+  name: string,
+  [label, [, minimum]]: readonly [string, CoverageEntry<G>],
+): Option.Option<InvalidCoverageMinimum> =>
+  isUnfailableCoverageMinimum(minimum)
+    ? Option.some(InvalidCoverageMinimum.make({ detail: invalidCoverageMinimum(name, label, minimum) }))
+    : Option.none()
+
+const invalidCoverageOf = <G extends Gens>(
+  name: string,
+  cover: CoverSpec<G> | undefined,
+): Option.Option<InvalidCoverageMinimum> =>
+  Option.flatMap(
+    Option.fromNullishOr(cover),
+    (entries) => Option.firstSomeOf(Object.entries(entries).map((entry) => invalidCoverageEntry<G>(name, entry))),
+  )
+
 const isNonInteger = (value: number): boolean => Number.isInteger(value) === false
 
 const isNegative = (value: number): boolean => value < 0
@@ -354,8 +388,9 @@ const baseArbitraryOf = (of: Gens): Arbitrary.Arbitrary<Opaque> =>
 
 const withMatchingFieldsFor = <G extends Gens>(
   of: G,
+  options: Arbitrary.CheckOptions,
   matchingFields: MatchingFieldsInput,
-): Arbitrary.Arbitrary<Values<G>> => withMatchingFields(of, arbitraryOf(of), matchingFields)
+): Arbitrary.Arbitrary<Values<G>> => withMatchingFields({ of, base: arbitraryOf(of, options), matchingFields, options })
 
 /**
  * The Arbitrary of the generated values. The overload carries `Values<G>` for callers; the implementation
@@ -363,10 +398,15 @@ const withMatchingFieldsFor = <G extends Gens>(
  */
 function arbitraryOf<G extends Gens>(
   of: G,
+  options: Arbitrary.CheckOptions,
   matchingFields?: MatchingFieldsInput,
 ): Arbitrary.Arbitrary<Values<G>>
-function arbitraryOf(of: Gens, matchingFields?: MatchingFieldsInput): Arbitrary.Arbitrary<Opaque> {
-  return matchingFields === undefined ? baseArbitraryOf(of) : withMatchingFieldsFor(of, matchingFields)
+function arbitraryOf(
+  of: Gens,
+  options: Arbitrary.CheckOptions,
+  matchingFields?: MatchingFieldsInput,
+): Arbitrary.Arbitrary<Opaque> {
+  return matchingFields === undefined ? baseArbitraryOf(of) : withMatchingFieldsFor(of, options, matchingFields)
 }
 
 const minimumOf = <G extends Gens>(entry: CoverageEntry<G>): number => entry[1]
@@ -394,13 +434,18 @@ const drawFor = <G extends Gens>(
   entries: CoverEntries<G>,
   arbitrary: Arbitrary.Arbitrary<Values<G>>,
   seed: number,
+  options: Arbitrary.CheckOptions,
 ): CoverageDraw => {
   const drawn = Ref.makeUnsafe(0)
   return {
     more: (count) => {
       const soFar = Effect.runSync(Ref.getAndUpdate(drawn, (total) => total + count))
       const sampled = Effect.runSync(
-        Arbitrary.sampleEffect(arbitrary, { count, seed: topUpSeed(seed, soFar) }).pipe(Effect.orDie),
+        Arbitrary.sampleEffect(arbitrary, {
+          ...sampleOptionsOf(options),
+          count,
+          seed: topUpSeed(seed, soFar),
+        }).pipe(Effect.orDie),
       )
       return sampled.map((values) => satisfiedLabels(entries, values))
     },
@@ -416,6 +461,7 @@ const liveCoverage = <G extends Gens>(
   cover: CoverSpec<G>,
   arbitrary: Arbitrary.Arbitrary<Values<G>>,
   seed: number,
+  options: Arbitrary.CheckOptions,
 ): CoverageRecorder<G> => {
   const entries: CoverEntries<G> = Object.entries(cover)
   const classes = seedClasses(entries)
@@ -426,7 +472,7 @@ const liveCoverage = <G extends Gens>(
       judgeCoverage({
         classes: Object.fromEntries(classes),
         runs: counter.runs,
-        draw: drawFor(entries, arbitrary, seed),
+        draw: drawFor(entries, arbitrary, seed, options),
       }),
   }
 }
@@ -435,7 +481,8 @@ const makeCoverage = <G extends Gens>(
   cover: CoverSpec<G> | undefined,
   arbitrary: Arbitrary.Arbitrary<Values<G>>,
   seed: number,
-): CoverageRecorder<G> => cover === undefined ? noCoverage() : liveCoverage(cover, arbitrary, seed)
+  options: Arbitrary.CheckOptions,
+): CoverageRecorder<G> => cover === undefined ? noCoverage() : liveCoverage(cover, arbitrary, seed, options)
 
 const verdictKindOf = (verdict: Opaque): VerdictKind =>
   Match.value(verdict).pipe(
@@ -1010,7 +1057,7 @@ const replayRun = <G extends Gens, S extends PropertySubject, E, R>(
   text: string,
 ): Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, R | FileSystem.FileSystem | Path.Path> => {
   const budget = applyReplayEntry(baseBudget, entry)
-  const coverage = makeCoverage(registration.spec.cover, arbitrary, budget.seed)
+  const coverage = makeCoverage(registration.spec.cover, arbitrary, budget.seed, budget.options)
   const run = checkOf(registration, arbitrary, budget, coverage.observe, hash)
   return Effect.flatMap(runCheck(run), (checked) =>
     isReplayMismatch(checked.result)
@@ -1033,7 +1080,7 @@ const storeRun = <G extends Gens, S extends PropertySubject, E, R>(
     const existing = entriesForProperty(entries, task.identity.name)
     const recorded = recordedBudgets(existing, baseBudget, hash)
     yield* runRecordedChecks(registration, arbitrary, hash, recorded)
-    const coverage = makeCoverage(registration.spec.cover, arbitrary, baseBudget.seed)
+    const coverage = makeCoverage(registration.spec.cover, arbitrary, baseBudget.seed, baseBudget.options)
     const run = checkOf(registration, arbitrary, baseBudget, coverage.observe, hash)
     const checked = yield* runCheck(run)
     yield* settle(registration, run, baseBudget, coverage, checked, {
@@ -1109,7 +1156,7 @@ const program = <G extends Gens, S extends PropertySubject, E, R>(
       const hash = identityHash(task.identity)
       const replayText = settings.replay
       const entry = Option.getOrUndefined(yield* replayEntryOf(replayText, hash, registration.site))
-      const arbitrary = arbitraryOf(registration.spec.of, registration.spec.matchingFields)
+      const arbitrary = arbitraryOf(registration.spec.of, baseBudget.options, registration.spec.matchingFields)
       yield* Option.match(Option.fromNullishOr(entry), {
         onNone: () => storeRun(registration, budgeted, baseBudget, arbitrary, hash),
         onSome: (replay) => replayRun(registration, baseBudget, arbitrary, hash, replay, Option.getOrThrow(replayText)),
@@ -1145,6 +1192,12 @@ export const makeProperty = <R>(runtime: PropertyRuntime<R>): PropApi<R> => {
     gate: boolean,
     exempt?: { readonly name: string; readonly kind: string },
   ): void => {
+    const site = callFrame()
+    const refusal = invalidCoverageOf(name, spec.cover)
+    if (Option.isSome(refusal)) {
+      runtime.register(name, () => dieWithSite(refusal.value, site))
+      return
+    }
     const registration: Registration<G, S, E, R> = {
       runtime,
       name,
@@ -1152,7 +1205,7 @@ export const makeProperty = <R>(runtime: PropertyRuntime<R>): PropApi<R> => {
       holds,
       lane,
       gate,
-      site: callFrame(),
+      site,
       file: runtime.filepath(),
       exempt,
     }
