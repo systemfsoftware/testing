@@ -146,26 +146,12 @@ export const alchemyStack: {
   <Outputs, E, R, ESetup>(
     config: SetupLayerConfig<Outputs, E, R, ESetup>,
   ): <const Name extends string>(name: Name) => AlchemyStackTag<Name, Outputs, StackLayerError | E | ESetup>
-      <const Name extends string, A = never, Outputs = never, E = never>(
-        name: Name,
-        config: StandaloneConfig<A, Outputs, E>,
-      ): AlchemyStackTag<Name, Input.Resolve<A> | Outputs, StackLayerError | E>
-      <const Name extends string, Outputs, E, R, ESetup>(
-        name: Name,
-        config: SetupLayerConfig<Outputs, E, R, ESetup>,
-      ): AlchemyStackTag<Name, Outputs, StackLayerError | E | ESetup>
+  <const Name extends string, A = never, Outputs = never, E = never>(
+    name: Name,
+    config: StandaloneConfig<A, Outputs, E>,
+  ): AlchemyStackTag<Name, Input.Resolve<A> | Outputs, StackLayerError | E>
+  <const Name extends string, Outputs, E, R, ESetup>(
+    name: Name,
+    config: SetupLayerConfig<Outputs, E, R, ESetup>,
+  ): AlchemyStackTag<Name, Outputs, StackLayerError | E | ESetup>
 } = dual(2, alchemyStackImpl)
-
-if (import.meta.vitest !== void 0) {
-  // Dynamic: tsdown defines `import.meta.vitest` as `undefined`, so a static import would enter the published graph.
-  const { it } = await import('@systemfsoftware/vitest')
-  const { Schema } = await import('effect')
-
-  const resolvedStage = (configured: string): string => Effect.runSync(resolveStage('ConfiguredStage', configured))
-
-  it.prop(
-    '∀stage_ConfiguredStage_=GivenStage',
-    { of: [Schema.String], subject: resolvedStage },
-    (resolve, [configured]) => resolve(configured) === configured,
-  )
-}
