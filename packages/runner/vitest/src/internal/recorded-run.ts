@@ -37,9 +37,14 @@ export interface RecordedRun<A, E> {
 }
 
 /** @internal */
-export interface RecordedProperty<G extends Engine.Gens, S extends Engine.PropertySubject, N extends number> {
+export interface RecordedProperty<
+  G extends Engine.Gens,
+  S extends Engine.PropertySubject,
+  N extends number,
+  M extends Engine.MatchingFieldsInput = readonly [],
+> {
   readonly name: string
-  readonly spec: Engine.PropertySpec<G, S, N>
+  readonly spec: Engine.CheckedPropertySpec<G, S, N, M>
   readonly holds: (subject: S, values: Engine.Values<G>) => boolean
   /** The provided budget the run supplies in place of the configured default, e.g. a derandomizing `seed`. */
   readonly budget?: ProvidedCheckDefaults | undefined
@@ -195,8 +200,9 @@ export const recordOfProperty = <
   const G extends Engine.Gens,
   S extends Engine.PropertySubject,
   N extends number,
+  const M extends Engine.MatchingFieldsInput = readonly [],
 >(
-  input: RecordedProperty<G, S, N>,
+  input: RecordedProperty<G, S, N, M>,
 ): Promise<FailureRecord | undefined> =>
   capturedRun((api) => api.prop(input.name, input.spec, input.holds), input).then(({ records }) => records[0])
 

@@ -249,22 +249,36 @@ export namespace Vitest {
   export type PropertySubject = Engine.PropertySubject
 
   /**
-   * A property's subject, its optional budget and its coverage classes. `runs`, when given, must be a
-   * positive integer; omitted, the effective check options merge the property's fields over the configured
-   * default (`test.provide`) over the built-in `runs: 100`. `cover` declares the coverage classes of R14.
+   * A property's subject, its optional budget, coverage classes and matching field paths. `runs`, when given,
+   * must be a positive integer; omitted, the effective check options merge the property's fields over the
+   * configured default (`test.provide`) over the built-in `runs: 100`. `cover` declares the coverage classes of
+   * R14. `matchingFields` names pairs of dot-separated field paths whose drawn values sometimes share one
+   * value drawn from the fields' schemas; a wrong path or two fields whose types cannot be equal is refused at
+   * compile time.
    *
    * @since 4.0.0
    */
-  export type PropertySpec<G extends Gens, S extends PropertySubject, N extends number> = Engine.PropertySpec<G, S, N>
+  export type PropertySpec<
+    G extends Gens,
+    S extends PropertySubject,
+    N extends number,
+    M extends Engine.MatchingFieldsInput = readonly [],
+  > = Engine.CheckedPropertySpec<G, S, N, M>
 
   /**
    * A property's `holds` on the Effect lane: the verdict is an `Effect` of the literal boolean.
    *
    * @since 4.0.0
    */
-  export type EffectProperty<R> = <const G extends Gens, S extends PropertySubject, N extends number, E>(
+  export type EffectProperty<R> = <
+    const G extends Gens,
+    S extends PropertySubject,
+    N extends number,
+    E,
+    const M extends Engine.MatchingFieldsInput = readonly [],
+  >(
     name: string,
-    spec: PropertySpec<G, S, N>,
+    spec: PropertySpec<G, S, N, M>,
     holds: (subject: S, values: Values<G>) => Effect.Effect<boolean, E, R>,
   ) => void
 
@@ -274,13 +288,23 @@ export namespace Vitest {
    * @since 4.0.0
    */
   export type SyncProperty = {
-    <const G extends Gens, S extends PropertySubject, N extends number>(
+    <
+      const G extends Gens,
+      S extends PropertySubject,
+      N extends number,
+      const M extends Engine.MatchingFieldsInput = readonly [],
+    >(
       name: string,
-      spec: PropertySpec<G, S, N>,
+      spec: PropertySpec<G, S, N, M>,
       holds: (subject: S, values: Values<G>) => boolean,
     ): void
-    <const G extends Gens, S extends PropertySubject, N extends number>(
-      spec: PropertySpec<G, S, N>,
+    <
+      const G extends Gens,
+      S extends PropertySubject,
+      N extends number,
+      const M extends Engine.MatchingFieldsInput = readonly [],
+    >(
+      spec: PropertySpec<G, S, N, M>,
       holds: (subject: S, values: Values<G>) => boolean,
     ): (name: string) => void
   }
