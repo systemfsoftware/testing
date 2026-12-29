@@ -486,7 +486,7 @@ importers:
     devDependencies:
       '@systemfsoftware/effect-gherkin-spec':
         specifier: workspace:^
-        version: link:../../gherkin/effect-gherkin-spec
+        version: link:../../packages/gherkin/effect-gherkin-spec
       '@systemfsoftware/oxlint-config-recommended':
         specifier: ^10.0.2
         version: 10.0.2(@effect/tsgo@0.70.0)(effect@4.2.1)(oxlint-tsgolint@7.0.2007)(oxlint@1.93.0(oxlint-tsgolint@7.0.2007))(typescript@7.1.2)
@@ -495,10 +495,10 @@ importers:
         version: 2.3.2
       '@systemfsoftware/vitest':
         specifier: workspace:^
-        version: link:../vitest
+        version: link:../../packages/runner/vitest
       '@systemfsoftware/vitest-config':
         specifier: workspace:^
-        version: link:../../toolchain/vitest-config
+        version: link:../../packages/toolchain/vitest-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -677,10 +677,10 @@ importers:
     devDependencies:
       '@systemfsoftware/effect-gherkin-spec':
         specifier: workspace:^
-        version: link:../../gherkin/effect-gherkin-spec
+        version: link:../../packages/gherkin/effect-gherkin-spec
       '@systemfsoftware/effect-sim-kernel':
         specifier: workspace:^
-        version: link:../effect-sim-kernel
+        version: link:../../packages/sim/effect-sim-kernel
       '@systemfsoftware/oxlint-config-recommended':
         specifier: ^10.0.2
         version: 10.0.2(@effect/tsgo@0.70.0)(effect@4.2.1)(oxlint-tsgolint@7.0.2007)(oxlint@1.93.0(oxlint-tsgolint@7.0.2007))(typescript@7.1.2)
@@ -689,10 +689,10 @@ importers:
         version: 2.3.2
       '@systemfsoftware/vitest':
         specifier: workspace:^
-        version: link:../../runner/vitest
+        version: link:../../packages/runner/vitest
       '@systemfsoftware/vitest-config':
         specifier: workspace:^
-        version: link:../../toolchain/vitest-config
+        version: link:../../packages/toolchain/vitest-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
