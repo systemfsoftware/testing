@@ -244,11 +244,13 @@ const invalidPropertySeed = (name: string, seed: number): string =>
   `${name}: pass a non-negative integer \`seed\`; received ${describeRuns(seed)}. Write ${REWRITE}.`
 
 const invalidCoverageMinimum = (name: string, label: string, minimum: number): string =>
-  `${name}: coverage label \`${label}\` has minimum ${String(minimum)}; the smallest minimum that can fail is ${
+  `${name}: coverage label \`${label}\` has minimum ${
+    String(minimum)
+  }; the minimum must be above the smallest minimum that can fail (${
     String(smallestCoverageMinimum)
-  }; raise the minimum, make the case more common in the schema, or remove the label.`
+  }); raise the minimum, make the case more common in the schema, or remove the label.`
 
-const isUnfailableCoverageMinimum = (minimum: number): boolean => minimum > 0 && minimum < smallestCoverageMinimum
+const isUnfailableCoverageMinimum = (minimum: number): boolean => minimum > 0 && minimum <= smallestCoverageMinimum
 
 const invalidCoverageEntry = <G extends Gens>(
   name: string,
@@ -1148,8 +1150,8 @@ export const makeProperty = <R>(runtime: PropertyRuntime<R>): PropApi<R> => {
   ): void => {
     const site = callFrame()
     const refusal = invalidCoverageOf(name, spec.cover)
-    if (refusal !== undefined) {
-      runtime.register(name, () => dieWithSite(refusal, site))
+    if (Option.isSome(refusal)) {
+      runtime.register(name, () => dieWithSite(refusal.value, site))
       return
     }
     const registration: Registration<G, S, E, R> = {
