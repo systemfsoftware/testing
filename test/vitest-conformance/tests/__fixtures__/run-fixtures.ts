@@ -36,8 +36,14 @@ const packageRoot = fileURLToPath(new URL('../..', import.meta.url))
 const require = createRequire(import.meta.url)
 const forkManifest = require.resolve('@systemfsoftware/vitest/package.json')
 const forkDir = dirname(forkManifest)
-const forkExports: Record<string, { readonly '@systemfsoftware/source'?: string }> = JSON.parse(
-  readFileSync(forkManifest, 'utf8'),
+const ForkExport = Schema.Struct({
+  '@systemfsoftware/source': Schema.optional(Schema.String),
+})
+const ForkManifest = Schema.Struct({
+  exports: Schema.Record(Schema.String, ForkExport),
+})
+const forkExports = Option.getOrThrow(
+  Schema.decodeUnknownOption(Schema.fromJsonString(ForkManifest))(readFileSync(forkManifest, 'utf8')),
 ).exports
 const forkSource = (subpath: string): string => {
   const entry = forkExports[subpath]?.['@systemfsoftware/source']
