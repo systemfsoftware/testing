@@ -8,7 +8,7 @@
  * can only have come from the raising frame; each expectation is the site of the statement that called this.
  */
 import { it } from '@systemfsoftware/vitest'
-import { type FailureRecord, type RecordedRun, recordOfProperty, recordOfRun } from '@systemfsoftware/vitest/failure'
+import { type FailureRecord, recordOfProperty } from '@systemfsoftware/vitest/failure'
 import { Effect } from 'effect'
 import { refutedProperty } from './__fixtures__/failure-corpus/refuted-property.js'
 
@@ -30,16 +30,13 @@ const raisedSiteOf = (record: FailureRecord | undefined): string | undefined =>
   RAISED_AT.exec(record?.record.split('\n')[1] ?? '')?.[1]
 
 /** The record writes locations repo-relative while a stack frame carries the absolute path: compare the part it keeps. */
-const repoRelative = (site: string | undefined): string | undefined => site?.replace(/^.*\/packages\//u, 'packages/')
+const repoRelative = (site: string | undefined): string | undefined => site?.replace(/^.*\/(?=(?:packages|test)\/)/u, '')
 
 /** The property-form replay the refuted fixture's spec (`seed: 1`, `runs: 1`) must render (R9, R12). */
 const PROPERTY_REPLAY = /CONFORMANCE_REPLAY="property=\d+;seed=1;runs=1;/u
 
 const carriesThePropertyReplay = (record: FailureRecord | undefined): boolean =>
   PROPERTY_REPLAY.test(record?.record ?? '')
-
-const checking = (sites: Array<string>): RecordedRun<void, never> => (checks) =>
-  checks.expect(atThisLine(sites, 'the check the body wrote')).toEqual('never')
 
 const refutedOf = (sites: Array<string>): Promise<FailureRecord | undefined> =>
   recordOfProperty({ ...refutedProperty, name: atThisLine(sites, 'the refuted property') })
@@ -54,15 +51,6 @@ const NOT_BOOLEAN = { holds: () => notABoolean().value }
 
 const notBooleanOf = (sites: Array<string>): Promise<FailureRecord | undefined> =>
   recordOfProperty({ ...refutedProperty, ...NOT_BOOLEAN, name: atThisLine(sites, 'not a boolean') })
-
-it('Should_NameTheCheckLine_When_TheCheckFails', function*({ expect }) {
-  const sites: Array<string> = []
-  const record = yield* Effect.promise(() => recordOfRun(checking(sites)))
-  yield* expect({ breaches: record?.breaches, raisedAt: raisedSiteOf(record) }).toEqual({
-    breaches: [],
-    raisedAt: repoRelative(sites[0]),
-  })
-})
 
 it('Should_NameTheDeclarationLine_When_ThePropertyIsFalsified', function*({ expect }) {
   const sites: Array<string> = []

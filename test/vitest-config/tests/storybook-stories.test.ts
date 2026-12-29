@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
 import { expect, it } from 'vitest'
 
 const workspace = `${realpathSync(mkdtempSync(join(tmpdir(), 'storybook-stories-')))}/`
@@ -20,7 +19,7 @@ writeFileSync(
 writeFileSync(`${fork}/guard.mjs`, '')
 writeFileSync(`${fork}/property-defaults.mjs`, '')
 const guard = realpathSync(`${fork}/guard.mjs`)
-const entry = pathToFileURL(fileURLToPath(new URL('../lib/base.js', import.meta.url))).href
+const entry = import.meta.resolve('@systemfsoftware/vitest-config')
 
 const storybookTest = "Promise.resolve([{ name: 'vite-plugin-storybook-test' }, { name: 'storybook:other' }])"
 

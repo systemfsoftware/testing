@@ -14,21 +14,25 @@ import {
   type AttributeValue,
   createSpanRecorder,
   type FailureRecord,
+  type FailureRecordInput,
+  type JsonValue,
   renderFailureRecord,
   type ReplayValue,
   summaryOf,
   type TestIdentity,
+  throwFailureRecord,
+  witnessOf,
 } from '@systemfsoftware/vitest/failure'
-import { Cause, Effect, Exit } from 'effect'
+import { Cause, Effect, Exit, Result, Schema } from 'effect'
 
 const IDENTITY: TestIdentity = {
   package: '@systemfsoftware/vitest',
-  file: 'packages/runner/vitest/tests/failure-record.runner.test.ts',
+  file: 'packages/runner/vitest/src/internal/__tests__/failure-record.test.ts',
   name: 'readiness is checked for connection acceptance',
 }
 
 const RERUN =
-  '  pnpm --filter @systemfsoftware/vitest exec vitest run packages/runner/vitest/tests/failure-record.runner.test.ts ' +
+  '  pnpm --filter @systemfsoftware/vitest exec vitest run packages/runner/vitest/src/internal/__tests__/failure-record.test.ts ' +
   '-t "readiness is checked for connection acceptance"'
 
 /** The sites a spec records: absolute at the span, repo-relative (less the column) in the record. */
@@ -150,55 +154,45 @@ const rerunLineOf = (record: FailureRecord): string | undefined => record.record
 
 const placedAt = (rerun: NonNullable<TestIdentity['rerun']>): TestIdentity => ({ ...IDENTITY, rerun })
 
-it('Should_NameTheConfigAndProject_When_TheRunLoadedANonDefaultConfigUnderProjects', function*({ expect }) {
-  const record = yield* recordOf(
-    [whenStep(Effect.fail(bare()))],
-    undefined,
-    placedAt({
+const rerunCases = [
+  {
+    name: 'Should_NameTheConfigAndProject_When_TheRunLoadedANonDefaultConfigUnderProjects',
+    identity: placedAt({
       package: '@systemfsoftware/vitest',
       file: 'tests/readiness.runner.test.ts',
       project: 'node',
       config: 'vitest.node.config.ts',
     }),
-  )
-  yield* expect(rerunLineOf(record)).toEqual(
-    '  pnpm --filter @systemfsoftware/vitest exec vitest run tests/readiness.runner.test.ts' +
+    expected: '  pnpm --filter @systemfsoftware/vitest exec vitest run tests/readiness.runner.test.ts' +
       ' --config vitest.node.config.ts --project node -t "readiness is checked for connection acceptance"',
-  )
-})
-
-it('Should_QuoteTheFile_When_ItsPathHoldsASpace', function*({ expect }) {
-  const record = yield* recordOf(
-    [whenStep(Effect.fail(bare()))],
-    undefined,
-    placedAt({
+  },
+  {
+    name: 'Should_QuoteTheFile_When_ItsPathHoldsASpace',
+    identity: placedAt({
       package: '@systemfsoftware/vitest',
       file: 'tests/ready ness.runner.test.ts',
       project: '',
       config: '',
     }),
-  )
-  yield* expect(rerunLineOf(record)).toEqual(
-    '  pnpm --filter @systemfsoftware/vitest exec vitest run "tests/ready ness.runner.test.ts"' +
+    expected: '  pnpm --filter @systemfsoftware/vitest exec vitest run "tests/ready ness.runner.test.ts"' +
       ' -t "readiness is checked for connection acceptance"',
-  )
-})
-
-it('Should_RunVitestDirectly_When_TheRunNamesNoPackage', function*({ expect }) {
-  const record = yield* recordOf(
-    [whenStep(Effect.fail(bare()))],
-    undefined,
-    placedAt({
+  },
+  {
+    name: 'Should_RunVitestDirectly_When_TheRunNamesNoPackage',
+    identity: placedAt({
       package: '',
       file: 'packages/runner/vitest/tests/readiness.runner.test.ts',
       project: '',
       config: 'packages/runner/vitest/vitest.config.ts',
     }),
-  )
-  yield* expect(rerunLineOf(record)).toEqual(
-    '  vitest run packages/runner/vitest/tests/readiness.runner.test.ts' +
+    expected: '  vitest run packages/runner/vitest/tests/readiness.runner.test.ts' +
       ' --config packages/runner/vitest/vitest.config.ts -t "readiness is checked for connection acceptance"',
-  )
+  },
+]
+
+it.each(rerunCases)('$name', function*({ identity, expected }, { expect }) {
+  const record = yield* recordOf([whenStep(Effect.fail(bare()))], undefined, identity)
+  yield* expect(rerunLineOf(record)).toEqual(expected)
 })
 
 it('Should_OmitTheFrameName_When_EffectsRuntimeNamedTheCallback', function*({ expect }) {
@@ -357,7 +351,7 @@ it('Should_CarryTheSeedAndPath_When_TheRunWasSeeded', function*({ expect }) {
       '',
       'Rerun only this scenario:',
       '  CONFORMANCE_REPLAY="seed=7;path=1,2,3" pnpm --filter @systemfsoftware/vitest exec vitest run ' +
-      'packages/runner/vitest/tests/failure-record.runner.test.ts -t "readiness is checked for connection acceptance"',
+      'packages/runner/vitest/src/internal/__tests__/failure-record.test.ts -t "readiness is checked for connection acceptance"',
     ].join('\n'),
     breaches: [],
   })
@@ -501,34 +495,64 @@ it('Should_RenderTheInterruptLayer_When_TheCauseWasInterrupted', function*({ exp
   }).toEqual({ interrupted: true, effectCause: false })
 })
 
-it('Should_RenderAnUntaggedObjectAsItsOwnRecord_When_TheValueIsNotAnError', function*({ expect }) {
-  yield* expect(summaryOf({ length: 2 })).toEqual('{"length":2}')
-})
+const summaryCases: ReadonlyArray<{
+  readonly name: string
+  readonly value: () => unknown
+  readonly expected: string
+}> = [
+  {
+    name: 'Should_RenderAnUntaggedObjectAsItsOwnRecord_When_TheValueIsNotAnError',
+    value: () => ({ length: 2 }),
+    expected: '{"length":2}',
+  },
+  {
+    name: 'Should_RenderAListAsItsElements_When_TheValueIsAnArray',
+    value: () => [1, 2],
+    expected: '[1,2]',
+  },
+  {
+    name: 'Should_NameAnErrorWithItsOneLineMessage_When_TheValueIsAnError',
+    value: () => {
+      const error = new Error('first line\nsecond line')
+      error.name = 'Slop'
+      return error
+    },
+    expected: 'Slop: first line',
+  },
+  {
+    name: 'Should_RenderTagAndFields_When_TheTaggedValueHasNoMessage',
+    value: () => ({ _tag: 'AccessDenied', user: 'bob' }),
+    expected: 'AccessDenied {"user":"bob"}',
+  },
+  {
+    name: 'Should_QuoteTextAndKeepAnEmptyStringEmpty_When_TheValueIsAString',
+    value: () => 'text',
+    expected: '"text"',
+  },
+  {
+    name: 'Should_KeepAnEmptyStringEmpty_When_TheValueIsAnEmptyString',
+    value: () => '',
+    expected: '',
+  },
+  {
+    name: 'Should_RenderABigInt_When_TheValueIsABigInt',
+    value: () => 7n,
+    expected: '7n',
+  },
+  {
+    name: 'Should_RenderNull_When_TheValueIsNull',
+    value: () => null,
+    expected: 'null',
+  },
+  {
+    name: 'Should_RenderUndefined_When_TheValueIsUndefined',
+    value: () => undefined,
+    expected: 'undefined',
+  },
+]
 
-it('Should_RenderAListAsItsElements_When_TheValueIsAnArray', function*({ expect }) {
-  yield* expect(summaryOf([1, 2])).toEqual('[1,2]')
-})
-
-it('Should_NameAnErrorWithItsOneLineMessage_When_TheValueIsAnError', function*({ expect }) {
-  const error = new Error('first line\nsecond line')
-  error.name = 'Slop'
-  yield* expect(summaryOf(error)).toEqual('Slop: first line')
-})
-
-it('Should_RenderTagAndFields_When_TheTaggedValueHasNoMessage', function*({ expect }) {
-  yield* expect(summaryOf({ _tag: 'AccessDenied', user: 'bob' })).toEqual('AccessDenied {"user":"bob"}')
-})
-
-it('Should_QuoteTextAndKeepAnEmptyStringEmpty_When_TheValueIsAString', function*({ expect }) {
-  yield* expect({ text: summaryOf('text'), empty: summaryOf('') }).toEqual({ text: '"text"', empty: '' })
-})
-
-it('Should_RenderScalars_When_TheValueIsABigIntNullOrUndefined', function*({ expect }) {
-  yield* expect({ bigint: summaryOf(7n), nullish: summaryOf(null), absent: summaryOf(undefined) }).toEqual({
-    bigint: '7n',
-    nullish: 'null',
-    absent: 'undefined',
-  })
+it.each(summaryCases)('$name', function*({ value, expected }, { expect }) {
+  yield* expect(summaryOf(value())).toEqual(expected)
 })
 
 it('Should_KeepTheWholeCauseMessage_When_TheChainLayerHasThreeLines', function*({ expect }) {
@@ -551,4 +575,248 @@ it('Should_KeepTheWholeCauseMessage_When_TheChainLayerHasThreeLines', function*(
     (text) => text.includes(block),
     'the whole cause message survives under Cause chain:',
   )
+})
+
+const MESSAGE_IDENTITY: TestIdentity = {
+  package: '@systemfsoftware/vitest',
+  file: 'packages/runner/vitest/src/internal/__tests__/failure-record.test.ts',
+  name: 'a scenario whose refusal is rewritten',
+}
+
+const twoLineFailure = (): Error => {
+  const error = new Error('first line of the rewrite\nsecond line of the rewrite\nthird line of the rewrite')
+  error.name = 'Slop'
+  return error
+}
+
+const messageRecord = (): FailureRecord =>
+  renderFailureRecord({ failure: twoLineFailure(), spans: [], identity: MESSAGE_IDENTITY, replay: undefined })
+
+it('Should_KeepTheHeadlineOneLineAndIndentTheRestUnderTheFailingStep_When_TheHeadlineMessageHasThreeLines', function*({ expect }) {
+  const record = messageRecord()
+  yield* expect({
+    headline: record.record.split('\n')[0],
+    rest: record.record.split('\n').slice(2, 5),
+  }).toEqual({
+    headline: 'Slop: first line of the rewrite',
+    rest: [
+      'Failing step: no step ran',
+      '  second line of the rewrite',
+      '  third line of the rewrite',
+    ],
+  })
+})
+
+const jsonTextOf = <A>(value: A): string =>
+  Result.match(Schema.encodeUnknownResult(Schema.fromJsonString(Schema.Unknown))(value), {
+    onFailure: () => String(value),
+    onSuccess: (text) => text,
+  })
+
+type WitnessInput = JsonValue | object | symbol | bigint | undefined
+
+interface WitnessCase {
+  readonly value: WitnessInput
+  readonly rendered: string
+  readonly json: JsonValue
+}
+
+const sampleFunction = (): void => {}
+
+const CASES: ReadonlyArray<WitnessCase> = [
+  { value: {}, rendered: '{}', json: {} },
+  { value: [], rendered: '[]', json: [] },
+  { value: { _tag: 'Some', value: 1 }, rendered: 'Some', json: { _tag: 'Some', value: 1 } },
+  { value: 'a', rendered: '"a"', json: 'a' },
+  { value: undefined, rendered: 'undefined', json: { _kind: 'undefined' } },
+  { value: sampleFunction, rendered: 'function', json: { _kind: 'function', name: 'sampleFunction' } },
+]
+
+interface SelfLoop {
+  self?: SelfLoop
+}
+
+const selfLoop = (): SelfLoop => {
+  const loop: SelfLoop = {}
+  loop.self = loop
+  return loop
+}
+
+const INPUTS: ReadonlyArray<WitnessInput> = [
+  ...CASES.map(({ value }) => value),
+  Symbol('s'),
+  1n,
+  Number.NaN,
+  selfLoop(),
+]
+
+it('Should_RenderEveryWitnessText_When_TheValuesDiffer', function*({ expect }) {
+  yield* expect(CASES.map(({ value }) => witnessOf(value).rendered)).toEqual(CASES.map(({ rendered }) => rendered))
+})
+
+it('Should_ProjectEveryWitnessValue_When_TheValuesDiffer', function*({ expect }) {
+  yield* expect(CASES.map(({ value }) => witnessOf(value).value)).toEqual(CASES.map(({ json }) => json))
+})
+
+it('Should_RenderDistinctTextAndNeverTheObjectString_When_TheValuesDiffer', function*({ expect }) {
+  const rendered = CASES.map(({ value }) => witnessOf(value).rendered)
+  yield* expect({
+    distinct: new Set(rendered).size,
+    objectStrings: rendered.filter((text) => text.includes('[object Object]')),
+  }).toEqual({ distinct: CASES.length, objectStrings: [] })
+})
+
+it('Should_ProjectTheNestedStructure_When_TheWitnessIsNested', function*({ expect }) {
+  yield* expect(witnessOf({ a: [1, { b: undefined }] })).toEqual({
+    rendered: '{"a":[1,{"b":undefined}]}',
+    value: { a: [1, { b: { _kind: 'undefined' } }] },
+  })
+})
+
+const MARKS: ReadonlyArray<readonly [WitnessInput, JsonValue]> = [
+  [Symbol('s'), { _kind: 'symbol', description: 's' }],
+  [1n, { _kind: 'bigint', value: '1' }],
+  [Number.NaN, { _kind: 'number', value: 'NaN' }],
+  [Number.POSITIVE_INFINITY, { _kind: 'number', value: 'Infinity' }],
+  [Number.NEGATIVE_INFINITY, { _kind: 'number', value: '-Infinity' }],
+  [selfLoop(), { self: { _kind: 'circular' } }],
+]
+
+it('Should_MarkEveryValueJsonCannotCarry_When_TheWitnessHoldsOne', function*({ expect }) {
+  yield* expect(MARKS.map(([value]) => witnessOf(value).value)).toEqual(MARKS.map(([, json]) => json))
+})
+
+it('Should_RoundTripThroughJson_When_TheWitnessIsProjected', function*({ expect }) {
+  const fromJsonText = Schema.fromJsonString(Schema.Json)
+  const readBack = Schema.decodeUnknownEffect(fromJsonText)
+  const parsed = yield* Effect.forEach(INPUTS, (input) => readBack(jsonTextOf(witnessOf(input).value)))
+  yield* expect(parsed).toEqual(INPUTS.map((input) => witnessOf(input).value))
+})
+
+const REFUSAL_IDENTITY: TestIdentity = {
+  package: '@systemfsoftware/vitest',
+  file: 'packages/runner/vitest/src/internal/__tests__/failure-record.test.ts',
+  name: 'the scenario under the refusal',
+}
+
+const REFUSAL = '✗ refused a failure record:'
+const EMPTY_HEADLINE = 'the headline is empty'
+const NO_LOCATION = 'the record names no source location'
+const REPLAY_ON_BASELINE = 'a replay value names a run no generator chose'
+
+const USER_SITE = 'packages/effect-readiness/src/await-condition.cell.ts:21:5'
+const INNER_DETAIL = 'the inner failure the refusal must keep visible'
+
+const refusalFailure = (message: string): Error => {
+  const error = Object.assign(new Error(message), { _tag: 'LogSourceError' })
+  error.stack = `LogSourceError: ${message}\n    at write (${USER_SITE})`
+  return error
+}
+
+const innerDefect = (): Error => Object.assign(new Error(INNER_DETAIL), { _tag: 'InnerDefect' })
+
+const thrownBy = (throwing: () => never): Error => {
+  try {
+    throwing()
+  } catch (error) {
+    return error instanceof Error ? error : new Error('the call threw a value that is not an Error')
+  }
+  return new Error('nothing was thrown')
+}
+
+const stackOfError = (error: Error): string => `${error.stack ?? ''}`
+
+const refusalsIn = (text: string): number => text.split(REFUSAL).length - 1
+
+const refusalInput = <E>(failure: FailureRecordInput<E>['failure']): FailureRecordInput<E> => ({
+  failure,
+  spans: [],
+  identity: REFUSAL_IDENTITY,
+  replay: undefined,
+})
+
+it('Should_RefuseTheRecord_When_TheHeadlineIsEmpty', function*({ expect }) {
+  const defect = innerDefect()
+  const failure = Cause.combine(Cause.fail(''), Cause.die(defect))
+  const given = refusalInput(failure)
+  const thrown = thrownBy(() => throwFailureRecord(given))
+  yield* expect({
+    name: thrown.name,
+    namesTheEmptyHeadline: thrown.message.includes(EMPTY_HEADLINE),
+    keepsTheOriginalFailure: Reflect.get(thrown, 'cause') === failure,
+    keepsTheOriginalCause: stackOfError(thrown).includes(INNER_DETAIL),
+  }).toEqual({
+    name: 'FailureRecordRefused',
+    namesTheEmptyHeadline: true,
+    keepsTheOriginalFailure: true,
+    keepsTheOriginalCause: true,
+  })
+})
+
+it('Should_RefuseTheRecord_When_NoLocationSurvives', function*({ expect }) {
+  const failure = { _tag: 'ScenarioBuildError', field: 1 }
+  const given = refusalInput(failure)
+  const thrown = thrownBy(() => throwFailureRecord(given))
+  yield* expect({
+    name: thrown.name,
+    namesTheMissingLocation: thrown.message.includes(NO_LOCATION),
+    namesTheHeadline: thrown.message.includes(EMPTY_HEADLINE),
+  }).toEqual({
+    name: 'FailureRecordRefused',
+    namesTheMissingLocation: true,
+    namesTheHeadline: false,
+  })
+})
+
+it('Should_RefuseTheRecord_When_ReplayValueNamesTheBaseline', function*({ expect }) {
+  const given = refusalInput(refusalFailure('log source "host 127.0.0.1:1" failed'))
+  const thrown = thrownBy(() => throwFailureRecord({ ...given, replay: { seed: undefined, path: [0, 0, 0] } }))
+  yield* expect({
+    name: thrown.name,
+    namesTheReplay: thrown.message.includes(REPLAY_ON_BASELINE),
+    namesAMissingLocation: thrown.message.includes(NO_LOCATION),
+  }).toEqual({
+    name: 'FailureRecordRefused',
+    namesTheReplay: true,
+    namesAMissingLocation: false,
+  })
+})
+
+it('Should_SurfaceTheRecordUnchanged_When_TheContractHolds', function*({ expect }) {
+  const failure = refusalFailure('log source "host 127.0.0.1:1" failed')
+  const given = refusalInput(failure)
+  const record = renderFailureRecord(given)
+  const thrown = thrownBy(() => throwFailureRecord(given))
+  yield* expect({
+    breaches: record.breaches,
+    name: thrown.name,
+    message: thrown.message,
+    expectedName: record.name,
+    expectedMessage: record.record.slice(`${record.name}: `.length),
+  }).toEqual({
+    breaches: [],
+    name: record.name,
+    message: record.record.slice(`${record.name}: `.length),
+    expectedName: record.name,
+    expectedMessage: record.record.slice(`${record.name}: `.length),
+  })
+})
+
+it('Should_RenderTheFailureOnce_When_ItsCauseIsItselfARefusal', function*({ expect }) {
+  const refusing = refusalInput(Cause.fail(''))
+  const refusal = thrownBy(() => throwFailureRecord(refusing))
+  const again = thrownBy(() => throwFailureRecord(refusalInput(refusal)))
+  const outer = Object.assign(refusalFailure('the outer failure'), { _tag: 'OuterError', cause: refusal })
+  const thrown = thrownBy(() => throwFailureRecord(refusalInput(outer)))
+  yield* expect({
+    name: thrown.name,
+    refusalsRendered: refusalsIn(stackOfError(thrown)),
+    theSameRefusal: again === refusal,
+    onceOnTheRefusal: refusalsIn(stackOfError(again)),
+  }).toEqual({
+    name: 'OuterError',
+    refusalsRendered: 1,
+    theSameRefusal: true,
+    onceOnTheRefusal: 1,
+  })
 })

@@ -17,12 +17,21 @@ const readReplay = (text: string): ReadReplay =>
     onSome: (replay): ReadReplay => ({ seed: replay.seed, path: replay.path, text: written(replay) }),
   })
 
-it('Should_ReadTheNamedSeedAndDecisions_When_TheTextNamesThem', function*({ expect }) {
-  yield* expect(readReplay('seed=7;path=1,2,3')).toEqual({ seed: 7, path: [1, 2, 3], text: 'seed=7;path=1,2,3' })
-})
+const readCases = [
+  {
+    name: 'Should_ReadTheNamedSeedAndDecisions_When_TheTextNamesThem',
+    text: 'seed=7;path=1,2,3',
+    expected: { seed: 7, path: [1, 2, 3], text: 'seed=7;path=1,2,3' },
+  },
+  {
+    name: 'Should_ReadAnEmptyPath_When_TheTextNamesNoDecision',
+    text: 'seed=1;path=',
+    expected: { seed: 1, path: [], text: 'seed=1;path=' },
+  },
+]
 
-it('Should_ReadAnEmptyPath_When_TheTextNamesNoDecision', function*({ expect }) {
-  yield* expect(readReplay('seed=1;path=')).toEqual({ seed: 1, path: [], text: 'seed=1;path=' })
+it.each(readCases)('$name', function*({ text, expected }, { expect }) {
+  yield* expect(readReplay(text)).toEqual(expected)
 })
 
 it('Should_WriteTheSameText_When_TheReplayCameFromIt', function*({ expect }) {

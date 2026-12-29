@@ -15,7 +15,7 @@ import {
   ReplayUnreadable,
   type VacuousProperty,
 } from '@systemfsoftware/vitest'
-import { type FailureRecord, recordOfFile, recordOfProperty, replayOfText } from '@systemfsoftware/vitest/failure'
+import { type FailureRecord, recordOfFile, recordOfProperty } from '@systemfsoftware/vitest/failure'
 import { Effect, Option, Result, Schema } from 'effect'
 
 const jsonTextOf = <A>(value: A): string =>
@@ -177,10 +177,6 @@ it('Should_KeepItsNormalDraws_When_TheReplayNamesAnotherIdentity', function*({ e
     })
   )
   yield* expect({ seed: refutedOf(second).property.seed }).toEqual({ seed: 999 })
-})
-
-it('Should_ReadTheKernelForm_When_TheTextNamesASeedAndDecisions', function*({ expect }) {
-  yield* expect(replayOfText('seed=7;path=1,2,3')).toEqual({ seed: 7, path: [1, 2, 3] })
 })
 
 it('Should_RefuseTheRun_When_TheReplayTextNamesNeitherForm', function*({ expect }) {

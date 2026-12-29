@@ -35,40 +35,60 @@ const runsUnder = (settings: PropertySettings, options?: Arbitrary.CheckOptions)
 const runsInEnvironment = (environment: Readonly<Record<string, string>>) =>
   Effect.flatMap(settingsUnder(environment), (settings) => runsUnder(settings))
 
-it('Should_RunOneHundredTimes_When_NoEnvironmentVariableIsSet', function*({ expect }) {
-  yield* expect(yield* runsInEnvironment({})).toEqual(100)
-})
+const environmentCases: ReadonlyArray<{
+  readonly name: string
+  readonly environment: Readonly<Record<string, string>>
+  readonly expected: number
+}> = [
+  {
+    name: 'Should_RunOneHundredTimes_When_NoEnvironmentVariableIsSet',
+    environment: {},
+    expected: 100,
+  },
+  {
+    name: 'Should_RunOneThousandTimes_When_CiIsTrue',
+    environment: { CI: 'true' },
+    expected: 1000,
+  },
+  {
+    name: 'Should_RunOneThousandTimes_When_CiIsOne',
+    environment: { CI: '1' },
+    expected: 1000,
+  },
+  {
+    name: 'Should_RunOneHundredTimes_When_CiIsFalse',
+    environment: { CI: 'false' },
+    expected: 100,
+  },
+  {
+    name: 'Should_RunOneHundredTimes_When_CiIsZero',
+    environment: { CI: '0' },
+    expected: 100,
+  },
+  {
+    name: 'Should_RunOneHundredTimes_When_CiIsEmpty',
+    environment: { CI: '' },
+    expected: 100,
+  },
+  {
+    name: 'Should_RunOneHundredTimes_When_AnAgentRunsWithCiSet',
+    environment: { AGENT: 'coding-agent', CI: 'true' },
+    expected: 100,
+  },
+  {
+    name: 'Should_RunThirtyTimes_When_StrykerWorkerRunsInCi',
+    environment: { STRYKER_MUTATOR_WORKER: '1', CI: 'true' },
+    expected: 30,
+  },
+  {
+    name: 'Should_RunSevenTimes_When_PropertyRunsIsSevenInCi',
+    environment: { PROPERTY_RUNS: '7', CI: 'true' },
+    expected: 7,
+  },
+]
 
-it('Should_RunOneThousandTimes_When_CiIsTrue', function*({ expect }) {
-  yield* expect(yield* runsInEnvironment({ CI: 'true' })).toEqual(1000)
-})
-
-it('Should_RunOneThousandTimes_When_CiIsOne', function*({ expect }) {
-  yield* expect(yield* runsInEnvironment({ CI: '1' })).toEqual(1000)
-})
-
-it('Should_RunOneHundredTimes_When_CiIsFalse', function*({ expect }) {
-  yield* expect(yield* runsInEnvironment({ CI: 'false' })).toEqual(100)
-})
-
-it('Should_RunOneHundredTimes_When_CiIsZero', function*({ expect }) {
-  yield* expect(yield* runsInEnvironment({ CI: '0' })).toEqual(100)
-})
-
-it('Should_RunOneHundredTimes_When_CiIsEmpty', function*({ expect }) {
-  yield* expect(yield* runsInEnvironment({ CI: '' })).toEqual(100)
-})
-
-it('Should_RunOneHundredTimes_When_AnAgentRunsWithCiSet', function*({ expect }) {
-  yield* expect(yield* runsInEnvironment({ AGENT: 'coding-agent', CI: 'true' })).toEqual(100)
-})
-
-it('Should_RunThirtyTimes_When_StrykerWorkerRunsInCi', function*({ expect }) {
-  yield* expect(yield* runsInEnvironment({ STRYKER_MUTATOR_WORKER: '1', CI: 'true' })).toEqual(30)
-})
-
-it('Should_RunSevenTimes_When_PropertyRunsIsSevenInCi', function*({ expect }) {
-  yield* expect(yield* runsInEnvironment({ PROPERTY_RUNS: '7', CI: 'true' })).toEqual(7)
+it.each(environmentCases)('$name', function*({ environment, expected }, { expect }) {
+  yield* expect(yield* runsInEnvironment(environment)).toEqual(expected)
 })
 
 it('Should_RunSevenTimes_When_CheckAsksForSevenUnderCiDefaults', function*({ expect }) {
