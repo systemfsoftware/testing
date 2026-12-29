@@ -16,7 +16,7 @@ import {
   Nested,
   type NestedCommand,
   Triple,
-} from './property-matching-fields.schema.js'
+} from './__fixtures__/property-matching-fields.schema.js'
 
 type Opaque<A = unknown> = A
 
@@ -168,7 +168,7 @@ const tripleSummary = (commands: ReadonlyArray<Triple>) => ({
 const classSubject = (command: AccessCommand): boolean => command.presented === command.stored
 
 const classSummary = (commands: ReadonlyArray<AccessCommand>) => ({
-  allInstances: commands.every((command) => command instanceof AccessCommand),
+  allInstances: commands.every((command) => Schema.is(AccessCommand)(command)),
   matchedSeen: commands.some((command) => command.presented === command.stored),
 })
 

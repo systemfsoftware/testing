@@ -51,7 +51,7 @@ export const Triple = Schema.Struct({
 
 export type Triple = typeof Triple.Type
 
-export class AccessCommand extends Schema.Class<AccessCommand>('AccessCommand')({
+export class AccessCommand extends Schema.Class<AccessCommand, { readonly brand: unique symbol }>('AccessCommand')({
   presented: Schema.String,
   stored: Schema.String,
 }) {}

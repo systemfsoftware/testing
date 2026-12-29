@@ -352,6 +352,11 @@ const isTupleOf = (of: Gens): of is ReadonlyArray<ArbitraryInput> => Array.isArr
 const baseArbitraryOf = (of: Gens): Arbitrary.Arbitrary<Opaque> =>
   isTupleOf(of) ? Arbitrary.all(of.map(toArbitrary)) : Arbitrary.all(recordArbitraries(of))
 
+const withMatchingFieldsFor = <G extends Gens>(
+  of: G,
+  matchingFields: MatchingFieldsInput,
+): Arbitrary.Arbitrary<Values<G>> => withMatchingFields(of, arbitraryOf(of), matchingFields)
+
 /**
  * The Arbitrary of the generated values. The overload carries `Values<G>` for callers; the implementation
  * only produces the runtime shape, which is the tuple or the record the gens described.
@@ -361,8 +366,7 @@ function arbitraryOf<G extends Gens>(
   matchingFields?: MatchingFieldsInput,
 ): Arbitrary.Arbitrary<Values<G>>
 function arbitraryOf(of: Gens, matchingFields?: MatchingFieldsInput): Arbitrary.Arbitrary<Opaque> {
-  const base = baseArbitraryOf(of)
-  return matchingFields === undefined ? base : withMatchingFields(of, base, matchingFields)
+  return matchingFields === undefined ? baseArbitraryOf(of) : withMatchingFieldsFor(of, matchingFields)
 }
 
 const minimumOf = <G extends Gens>(entry: CoverageEntry<G>): number => entry[1]
