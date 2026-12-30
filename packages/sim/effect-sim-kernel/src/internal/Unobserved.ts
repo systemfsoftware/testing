@@ -424,7 +424,16 @@ if (import.meta.vitest !== void 0) {
 
   it.effect.prop(
     '∀m_InstallMethods_=ComplainsNamingTheDriftedMethod',
-    { of: [Schema.Literals(['scheduleUnsafe', 'openUnsafe', 'closeUnsafe', 'isOpen'])], subject: complaintFor },
+    {
+      of: [Schema.Literals(['scheduleUnsafe', 'openUnsafe', 'closeUnsafe', 'isOpen'])],
+      subject: complaintFor,
+      cover: {
+        scheduleUnsafe: [(method: string) => method === 'scheduleUnsafe', 0.05],
+        openUnsafe: [(method: string) => method === 'openUnsafe', 0.05],
+        closeUnsafe: [(method: string) => method === 'closeUnsafe', 0.05],
+        isOpen: [(method: string) => method === 'isOpen', 0.05],
+      },
+    },
     (complaint, [method]) =>
       Effect.map(complaint(method), (message) => message.includes(`Latch has no '${method}' method`)),
   )
