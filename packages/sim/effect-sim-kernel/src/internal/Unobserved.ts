@@ -1,3 +1,4 @@
+/// <reference types="vitest/importMeta" />
 /**
  * Unobserved shared-primitive detection (R35, AE12). The kernel observes
  * `Ref`, `Deferred` and `Semaphore`: a run that touches `Queue`, `PubSub`,
@@ -291,12 +292,16 @@ const defineSemaphoreGetters = (proto: object): void => {
   for (const getter of semaphoreGetters) defineAdoptingGetter(proto, getter)
 }
 
+const verifySemaphoreShape = (probe: object): void => {
+  requireFields(probe, semaphoreFields, 'Semaphore')
+  requireMethods(probe, semaphoreMethods, 'Semaphore')
+}
+
 const preparedSemaphoreProto = (): object | undefined => {
   const probe = Semaphore.makeUnsafe(1)
   const proto = protoOf(probe)
   if (!isUnsealed(proto)) return undefined
-  requireFields(probe, semaphoreFields, 'Semaphore')
-  requireMethods(probe, semaphoreMethods, 'Semaphore')
+  verifySemaphoreShape(probe)
   return sealAndReturn(proto)
 }
 
@@ -400,4 +405,29 @@ export const installUnobserved = (): void => {
   installMethods(Latch.makeUnsafe(false), latchMethods, 'Latch')
   installMethods(pubSubBacking(), pubSubMethods, 'PubSub')
   wrapSetContext()
+}
+
+if (import.meta.vitest !== void 0) {
+  // Dynamic: tsdown defines `import.meta.vitest` as `undefined`, so a static import would enter the published graph.
+  const { it } = await import('@systemfsoftware/vitest')
+
+  const semaphoreWithoutTake = (): object => {
+    const instance = { permits: 1, taken: 0, waiters: new Set(), waiterPermitsLowerBound: Infinity }
+    Object.setPrototypeOf(instance, {
+      takeScoped: () => 0,
+      takeIfAvailable: () => 0,
+      releaseUnsafe: () => 0,
+      release: () => 0,
+      resize: () => 0,
+      withPermits: () => 0,
+      withPermitsIfAvailable: () => 0,
+    })
+    return instance
+  }
+
+  it('Should_NameTheMissingMethod_When_SemaphoreMethodIsRenamed', function*({ expect }) {
+    yield* expect(() => verifySemaphoreShape(semaphoreWithoutTake())).toThrow(
+      "Semaphore has no 'take' method on the pinned Effect version",
+    )
+  })
 }
