@@ -1,5 +1,16 @@
 # @systemfsoftware/differential-spec
 
+## 1.2.0
+
+### Minor Changes
+
+- Differential and metamorphic checks now report a disparity as a typed failure with its report instead of a defect.
+
+### Patch Changes
+
+- Updated dependencies:
+  - @systemfsoftware/effect-sim-kernel@3.0.0
+
 ## 1.1.17
 
 ### Patch Changes
