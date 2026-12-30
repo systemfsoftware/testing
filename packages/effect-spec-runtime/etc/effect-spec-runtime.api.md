@@ -7,14 +7,18 @@
 import * as Context from 'effect/Context';
 import { Layer } from 'effect';
 import * as Option_2 from 'effect/Option';
+import { Schema } from 'effect';
+import { YieldableError } from 'effect/Cause';
 
 // @public (undocumented)
 export namespace KernelCase {
     export { LiveCase, announceLive, caseProgram, explore, exploreOnce, liveCase };
 }
 
+// Warning: (ae-forgotten-export) The symbol "SharedLayerNotBuilt" needs to be exported by the entry point index.d.ts
+//
 // @public (undocumented)
-export const sharedLayer: <RShared, EShared>(layer: Layer.Layer<RShared, EShared>) => Layer.Layer<RShared>;
+export const sharedLayer: <RShared, EShared>(layer: Layer.Layer<RShared, EShared>) => Layer.Layer<RShared, SharedLayerNotBuilt>;
 
 // @public (undocumented)
 export namespace SpanRecorder {
