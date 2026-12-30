@@ -42,8 +42,7 @@ const approvalsLayer = Layer.provide(
   Layer.merge(NodeFileSystem.layer, NodePath.layer),
 )
 
-const recorded = (approval: string) =>
-  Approvals.pipe(Effect.flatMap((approvals) => approvals.record(approval)))
+const recorded = (approval: string) => Approvals.pipe(Effect.flatMap((approvals) => approvals.record(approval)))
 
 Feature('A live scenario names what its second run does')
   .withLayer(approvalsLayer)

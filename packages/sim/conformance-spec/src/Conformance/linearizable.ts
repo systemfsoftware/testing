@@ -79,7 +79,8 @@ const generatedCommands = <C>(
   const sequence = Arbitrary.array(Arbitrary.schema(commands), { minLength: operations, maxLength: operations })
   return Effect.mapError(
     Arbitrary.sampleEffect(sequence, { count: fibers, seed }),
-    (error) => modelError('sequence-generation-failed', 'drawing command sequences from the command Schema failed', error),
+    (error) =>
+      modelError('sequence-generation-failed', 'drawing command sequences from the command Schema failed', error),
   )
 }
 
@@ -341,21 +342,24 @@ const checkImpl = <C, S, R, E, REnv>(
   implementation: Layer.Layer<REnv, E>,
   specification: Specification<C, S, R, E, REnv>,
 ): Effect.Effect<Report<C, R>, ModelError | ConfigError> =>
-  Effect.flatMap(Kernel.currentPreemptionsFor(specification.preemptions), (preemptions) =>
-    Effect.flatMap(validated(specification.model), () =>
-      Effect.flatMap(
-        generatedCommands(
-          specification.commands,
-          specification.fibers,
-          specification.operations,
-          specification.seed ?? 0,
-        ),
-        (assignments) =>
-          Effect.flatMap(
-            searchedWith(specification, implementation, assignments, preemptions),
-            (searched) => reportedOutcome(specification, implementation, assignments, searched, preemptions),
+  Effect.flatMap(
+    Kernel.currentPreemptionsFor(specification.preemptions),
+    (preemptions) =>
+      Effect.flatMap(validated(specification.model), () =>
+        Effect.flatMap(
+          generatedCommands(
+            specification.commands,
+            specification.fibers,
+            specification.operations,
+            specification.seed ?? 0,
           ),
-      )))
+          (assignments) =>
+            Effect.flatMap(
+              searchedWith(specification, implementation, assignments, preemptions),
+              (searched) => reportedOutcome(specification, implementation, assignments, searched, preemptions),
+            ),
+        )),
+  )
 
 export const linearizable: {
   <C, S, R, E, REnv>(

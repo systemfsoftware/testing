@@ -6,8 +6,8 @@ counterexample. Root `AGENTS.md` governs.
 
 ## Rules
 
-| ID    | Rule                                                                                                                                                                                                                           | Gate     |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| ID    | Rule                                                                                                                                                                                                                  | Gate     |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | DS-A1 | The mutated set is exactly `src/core/decisions.ts`. It holds the package's pure decisions, `judgeDualExits` and `selectDisagreementAttempt`; the shells that call them project facts and render, and are not mutated. | `review` |
 
 ## Verification

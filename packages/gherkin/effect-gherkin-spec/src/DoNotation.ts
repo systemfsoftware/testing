@@ -303,22 +303,26 @@ type AssertionStep<A extends object, R2, A2 extends Check | void> = <E1, R1>(
     & ([Asserted] extends [R2] ? object : [Check] extends [A2] ? object : ThenCheckRefused),
 ) => GherkinEffect<Omit<A, typeof StageTypeId> & ThenStage, E1 | StepError, R1 | R2 | Asserted>
 
-const tapThen =
-  (keyword: string, text: StepText, site: string | undefined) =>
-  <A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), A2 extends Check | void = void, E2 = never, R2 = never>(
-    f: (a: NoInfer<A>, expect: Expect) => Effect.Effect<A2, E2, R2>,
-  ): AssertionStep<A, R2, A2> =>
-  <E1, R1>(
-    self: GherkinEffect<A, E1, R1> & AssertableScope,
-  ): GherkinEffect<Omit<A, typeof StageTypeId> & ThenStage, E1 | StepError, R1 | R2 | Asserted> =>
-    Effect.flatMap(
-      self,
-      (scope): Effect.Effect<GherkinScope<Omit<A, typeof StageTypeId> & ThenStage>, StepError, R2 | Asserted> => {
-        const resolvedText = resolveText(text, scope)
-        const nextScope = { ...scope, ...stageThen }
-        return runThenBody(f, scope, keyword, resolvedText, site).pipe(Effect.as(nextScope))
-      },
-    )
+const tapThen = (keyword: string, text: StepText, site: string | undefined) =>
+<
+  A extends object & (InitialStage | GivenStage | WhenStage | ThenStage),
+  A2 extends Check | void = void,
+  E2 = never,
+  R2 = never,
+>(
+  f: (a: NoInfer<A>, expect: Expect) => Effect.Effect<A2, E2, R2>,
+): AssertionStep<A, R2, A2> =>
+<E1, R1>(
+  self: GherkinEffect<A, E1, R1> & AssertableScope,
+): GherkinEffect<Omit<A, typeof StageTypeId> & ThenStage, E1 | StepError, R1 | R2 | Asserted> =>
+  Effect.flatMap(
+    self,
+    (scope): Effect.Effect<GherkinScope<Omit<A, typeof StageTypeId> & ThenStage>, StepError, R2 | Asserted> => {
+      const resolvedText = resolveText(text, scope)
+      const nextScope = { ...scope, ...stageThen }
+      return runThenBody(f, scope, keyword, resolvedText, site).pipe(Effect.as(nextScope))
+    },
+  )
 const bindPoll = (keyword: 'when', text: StepText, site: string | undefined, opts?: PollOptions) => {
   function whenPollStep<
     N extends string,

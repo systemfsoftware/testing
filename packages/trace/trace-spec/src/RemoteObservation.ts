@@ -1,6 +1,7 @@
 import { Clock, Context, Duration, Effect, Layer, Match, Option, Ref, Result } from 'effect'
 import { absurd, dual } from 'effect/Function'
 import type * as Scope from 'effect/Scope'
+import { InvalidRemoteObservationOptions } from './InvalidRemoteObservationOptions.schema.js'
 import {
   type Collector,
   EmptyObservationError,
@@ -9,7 +10,6 @@ import {
   type ObservationFailure,
   type TransportObservationError,
 } from './Observation.service.js'
-import { InvalidRemoteObservationOptions } from './InvalidRemoteObservationOptions.schema.js'
 import { SettleRemoteRead, settleRemoteRead, type SettleRemoteReadDecision } from './settle-remote-read.workflow.js'
 import type { SpanRecord } from './TraceGraph.schema.js'
 
@@ -127,10 +127,9 @@ const requirePositive = (options: Options): Effect.Effect<void, InvalidRemoteObs
   nonPositive(options)
     ? Effect.fail(
       InvalidRemoteObservationOptions.make({
-        detail:
-          `remote observation durations must be positive milliseconds: interval=${millisOf(options.interval)}, settle=${
-            millisOf(options.settle)
-          }, timeout=${millisOf(options.timeout)}`,
+        detail: `remote observation durations must be positive milliseconds: interval=${
+          millisOf(options.interval)
+        }, settle=${millisOf(options.settle)}, timeout=${millisOf(options.timeout)}`,
       }),
     )
     : Effect.void

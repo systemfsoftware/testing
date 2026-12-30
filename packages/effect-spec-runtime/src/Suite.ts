@@ -208,7 +208,10 @@ const openSharedImpl = <B, E, RShared, EShared, C>(
   use: (register: RegisterFn<B, E, RShared | Scope.Scope>, propIt: Vitest.MethodsNonLive<never>) => C,
 ): void => {
   Register.invokeDescribe(config.describe, config.name, config.options, () => {
-    use(registrarFor<B, E, SharedLayerNotBuilt, RShared, never>(bindings.it, config, sharedLayerOf(shared)), bindings.it)
+    use(
+      registrarFor<B, E, SharedLayerNotBuilt, RShared, never>(bindings.it, config, sharedLayerOf(shared)),
+      bindings.it,
+    )
   })
 }
 

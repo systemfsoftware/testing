@@ -3,9 +3,9 @@ import type { Asserted, Expect } from '@systemfsoftware/vitest'
 import { Cause, Effect, Exit, Fiber, Function, Match, Option } from 'effect'
 import * as fc from 'fast-check'
 
+import { type DualExitJudgement, judgeDualExits, selectDisagreementAttempt } from './decisions.js'
 import { DisparityFailure } from './DisparityFailure.schema.js'
 import { formatDisparity, renderExit, renderUnknown } from './DisparityReporter.js'
-import { type DualExitJudgement, judgeDualExits, selectDisagreementAttempt } from './decisions.js'
 
 export interface DualExecutionSupervisorOptions {
   readonly runBudget?: number
@@ -70,8 +70,7 @@ const oracleHeldOf = <OutputA, OutputB, E>(
 const judgementOf = <OutputA, OutputB, E>(
   exits: Exits<OutputA, OutputB, E>,
   oracle: (outputA: OutputA, outputB: OutputB) => boolean,
-): DualExitJudgement =>
-  judgeDualExits(bothSucceeded(exits), oracleHeldOf(exits, oracle), failuresMatch(exits))
+): DualExitJudgement => judgeDualExits(bothSucceeded(exits), oracleHeldOf(exits, oracle), failuresMatch(exits))
 
 const completedExitOf = <A, E>(run: Kernel.RunResult<A, never>): Exit.Exit<A, E> | undefined =>
   'exit' in run ? run.exit : undefined

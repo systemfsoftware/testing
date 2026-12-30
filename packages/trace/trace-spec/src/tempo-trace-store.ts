@@ -92,5 +92,3 @@ export const source = (options: { readonly baseUrl: string }): TraceSource<HttpC
     )
   }
 }
-
-
