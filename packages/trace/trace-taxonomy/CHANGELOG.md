@@ -1,5 +1,11 @@
 # @systemfsoftware/trace-taxonomy
 
+## 1.0.14
+
+### Patch Changes
+
+- Adopt the recommended lint preset.
+
 ## 1.0.13
 
 ### Patch Changes
