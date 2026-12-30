@@ -36,6 +36,7 @@ import type {
 } from './kernel.js'
 import { acquireRun } from './runQueue.js'
 import type { ReleaseRun } from './runQueue.js'
+import { installSemaphoreObservation } from './Unobserved.js'
 
 /**
  * The discriminant tags of the run outcome; the variants inherit them because
@@ -520,6 +521,7 @@ const lockedRun = <A, E>(
   options: RunOptions,
   release: ReleaseRun,
 ): Promise<RunResult<A, E>> => {
+  installSemaphoreObservation()
   const kernel = makeKernel({
     exploring: options.explore !== 'body',
     expectTrace: options.expectTrace,
