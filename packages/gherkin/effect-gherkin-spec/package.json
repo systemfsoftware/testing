@@ -1,5 +1,8 @@
 {
   "name": "@systemfsoftware/effect-gherkin-spec",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "license": "Apache-2.0",
   "version": "8.6.0",
   "author": "Ryan Lee <drdgvhbh@gmail.com>",
