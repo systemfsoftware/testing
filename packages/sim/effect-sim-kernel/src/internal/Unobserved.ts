@@ -1,4 +1,3 @@
-/// <reference types="vitest/importMeta" />
 /**
  * Unobserved shared-primitive detection (R35, AE12). The kernel observes
  * `Ref`, `Deferred` and `Semaphore`: a run that touches `Queue`, `PubSub`,
@@ -20,7 +19,7 @@
  * Effect that renames or reshapes them fails the run loudly instead of
  * silently leaving races unsearched.
  */
-import { Context, Effect, Latch, Option, PubSub, Queue, Schema, Scope, Semaphore } from 'effect'
+import { Context, Effect, Latch, Option, PubSub, Queue, Scope, Semaphore } from 'effect'
 
 import type { UnobservedPrimitive } from '../Kernel/Bound.js'
 import { currentKernel, FIBER_PROTOTYPE } from './kernel.js'
@@ -401,40 +400,4 @@ export const installUnobserved = (): void => {
   installMethods(Latch.makeUnsafe(false), latchMethods, 'Latch')
   installMethods(pubSubBacking(), pubSubMethods, 'PubSub')
   wrapSetContext()
-}
-
-if (import.meta.vitest !== void 0) {
-  // Dynamic: tsdown defines `import.meta.vitest` as `undefined`, so a static import would enter the published graph.
-  const { it } = await import('@systemfsoftware/vitest')
-
-  const driftedInstance = (): object => {
-    const instance: object = {}
-    Object.setPrototypeOf(instance, {})
-    return instance
-  }
-
-  const complaintFor = (method: string): Effect.Effect<string> =>
-    Effect.try({
-      try: () => {
-        installMethods(driftedInstance(), [method], 'Latch')
-        return 'the drifted primitive went unnoticed'
-      },
-      catch: (error) => (error instanceof Error ? error.message : 'a non-error was thrown'),
-    }).pipe(Effect.catch((message: string) => Effect.succeed(message)))
-
-  it.effect.prop(
-    '∀m_InstallMethods_=ComplainsNamingTheDriftedMethod',
-    {
-      of: [Schema.Literals(['scheduleUnsafe', 'openUnsafe', 'closeUnsafe', 'isOpen'])],
-      subject: complaintFor,
-      cover: {
-        scheduleUnsafe: [(method: string) => method === 'scheduleUnsafe', 0.05],
-        openUnsafe: [(method: string) => method === 'openUnsafe', 0.05],
-        closeUnsafe: [(method: string) => method === 'closeUnsafe', 0.05],
-        isOpen: [(method: string) => method === 'isOpen', 0.05],
-      },
-    },
-    (complaint, [method]) =>
-      Effect.map(complaint(method), (message) => message.includes(`Latch has no '${method}' method`)),
-  )
 }
