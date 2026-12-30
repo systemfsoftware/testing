@@ -1,6 +1,7 @@
 import { dual } from 'effect/Function'
 import * as Result from 'effect/Result'
 import * as Schema from 'effect/Schema'
+import type { AnyValue } from './SuiteScope.js'
 
 const jsonTextOf = <A>(value: A): string =>
   Result.match(Schema.encodeUnknownResult(Schema.fromJsonString(Schema.Unknown))(value), {
@@ -70,11 +71,9 @@ const stringifyByType: Record<JsTypeof, <A = unknown>(value: A) => string> = {
 
 export const stringifyForTitle = <A = unknown>(value: A): string => stringifyByType[typeof value](value)
 
-type AnyRow<V = unknown> = Record<string, V>
-
 const replaceTags = (
   template: string,
-  row: AnyRow,
+  row: Record<string, AnyValue>,
   stringify: <V = unknown>(value: V) => string,
 ): string => {
   let result = template
@@ -86,18 +85,18 @@ const replaceTags = (
 
 const renderTitleImpl = (
   template: string,
-  row: AnyRow,
+  row: Record<string, AnyValue>,
   stringify: <V = unknown>(value: V) => string = stringifyForTitle,
 ): string => replaceTags(template, row, stringify)
 
 export const renderTitle: {
   (
-    row: AnyRow,
+    row: Record<string, AnyValue>,
     stringify?: <V = unknown>(value: V) => string,
   ): (template: string) => string
   (
     template: string,
-    row: AnyRow,
+    row: Record<string, AnyValue>,
     stringify?: <V = unknown>(value: V) => string,
   ): string
 } = dual((args: IArguments) => typeof args[0] === 'string', renderTitleImpl)
@@ -109,7 +108,7 @@ const formatAvailableKeys = (rowKeys: Set<string>): string => {
 }
 
 const validateRowTags = (
-  row: AnyRow,
+  row: Record<string, AnyValue>,
   index: number,
   tags: readonly TemplateToken[],
 ): Result.Result<void, string> => {
@@ -130,7 +129,7 @@ const firstRowFailure = (
   return failed
 }
 
-const expandRows = <Row extends AnyRow>(
+const expandRows = <Row extends Record<string, AnyValue>>(
   name: string,
   rows: readonly Row[],
   stringify: <V = unknown>(value: V) => string,
@@ -140,7 +139,7 @@ const expandRows = <Row extends AnyRow>(
     () => rows.map((row) => ({ row, title: renderTitle(name, row, stringify) })),
   )
 
-const expandNonEmpty = <Row extends AnyRow>(
+const expandNonEmpty = <Row extends Record<string, AnyValue>>(
   name: string,
   rows: readonly Row[],
   stringify: <V = unknown>(value: V) => string,
@@ -149,18 +148,18 @@ const expandNonEmpty = <Row extends AnyRow>(
   return expandRows(name, rows, stringify)
 }
 
-const expandOutlineImpl = <Row extends AnyRow>(
+const expandOutlineImpl = <Row extends Record<string, AnyValue>>(
   name: string,
   rows: readonly Row[],
   stringify: <V = unknown>(value: V) => string = stringifyForTitle,
 ): Result.Result<readonly OutlineRow<Row>[], string> => expandNonEmpty(name, rows, stringify)
 
 export const expandOutline: {
-  <Row extends AnyRow>(
+  <Row extends Record<string, AnyValue>>(
     rows: readonly Row[],
     stringify?: <V = unknown>(value: V) => string,
   ): (name: string) => Result.Result<readonly OutlineRow<Row>[], string>
-  <Row extends AnyRow>(
+  <Row extends Record<string, AnyValue>>(
     name: string,
     rows: readonly Row[],
     stringify?: <V = unknown>(value: V) => string,

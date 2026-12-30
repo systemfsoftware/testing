@@ -1,4 +1,5 @@
 export * as KernelCase from './KernelCase.js'
+export { SharedLayerNotBuilt } from './SharedLayer.schema.js'
 export * as SpanRecorder from './SpanRecorder.js'
 export * as Suite from './Suite.js'
 export { sharedLayer } from './Suite.js'

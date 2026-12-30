@@ -5,7 +5,7 @@ import { type Asserted, step } from '@systemfsoftware/vitest/integration'
 import { Cause, Clock, Context, Duration, Effect, Exit, Schedule, Tracer } from 'effect'
 import { dual } from 'effect/Function'
 import { StepError } from './StepError.js'
-import * as SuiteScope from './SuiteScope.js'
+import { resolve as resolveScope, type ScopeIdentifiers, type ScopeMap, type ScopeServices } from './SuiteScope.js'
 
 export interface PollOptions {
   /**
@@ -117,7 +117,6 @@ const annotateStep = <A, E, R>(
     yield* annotateStepResult(taskCtx, keyword, resolvedText, duration, Exit.isSuccess(exit))
     return yield* exit
   })
-type NoInfer<A> = [A][A extends A ? 0 : never]
 
 const GherkinScopeTypeId: unique symbol = Symbol.for('@systemfsoftware/gherkin/GherkinScope')
 export const StageTypeId: unique symbol = Symbol.for('@systemfsoftware/gherkin/Stage')
@@ -224,7 +223,7 @@ export type ThenCheckRefused =
  * produced, so a pipeline already past its assertion mismatches with the refusal as the property's
  * type — the compile half of the one-state rule, with the runtime half on the ledger's refusal.
  */
-type AssertableScope = {
+export type AssertableScope = {
   readonly [StageTypeId]?:
     | InitialStage[typeof StageTypeId]
     | GivenStage[typeof StageTypeId]
@@ -296,30 +295,86 @@ const runThenBody = <A extends object, E2, R2>(
     )
   })
 
-type AssertionStep<A extends object, R2, A2 extends Check | void> = <E1, R1>(
+/** A step that asserts the state the previous Given or When produced. */
+export type AssertionStep<A extends object, R2, A2 extends Check | void> = <E1, R1>(
   self:
     & GherkinEffect<A, E1, R1>
     & AssertableScope
     & ([Asserted] extends [R2] ? object : [Check] extends [A2] ? object : ThenCheckRefused),
 ) => GherkinEffect<Omit<A, typeof StageTypeId> & ThenStage, E1 | StepError, R1 | R2 | Asserted>
 
-const tapThen =
-  (keyword: string, text: StepText, site: string | undefined) =>
-  <A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), A2 extends Check | void = void, E2 = never, R2 = never>(
-    f: (a: NoInfer<A>, expect: Expect) => Effect.Effect<A2, E2, R2>,
-  ): AssertionStep<A, R2, A2> =>
-  <E1, R1>(
-    self: GherkinEffect<A, E1, R1> & AssertableScope,
-  ): GherkinEffect<Omit<A, typeof StageTypeId> & ThenStage, E1 | StepError, R1 | R2 | Asserted> =>
-    Effect.flatMap(
-      self,
-      (scope): Effect.Effect<GherkinScope<Omit<A, typeof StageTypeId> & ThenStage>, StepError, R2 | Asserted> => {
-        const resolvedText = resolveText(text, scope)
-        const nextScope = { ...scope, ...stageThen }
-        return runThenBody(f, scope, keyword, resolvedText, site).pipe(Effect.as(nextScope))
-      },
-    )
-const bindPoll = (keyword: 'when', text: StepText, site: string | undefined, opts?: PollOptions) => {
+/** A Then-style step bound to its step text. */
+export type ThenStep = <
+  A extends object & (InitialStage | GivenStage | WhenStage | ThenStage),
+  A2 extends Check | void = void,
+  E2 = never,
+  R2 = never,
+>(
+  f: (a: NoInfer<A>, expect: Expect) => Effect.Effect<A2, E2, R2>,
+) => AssertionStep<A, R2, A2>
+
+/** A Then, And or But keyword bound to a step text. */
+export type AssertionKeyword = (text: StepText) => ThenStep
+
+const tapThen = (keyword: string, text: StepText, site: string | undefined): ThenStep =>
+<
+  A extends object & (InitialStage | GivenStage | WhenStage | ThenStage),
+  A2 extends Check | void = void,
+  E2 = never,
+  R2 = never,
+>(
+  f: (a: NoInfer<A>, expect: Expect) => Effect.Effect<A2, E2, R2>,
+): AssertionStep<A, R2, A2> =>
+<E1, R1>(
+  self: GherkinEffect<A, E1, R1> & AssertableScope,
+): GherkinEffect<Omit<A, typeof StageTypeId> & ThenStage, E1 | StepError, R1 | R2 | Asserted> =>
+  Effect.flatMap(
+    self,
+    (scope): Effect.Effect<GherkinScope<Omit<A, typeof StageTypeId> & ThenStage>, StepError, R2 | Asserted> => {
+      const resolvedText = resolveText(text, scope)
+      const nextScope = { ...scope, ...stageThen }
+      return runThenBody(f, scope, keyword, resolvedText, site).pipe(Effect.as(nextScope))
+    },
+  )
+/** A Given step bound to its step text. */
+export type GivenStep = {
+  <N extends string, A extends object & (InitialStage | GivenStage), B, E2, R2>(
+    name: N,
+    f: (a: NoInfer<A>) => Effect.Effect<B, E2, R2>,
+  ): <E1, R1>(
+    self: GherkinEffect<A, E1, R1>,
+  ) => GherkinEffect<Omit<A, typeof StageTypeId> & Record<N, B> & GivenStage, E1 | StepError, R1 | R2 | Asserted>
+  <A extends object & (InitialStage | GivenStage), E2 = never, R2 = never, Out = unknown>(
+    f: (a: NoInfer<A>) => Effect.Effect<Out, E2, R2> | void,
+  ): <E1, R1>(
+    self: GherkinEffect<A, E1, R1>,
+  ) => GherkinEffect<Omit<A, typeof StageTypeId> & GivenStage, E1 | StepError, R1 | R2 | Asserted>
+}
+
+/** A Given keyword bound to a step text. */
+export type GivenKeyword = (text: StepText) => GivenStep
+
+/** A When step bound to its step text. */
+export type WhenStep = {
+  <N extends string, A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), B, E2, R2>(
+    name: N,
+    f: (a: NoInfer<A>) => Effect.Effect<B, E2, R2>,
+  ): <E1, R1>(
+    self: GherkinEffect<A, E1, R1>,
+  ) => GherkinEffect<Omit<A, typeof StageTypeId> & Record<N, B> & WhenStage, E1 | StepError, R1 | R2 | Asserted>
+  <A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), E2 = never, R2 = never, Out = unknown>(
+    f: (a: NoInfer<A>) => Effect.Effect<Out, E2, R2> | void,
+  ): <E1, R1>(
+    self: GherkinEffect<A, E1, R1>,
+  ) => GherkinEffect<Omit<A, typeof StageTypeId> & WhenStage, E1 | StepError, R1 | R2 | Asserted>
+}
+
+/** A When keyword bound to a step text, with an optional polling form. */
+export type WhenKeyword = ((text: StepText) => WhenStep) & {
+  poll: (text: StepText, opts?: PollOptions) => WhenStep
+}
+
+const bindPoll = (keyword: 'when', text: StepText, site: string | undefined, opts?: PollOptions): WhenStep => {
   function whenPollStep<
     N extends string,
     A extends object & (InitialStage | GivenStage | WhenStage | ThenStage),
@@ -386,7 +441,7 @@ const bindPoll = (keyword: 'when', text: StepText, site: string | undefined, opt
 type BindStepTapArgs<E, R, Out = unknown> = [f: (scope: object) => Effect.Effect<Out, E, R> | void]
 type BindStepBindArgs<E, R, Out = unknown> = [name: string, f: (scope: object) => Effect.Effect<Out, E, R>]
 
-const bindGiven = (keyword: 'given', text: StepText, site: string | undefined) => {
+const bindGiven = (keyword: 'given', text: StepText, site: string | undefined): GivenStep => {
   function givenStep<N extends string, A extends object & (InitialStage | GivenStage), B, E2, R2>(
     name: N,
     f: (a: NoInfer<A>) => Effect.Effect<B, E2, R2>,
@@ -430,7 +485,7 @@ const bindGiven = (keyword: 'given', text: StepText, site: string | undefined) =
   return givenStep
 }
 
-const bindWhen = (keyword: 'when', text: StepText, site: string | undefined) => {
+const bindWhen = (keyword: 'when', text: StepText, site: string | undefined): WhenStep => {
   function whenStep<
     N extends string,
     A extends object & (InitialStage | GivenStage | WhenStage | ThenStage),
@@ -485,38 +540,32 @@ const bindWhen = (keyword: 'when', text: StepText, site: string | undefined) => 
   return whenStep
 }
 
-const _given = (text: StepText) => bindGiven('given', text, callSite())
-const _when = Object.assign((text: StepText) => bindWhen('when', text, callSite()), {
+const _given: GivenKeyword = (text: StepText) => bindGiven('given', text, callSite())
+const _when: WhenKeyword = Object.assign((text: StepText) => bindWhen('when', text, callSite()), {
   poll: (text: StepText, opts?: PollOptions) => bindPoll('when', text, callSite(), opts),
 })
-const _then = (text: StepText) => tapThen('then', text, callSite())
-const _and = (text: StepText) => tapThen('and', text, callSite())
-const _but = (text: StepText) => tapThen('but', text, callSite())
+const _then: AssertionKeyword = (text: StepText) => tapThen('then', text, callSite())
+const _and: AssertionKeyword = (text: StepText) => tapThen('and', text, callSite())
+const _but: AssertionKeyword = (text: StepText) => tapThen('but', text, callSite())
 
 const emptyScope: GherkinScope<InitialStage> = {
   ...stageInitial,
   [GherkinScopeTypeId]: GherkinScopeTypeId,
 }
 
-type Top<T = unknown> = T
-export type ScopeMap = SuiteScope.ScopeMap
+export type { AnyValue, ScopeIdentifiers, ScopeMap, ScopeServices } from './SuiteScope.js'
 
-export type ScopeServices<S extends ScopeMap> = SuiteScope.ScopeServices<S>
-
-export type ScopeIdentifiers<S extends ScopeMap> = SuiteScope.ScopeIdentifiers<S>
-
-function makeScope<S extends ScopeMap>(
+/** Builds a Gherkin scope from a scope map, resolving every named service. */
+export type ScopeFactory = <S extends ScopeMap>(
   map: S,
-): GherkinEffect<ScopeServices<S> & GivenStage, never, ScopeIdentifiers<S>>
-function makeScope<S extends ScopeMap>(
-  map: S,
-): Effect.Effect<GherkinScope<Record<string, Top> & GivenStage>, never, ScopeIdentifiers<S>> {
-  return Effect.map(SuiteScope.resolve(map), (services) => ({
+) => GherkinEffect<ScopeServices<S> & GivenStage, never, ScopeIdentifiers<S>>
+
+const makeScope: ScopeFactory = (map) =>
+  Effect.map(resolveScope(map), (services) => ({
     ...services,
     ...stageGiven,
     [GherkinScopeTypeId]: GherkinScopeTypeId,
   }))
-}
 
 export const Gherkin = {
   Do: Effect.succeed(emptyScope),
@@ -530,8 +579,8 @@ export const Gherkin = {
   But: _but,
 } as const
 
-export const Given = Gherkin.Given
-export const When = Gherkin.When
-export const Then = Gherkin.Then
-export const And = Gherkin.And
-export const But = Gherkin.But
+export const Given: GivenKeyword = Gherkin.Given
+export const When: WhenKeyword = Gherkin.When
+export const Then: AssertionKeyword = Gherkin.Then
+export const And: AssertionKeyword = Gherkin.And
+export const But: AssertionKeyword = Gherkin.But

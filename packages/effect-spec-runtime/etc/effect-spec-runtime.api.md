@@ -15,10 +15,19 @@ export namespace KernelCase {
     export { LiveCase, announceLive, caseProgram, explore, exploreOnce, liveCase };
 }
 
-// Warning: (ae-forgotten-export) The symbol "SharedLayerNotBuilt" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export const sharedLayer: <RShared, EShared>(layer: Layer.Layer<RShared, EShared>) => Layer.Layer<RShared, SharedLayerNotBuilt>;
+
+// @public
+export class SharedLayerNotBuilt extends SharedLayerNotBuilt_base {
+    // (undocumented)
+    get message(): string;
+}
+
+// @public (undocumented)
+const SharedLayerNotBuilt_base: Schema.Class<SharedLayerNotBuilt, Schema.TaggedStruct<"SharedLayerNotBuilt", {}>, YieldableError & {
+    readonly brand: unique symbol;
+}>;
 
 // @public (undocumented)
 export namespace SpanRecorder {
