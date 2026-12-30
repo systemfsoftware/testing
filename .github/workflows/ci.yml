@@ -2,8 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, beta]
+    branches: [mergify/merge-queue/**]
   pull_request:
+    types: [opened, reopened, synchronize]
   workflow_dispatch:
 
 permissions:
@@ -11,23 +12,15 @@ permissions:
 
 jobs:
   checks:
-    uses: systemfsoftware/systemfsoftware/.github/workflows/reusable-ci.yml@6c7bbe6a87ef1651ed49e88254cee11441e233a4
+    uses: systemfsoftware/systemfsoftware/.github/workflows/reusable-ci.yml@dbfb4810246e886f718888230c6dd6f31b363454
     with:
       commitlint: true
       changeset: true
-      fast: |
-        s=0; dprint check || s=1
-        pnpm lint:conventions || s=1
-        pnpm lint:fallow || s=1
-        export TURBO_SCM_BASE="$BASE" TURBO_SCM_HEAD="$HEAD"
-        pnpm exec turbo run --concurrency=${TURBO_CONCURRENCY:-50%} --continue build lint typecheck test:types api:check attw --affected || s=1
-        status=0
-        out="$(env -u GITHUB_ACTIONS -u ALLOW_LOCAL_MUTATION STRYKER_MODE=machine NO_COLOR=1 \
-          timeout 300 pnpm --filter @systemfsoftware/trace-spec-tests run mutation 2>&1)" || status=$?
-        if [ "$status" -eq 0 ] || ! printf '%s\n' "$out" | jq -e -R 'fromjson? | select(._tag == "refused" and .rule == "mutation-runs-on-main-ci")' >/dev/null; then
-          printf '%s\n' "$out"
-          echo '::error::the stryker local-mutation refusal check did not produce a refused event for mutation-runs-on-main-ci' >&2
-          s=1
-        fi
-        exit $s
-      full: pnpm check:ci
+      flake-outputs: |
+        [
+          {"output": ".#gritlint", "command": "gritlint --version"},
+          {"output": ".#fallow", "command": "fallow --help"},
+          {"output": ".#stryker", "command": "stryker --version"}
+        ]
+      fast: scripts/check --static
+      full: scripts/check
