@@ -1,5 +1,18 @@
 # @systemfsoftware/effect-sim-kernel
 
+## 3.1.0
+
+### Minor Changes
+
+- Export `Hook` and `HookCallbacks` from the kernel entry, and declare the search outcome `_tag` discriminants directly so the public API names no unexported type.
+
+### Patch Changes
+
+- Update dependency and peer ranges: `alchemy` and `@alchemy.run/test` are 2.0.0-beta.88, `vite` is 8.4.6 and `@opentelemetry/resources` is 3.2.0.
+
+  `stryker-config` is rebuilt against the newer StrykerJS.
+  The other packages named here are rebuilt with tsdown 0.23.13.
+
 ## 3.0.0
 
 ### Major Changes
