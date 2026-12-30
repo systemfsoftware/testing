@@ -1,4 +1,4 @@
-import { Workflow } from '@systemfsoftware/effect-cell-types'
+import { Workflow } from '@systemfsoftware/effect-machine'
 import { Array as Arr, Match, Option, Schema } from 'effect'
 import * as Result from 'effect/Result'
 import { SpanRecord } from './TraceGraph.schema.js'
@@ -106,6 +106,7 @@ const decide = (command: SettleRemoteRead): Result.Result<SettleRemoteReadDecisi
   )
 
 export const settleRemoteRead = Workflow.make({
+  name: 'trace.settle_remote_read',
   command: SettleRemoteRead,
   decision: SettleRemoteReadDecision,
   error: Schema.Never,

@@ -4,8 +4,6 @@ import { Effect, Equal, Match, Option, Result, Schema } from 'effect'
 import { absurd, dual } from 'effect/Function'
 import { CombineAnyRelations, combineAnyRelations } from './combine-any-relations.workflow.js'
 import { CombineRelationVerdicts, combineRelationVerdicts } from './combine-relation-verdicts.workflow.js'
-import { JudgeEdgePlacement, judgeEdgePlacement } from './judge-edge-placement.workflow.js'
-import { NegateRelationVerdict, negateRelationVerdict } from './negate-relation-verdict.workflow.js'
 import type { GraphNode, SpanRecord, Status, TraceGraph } from './TraceGraph.schema.js'
 import { byId, children, decode, descendants } from './TraceGraph.schema.js'
 import { Break, Hold, Verdict } from './Verdict.schema.js'
@@ -296,12 +294,12 @@ export const soft = (self: Relation): Relation =>
     : self
 
 const negatedVerdict = (id: string, inner: Verdict): Verdict =>
-  Match.value(decisionOf(negateRelationVerdict(NegateRelationVerdict.make({ conjunct: id, verdict: inner })))).pipe(
+  Match.value(inner).pipe(
     Match.tag(
-      'HoldNegated',
-      (held) => Break.make({ conjunct: held.conjunct, inspected: held.inspected, detail: held.detail }),
+      'Hold',
+      (held) => Break.make({ conjunct: id, inspected: held.inspected, detail: `${held.conjunct} held` }),
     ),
-    Match.tag('BreakNegated', (broken) => Hold.make({ conjunct: broken.conjunct, inspected: broken.inspected })),
+    Match.tag('Break', (breach) => Hold.make({ conjunct: id, inspected: breach.inspected })),
     Match.exhaustive,
   )
 
@@ -325,7 +323,7 @@ interface Combination {
 const combinationOf = (conjunct: string, relations: ReadonlyArray<Relation>, graph: TraceGraph): Verdict =>
   Match.value(
     decisionOf(
-      combineRelationVerdicts(
+      combineRelationVerdicts.decide(
         CombineRelationVerdicts.make({
           conjunct,
           verdicts: relations.map((relation) => ({ verdict: relation(graph), soft: relation.soft })),
@@ -359,7 +357,7 @@ export const all = (...relations: ReadonlyArray<Relation>): Relation =>
   })
 
 const disjunctionOf = (conjunct: string, verdicts: ReadonlyArray<Verdict>): Verdict =>
-  Match.value(decisionOf(combineAnyRelations(CombineAnyRelations.make({ conjunct, verdicts })))).pipe(
+  Match.value(decisionOf(combineAnyRelations.decide(CombineAnyRelations.make({ conjunct, verdicts })))).pipe(
     Match.tag('AnyRelationHeld', (held) => Hold.make({ conjunct: held.conjunct, inspected: held.inspected })),
     Match.tag(
       'NoRelationHeld',
@@ -392,16 +390,9 @@ const placementVerdictOf = (
   reached: ReadonlySet<string>,
   detail: string,
 ): Verdict =>
-  Match.value(
-    decisionOf(
-      judgeEdgePlacement(JudgeEdgePlacement.make({ conjunct, placed, reached: [...reached], detail })),
-    ),
-  ).pipe(
-    Match.tag('EdgePlacementHeld', (held) => Hold.make({ conjunct: held.conjunct, inspected: held.inspected })),
-    Match.tag('EdgePlacementBroken', (broken) =>
-      Break.make({ conjunct: broken.conjunct, inspected: broken.inspected, detail: broken.detail })),
-    Match.exhaustive,
-  )
+  placed.every((spanId) => reached.has(spanId))
+    ? Hold.make({ conjunct, inspected: placed })
+    : Break.make({ conjunct, inspected: placed, detail })
 
 const placementOf = (edge: Taxonomy.Edge): Relation => {
   const id = `placement(${edge.relation}:${edge.parent.id},${edge.child.id})`

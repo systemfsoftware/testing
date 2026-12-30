@@ -17,7 +17,6 @@ import * as Option from 'effect/Option'
 import type * as Path from 'effect/Path'
 import * as Predicate from 'effect/Predicate'
 import * as Random from 'effect/Random'
-import * as Ref from 'effect/Ref'
 import * as Result from 'effect/Result'
 import * as Schema from 'effect/Schema'
 import { PropertyConfig, type PropertySettings } from '../../config.js'
@@ -40,11 +39,15 @@ import { checkDefaultsKey, type ProvidedCheckDefaults } from './defaults.js'
 import {
   CoverageBelowMinimum,
   NonBooleanVerdict,
+  type OutOfTimeFacts,
+  PropertyConfigInvalid,
   PropertyExhausted,
+  type PropertyFailure,
   PropertyOutOfTime,
   PropertyRefuted,
   type PropertyRun,
   PropertyRunCount,
+  PropertySampleFailed,
   PropertySeed,
   PropertyShrinkCount,
   ReplayNoLongerReproduces,
@@ -148,13 +151,13 @@ export interface PropertyTask {
 }
 
 /** @internal */
-export interface PropertyRuntime<R> {
+export interface PropertyRuntime<R, EBlock = never> {
   /** Registers the property's program; the runtime runs it inside the test it registers, under that test's binding. */
   readonly register: (
     name: string,
-    program: (task: PropertyTask) => Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, never>,
+    program: (task: PropertyTask) => Effect.Effect<void, PropertyFailure | EBlock, never>,
   ) => void
-  readonly provide: <A, E>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, never>
+  readonly provide: <A, E>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E | EBlock, never>
   readonly ledgerFor: (file: string) => FileLedger
   /** The test file whose properties are being registered. */
   readonly filepath: () => string
@@ -199,13 +202,13 @@ type CoverSpec<G extends Gens> = Readonly<Record<string, CoverageEntry<G>>>
 type CoverEntries<G extends Gens> = ReadonlyArray<readonly [string, CoverageEntry<G>]>
 
 interface Budget {
-  readonly runs: number
+  readonly runs: PropertyRunCount
   readonly options: Arbitrary.CheckOptions
-  readonly seed: number
+  readonly seed: PropertySeed
 }
 
-interface Registration<G extends Gens, S extends PropertySubject, E, R> {
-  readonly runtime: PropertyRuntime<R>
+interface Registration<G extends Gens, S extends PropertySubject, E, R, EBlock = never> {
+  readonly runtime: PropertyRuntime<R, EBlock>
   readonly name: string
   readonly spec: PropertySpec<G, S, number>
   readonly holds: (subject: S, values: Values<G>) => Verdict<E, R>
@@ -241,9 +244,10 @@ interface Violations {
   readonly kinds: Array<VerdictKind>
   drawn: Opaque
   seen: boolean
+  stopped: OutOfTimeFacts | undefined
 }
 
-const newViolations = (): Violations => ({ kinds: [], drawn: undefined, seen: false })
+const newViolations = (): Violations => ({ kinds: [], drawn: undefined, seen: false, stopped: undefined })
 
 interface Checked<G extends Gens> {
   readonly violations: Violations
@@ -252,7 +256,7 @@ interface Checked<G extends Gens> {
 
 interface CoverageRecorder<G extends Gens> {
   readonly observe: (values: Values<G>) => void
-  readonly judge: () => ReadonlyArray<CoverageFailure>
+  readonly judge: () => Effect.Effect<ReadonlyArray<CoverageFailure>, Arbitrary.SampleError>
 }
 
 const DEFAULT_RUNS = 100
@@ -306,13 +310,14 @@ const isInvalidSeedNumber = (value: number): boolean => isNonInteger(value) || i
 const isInvalidSeed = (seed: string | number | undefined): seed is number =>
   typeof seed === 'number' && isInvalidSeedNumber(seed)
 
-const requireOwnSeed = (name: string, seed: string | number | undefined): void => {
-  if (isInvalidSeed(seed)) throw InvalidBudget.make({ detail: invalidPropertySeed(name, seed) })
-}
+const requireOwnSeed = (name: string, seed: string | number | undefined): Effect.Effect<void, InvalidBudget> =>
+  isInvalidSeed(seed) ? Effect.fail(InvalidBudget.make({ detail: invalidPropertySeed(name, seed) })) : Effect.void
 
-const requirePositiveRuns = (message: (runs: number) => string, runs: number | undefined): void => {
-  if (isInvalidRuns(runs)) throw InvalidBudget.make({ detail: message(runs) })
-}
+const requirePositiveRuns = (
+  message: (runs: number) => string,
+  runs: number | undefined,
+): Effect.Effect<void, InvalidBudget> =>
+  isInvalidRuns(runs) ? Effect.fail(InvalidBudget.make({ detail: message(runs) })) : Effect.void
 
 const isInvalidRuns = (runs: number | undefined): runs is number =>
   runs !== undefined && isPositiveInteger(runs) === false
@@ -347,19 +352,27 @@ const resolveBudget = (
   task: PropertyTask,
   fresh: number,
   settings: PropertySettings,
-): Budget => {
-  const explicit = explicitOptions(spec)
-  const provided = task.budget ?? EMPTY_PROVIDED_BUDGET
-  requirePositiveRuns((runs) => invalidPropertyBudget(name, runs), explicit.runs)
-  requirePositiveRuns(invalidProvidedBudget, provided.runs)
-  requireOwnSeed(name, explicit.seed)
-  const options = overriddenRuns(mergedOptions(task.budget, explicit), settings.runs)
-  const seed = Option.getOrElse(
-    settings.seed,
-    () => resolveSeed({ own: explicit.seed, provided: provided.seed, identity: task.identity, fresh }),
-  )
-  return { runs: resolvedRuns(options), options: { ...options, seed }, seed }
-}
+): Effect.Effect<Budget, InvalidBudget> =>
+  Effect.gen(function*() {
+    const explicit = explicitOptions(spec)
+    const provided = task.budget ?? EMPTY_PROVIDED_BUDGET
+    yield* requirePositiveRuns((runs) => invalidPropertyBudget(name, runs), explicit.runs)
+    yield* requirePositiveRuns(invalidProvidedBudget, provided.runs)
+    yield* requireOwnSeed(name, explicit.seed)
+    const options = overriddenRuns(mergedOptions(task.budget, explicit), settings.runs)
+    const seed = Option.getOrElse(
+      settings.seed,
+      () => resolveSeed({ own: explicit.seed, provided: provided.seed, identity: task.identity, fresh }),
+    )
+    const resolved = resolvedRuns(options)
+    const runs = yield* Schema.decodeEffect(PropertyRunCount)(resolved).pipe(
+      Effect.mapError((cause) => InvalidBudget.make({ detail: invalidPropertyBudget(name, resolved), cause })),
+    )
+    const decodedSeed = yield* Schema.decodeEffect(PropertySeed)(seed).pipe(
+      Effect.mapError((cause) => InvalidBudget.make({ detail: invalidPropertySeed(name, seed), cause })),
+    )
+    return { runs, options: { ...options, runs, seed: decodedSeed }, seed: decodedSeed }
+  })
 
 const toArbitrary = (input: ArbitraryInput): Arbitrary.Arbitrary<Opaque> =>
   Schema.isSchema(input) ? Arbitrary.schema(input) : input
@@ -436,25 +449,23 @@ const drawFor = <G extends Gens>(
   seed: number,
   options: Arbitrary.CheckOptions,
 ): CoverageDraw => {
-  const drawn = Ref.makeUnsafe(0)
+  let drawn = 0
   return {
     more: (count) => {
-      const soFar = Effect.runSync(Ref.getAndUpdate(drawn, (total) => total + count))
-      const sampled = Effect.runSync(
-        Arbitrary.sampleEffect(arbitrary, {
-          ...sampleOptionsOf(options),
-          count,
-          seed: topUpSeed(seed, soFar),
-        }).pipe(Effect.orDie),
-      )
-      return sampled.map((values) => satisfiedLabels(entries, values))
+      const soFar = drawn
+      drawn += count
+      return Arbitrary.sampleEffect(arbitrary, {
+        ...sampleOptionsOf(options),
+        count,
+        seed: topUpSeed(seed, soFar),
+      }).pipe(Effect.map((sampled) => sampled.map((values) => satisfiedLabels(entries, values))))
     },
   }
 }
 
 const noCoverage = <G extends Gens>(): CoverageRecorder<G> => ({
   observe: () => undefined,
-  judge: () => [],
+  judge: () => Effect.succeed([]),
 })
 
 const liveCoverage = <G extends Gens>(
@@ -543,35 +554,6 @@ const evaluated = <G extends Gens, S extends PropertySubject, E, R>(
 ): Effect.Effect<boolean, Cause.Cause<E>, R> =>
   Effect.catchCause(Effect.suspend(() => verdictFor(run, values, violations)), tolerateInterruption)
 
-const meteredPropertyOf = <G extends Gens, S extends PropertySubject, E, R>(
-  run: Run<G, S, E, R>,
-  metered: MeteredRun,
-): PropertyRun => ({
-  name: run.name,
-  site: run.site ?? null,
-  seed: seeded(metered.seed),
-  runs: runCounted(metered.runs),
-})
-
-const outOfTimeOf = <G extends Gens, S extends PropertySubject, E, R>(
-  run: Run<G, S, E, R>,
-  meter: DrawMeter,
-  metered: MeteredRun,
-): PropertyOutOfTime => {
-  const facts = outOfTimeFactsOf(meter, metered)
-  return PropertyOutOfTime.make({
-    property: meteredPropertyOf(run, metered),
-    tier: facts.tier,
-    draws: runCounted(facts.draws),
-    elapsedMs: facts.elapsedMs,
-    timeoutMs: facts.timeoutMs,
-    localRuns: runCounted(facts.localRuns),
-    tierRuns: runCounted(facts.tierRuns),
-    load: facts.load,
-    replay: plainReplayTextOf({ property: run.identityHash, seed: metered.seed, runs: metered.runs }),
-  })
-}
-
 const countedEvaluation = <G extends Gens, S extends PropertySubject, E, R>(
   run: Run<G, S, E, R>,
   violations: Violations,
@@ -582,8 +564,8 @@ const countedEvaluation = <G extends Gens, S extends PropertySubject, E, R>(
   return evaluated(run, violations, values)
 }
 
-// A late property dies rather than returning `false`: a falsified draw would start shrinking, and a defect leaves the
-// check at once.
+// A late property interrupts rather than returning `false`: a falsified draw would start shrinking, and the run
+// turns that one private interruption back into the typed out-of-time error.
 const stopOrEvaluate = <G extends Gens, S extends PropertySubject, E, R>(
   run: Run<G, S, E, R>,
   violations: Violations,
@@ -591,9 +573,9 @@ const stopOrEvaluate = <G extends Gens, S extends PropertySubject, E, R>(
   meter: DrawMeter,
 ): Effect.Effect<boolean, Cause.Cause<E>, R> => {
   const late = lateRunOf(meter)
-  return late === undefined
-    ? countedEvaluation(run, violations, values, meter)
-    : dieWithSite(outOfTimeOf(run, meter, late), run.site)
+  if (late === undefined) return countedEvaluation(run, violations, values, meter)
+  violations.stopped = outOfTimeFactsOf(meter, late)
+  return Effect.interrupt
 }
 
 const guardedVerdict = <G extends Gens, S extends PropertySubject, E, R>(
@@ -642,13 +624,49 @@ const rootCheckOf = <G extends Gens, S extends PropertySubject, E, R>(
     Effect.succeed(mismatch),
   )
 
+const stoppedOutOfTime = <G extends Gens, S extends PropertySubject, E, R>(
+  run: Run<G, S, E, R>,
+  facts: OutOfTimeFacts,
+): Effect.Effect<never, PropertyOutOfTime | Schema.SchemaError, never> =>
+  Effect.flatMap(
+    Effect.all({
+      draws: Schema.decodeEffect(PropertyRunCount)(facts.draws),
+      localRuns: Schema.decodeEffect(PropertyRunCount)(facts.localRuns),
+      tierRuns: Schema.decodeEffect(PropertyRunCount)(facts.tierRuns),
+    }),
+    ({ draws, localRuns, tierRuns }) =>
+      failWithSite(
+        PropertyOutOfTime.make({
+          property: { name: run.name, site: run.site ?? null, seed: facts.seed, runs: facts.runs },
+          tier: facts.tier,
+          draws,
+          elapsedMs: facts.elapsedMs,
+          timeoutMs: facts.timeoutMs,
+          localRuns,
+          tierRuns,
+          load: facts.load,
+          replay: plainReplayTextOf({ property: run.identityHash, seed: facts.seed, runs: facts.runs }),
+        }),
+        run.site,
+      ),
+  )
+
 const runCheck = <G extends Gens, S extends PropertySubject, E, R>(
   run: Run<G, S, E, R>,
-): Effect.Effect<Checked<G>, Cause.Cause<NonBooleanVerdict>, R> => {
+): Effect.Effect<Checked<G>, PropertyOutOfTime | Schema.SchemaError, R> => {
   const violations = newViolations()
   return checkWith(run, violations, run.options).pipe(
     Effect.filterOrElse((result) => !isReplayMismatch(result), (mismatch) => rootCheckOf(run, mismatch)),
     Effect.map((result) => ({ violations, result })),
+    Effect.catchCause((cause) =>
+      Option.match(
+        Option.filter(Option.fromNullishOr(violations.stopped), () => Cause.hasInterruptsOnly(cause)),
+        {
+          onNone: () => Effect.failCause(cause),
+          onSome: (facts) => stoppedOutOfTime(run, facts),
+        },
+      )
+    ),
   )
 }
 
@@ -657,41 +675,56 @@ const runCheck = <G extends Gens, S extends PropertySubject, E, R>(
 const reportOf = <G extends Gens>(checked: Checked<G>): string | undefined =>
   isReplayMismatch(checked.result) ? undefined : Arbitrary.formatCheckFailure(checked.result)
 
-const seeded = (seed: number): PropertySeed => Option.getOrThrow(Schema.decodeOption(PropertySeed)(seed))
-
-const runCounted = (runs: number): PropertyRunCount => Option.getOrThrow(Schema.decodeOption(PropertyRunCount)(runs))
-
 const propertyRunOf = <G extends Gens, S extends PropertySubject, E, R>(
   run: Run<G, S, E, R>,
   budget: Budget,
 ): PropertyRun => ({
   name: run.name,
   site: run.site ?? null,
-  seed: seeded(budget.seed),
-  runs: runCounted(budget.runs),
+  seed: budget.seed,
+  runs: budget.runs,
 })
 
 const replayEntryOf = (
-  text: Option.Option<string>,
+  text: string,
   hash: number,
   site: string | undefined,
-): Effect.Effect<Option.Option<PropertyReplay>, never, never> =>
-  Option.match(text, {
-    onNone: () => Effect.succeed(Option.none<PropertyReplay>()),
-    onSome: (value) =>
-      Option.match(Schema.decodeOption(ReplayChannelFromText)(value), {
-        onNone: () => dieWithSite(ReplayUnreadable.make({ text: value }), site),
-        onSome: (channel) => Effect.succeed(Option.fromNullishOr(selectReplayEntry({ channel, hash }))),
-      }),
+): Effect.Effect<Option.Option<PropertyReplay>, PropertyFailure, never> =>
+  Option.match(Schema.decodeOption(ReplayChannelFromText)(text), {
+    onNone: () => failWithSite(ReplayUnreadable.make({ text }), site),
+    onSome: (channel) => Effect.succeed(Option.fromNullishOr(selectReplayEntry({ channel, hash }))),
   })
 
-const replayedBudget = (budget: Budget, runs: number, seed: number, replay: string | undefined): Budget => {
-  const options = replay === undefined ? { ...budget.options, runs, seed } : { ...budget.options, runs, seed, replay }
-  return { runs, seed, options }
-}
+const replayedOptions = (
+  budget: Budget,
+  runs: PropertyRunCount,
+  seed: PropertySeed,
+  replay: string | undefined,
+): Arbitrary.CheckOptions =>
+  replay === undefined ? { ...budget.options, runs, seed } : { ...budget.options, runs, seed, replay }
 
-const applyReplayEntry = (budget: Budget, entry: PropertyReplay | undefined): Budget =>
-  entry === undefined ? budget : Match.value(entry).pipe(
+const replayedBudget = (
+  budget: Budget,
+  runs: number,
+  seed: number,
+  replay: string | undefined,
+): Effect.Effect<Budget, Schema.SchemaError> =>
+  Effect.map(
+    Effect.all({
+      runs: Schema.decodeEffect(PropertyRunCount)(runs),
+      seed: Schema.decodeEffect(PropertySeed)(seed),
+    }),
+    (decoded) => ({
+      ...decoded,
+      options: replayedOptions(budget, decoded.runs, decoded.seed, replay),
+    }),
+  )
+
+const applyReplayEntry = (
+  budget: Budget,
+  entry: PropertyReplay | undefined,
+): Effect.Effect<Budget, Schema.SchemaError> =>
+  entry === undefined ? Effect.succeed(budget) : Match.value(entry).pipe(
     Match.tag('Refuted', (refuted) => replayedBudget(budget, refuted.runs, refuted.seed, tokenOfReplay(refuted))),
     Match.tag('Plain', (plain) => replayedBudget(budget, plain.runs, plain.seed, undefined)),
     Match.exhaustive,
@@ -743,61 +776,62 @@ const violationOf = <G extends Gens, S extends PropertySubject, E, R>(
 const isRefuted = <G extends Gens>(checked: Checked<G>): boolean =>
   checked.violations.kinds.length > 0 || reportOf(checked) !== undefined
 
-const dieWithSite = (error: Error, site: string | undefined): Effect.Effect<never, never, never> =>
-  Effect.die(withRaisingFrame(error, site))
-
-const shrinkCounted = (shrinks: number): PropertyShrinkCount =>
-  Option.getOrThrow(Schema.decodeOption(PropertyShrinkCount)(shrinks))
+const failWithSite = <E extends Error>(error: E, site: string | undefined): Effect.Effect<never, E, never> =>
+  Effect.fail(withRaisingFrame(error, site))
 
 const countOrNull = (value: number | undefined): PropertyRunCount | null =>
   Option.getOrNull(
     Option.flatMap(Option.fromUndefinedOr(value), (count) => Schema.decodeOption(PropertyRunCount)(count)),
   )
 
-const refutedOf = (
-  property: PropertyRun,
-  falsified: Arbitrary.Falsified<Opaque, Opaque>,
-  replay: string,
-): PropertyRefuted =>
-  PropertyRefuted.make({
-    property,
-    counterexample: witnessOf(falsified.shrunkInput),
-    shrinks: shrinkCounted(falsified.shrinks),
-    replay,
-  })
-
-const dieRefuted = <G extends Gens, S extends PropertySubject, E, R>(
+const failRefuted = <G extends Gens, S extends PropertySubject, E, R>(
   run: Run<G, S, E, R>,
   budget: Budget,
   checked: Checked<G>,
   falsified: Arbitrary.Falsified<Values<G>, Opaque>,
   site: string | undefined,
-): Effect.Effect<never, never, never> =>
-  dieWithSite(refutedOf(propertyRunOf(run, budget), falsified, refutedFailureReplay(run, budget, checked)), site)
+): Effect.Effect<never, PropertyRefuted | Schema.SchemaError, never> =>
+  Effect.flatMap(
+    Schema.decodeEffect(PropertyShrinkCount)(falsified.shrinks),
+    (shrinks) =>
+      failWithSite(
+        PropertyRefuted.make({
+          property: propertyRunOf(run, budget),
+          counterexample: witnessOf(falsified.shrunkInput),
+          shrinks,
+          replay: refutedFailureReplay(run, budget, checked),
+        }),
+        site,
+      ),
+  )
 
-const dieExhausted = <G extends Gens, S extends PropertySubject, E, R>(
+const failExhausted = <G extends Gens, S extends PropertySubject, E, R>(
   run: Run<G, S, E, R>,
   budget: Budget,
   exhausted: Arbitrary.Exhausted,
   site: string | undefined,
-): Effect.Effect<never, never, never> =>
-  dieWithSite(
-    PropertyExhausted.make({
-      property: propertyRunOf(run, budget),
-      discards: runCounted(exhausted.discards),
-      budget: { runs: runCounted(budget.runs), maxDiscards: countOrNull(budget.options.maxDiscards) },
-      replay: plainFailureReplay(run, budget),
-    }),
-    site,
+): Effect.Effect<never, PropertyExhausted | Schema.SchemaError, never> =>
+  Effect.flatMap(
+    Schema.decodeEffect(PropertyRunCount)(exhausted.discards),
+    (discards) =>
+      failWithSite(
+        PropertyExhausted.make({
+          property: propertyRunOf(run, budget),
+          discards,
+          budget: { runs: budget.runs, maxDiscards: countOrNull(budget.options.maxDiscards) },
+          replay: plainFailureReplay(run, budget),
+        }),
+        site,
+      ),
   )
 
-const dieUncovered = <G extends Gens, S extends PropertySubject, E, R>(
+const failUncovered = <G extends Gens, S extends PropertySubject, E, R>(
   run: Run<G, S, E, R>,
   budget: Budget,
   classes: ReadonlyArray<CoverageFailure>,
   site: string | undefined,
-): Effect.Effect<never, never, never> =>
-  dieWithSite(
+): Effect.Effect<never, CoverageBelowMinimum, never> =>
+  failWithSite(
     CoverageBelowMinimum.make({
       property: propertyRunOf(run, budget),
       classes,
@@ -818,7 +852,7 @@ const impostorRun = <G extends Gens, S extends PropertySubject, E, R>(
   run: Run<G, S, E, R>,
   propertyBudget: Budget,
   budgets: ReadonlyArray<Budget>,
-): Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, R> => {
+): Effect.Effect<void, PropertyOutOfTime | Schema.SchemaError, R> => {
   const impostor = impostorOf(run.subject)
   const retry: Run<G, S, E, R> = {
     ...run,
@@ -848,7 +882,8 @@ const gateRun = <G extends Gens, S extends PropertySubject, E, R>(
   budget: Budget,
   gate: boolean,
   budgets: ReadonlyArray<Budget>,
-): Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, R> => gate ? impostorRun(run, budget, budgets) : Effect.void
+): Effect.Effect<void, PropertyOutOfTime | Schema.SchemaError, R> =>
+  gate ? impostorRun(run, budget, budgets) : Effect.void
 
 const finishPassed = <G extends Gens, S extends PropertySubject, E, R>(
   run: Run<G, S, E, R>,
@@ -856,12 +891,16 @@ const finishPassed = <G extends Gens, S extends PropertySubject, E, R>(
   coverage: CoverageRecorder<G>,
   gate: boolean,
   budgets: ReadonlyArray<Budget>,
-): Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, R> => {
-  const failures = coverage.judge()
-  return failures.length === 0
-    ? gateRun(run, budget, gate, budgets)
-    : dieUncovered(run, budget, failures, run.site)
-}
+): Effect.Effect<void, PropertyFailure, R> =>
+  Effect.flatMap(
+    coverage.judge().pipe(
+      Effect.mapError((cause) => withRaisingFrame(PropertySampleFailed.make({ cause }), run.site)),
+    ),
+    (failures): Effect.Effect<void, PropertyFailure, R> =>
+      failures.length === 0
+        ? gateRun(run, budget, gate, budgets)
+        : failUncovered(run, budget, failures, run.site),
+  )
 
 const falsifiedOf = <G extends Gens>(
   result: Arbitrary.CheckResult<Values<G>, Opaque>,
@@ -886,7 +925,7 @@ const noStore = (name: string): StoreContext => ({
 const appendWhenRecorded = (
   store: StoreContext,
   candidate: SeedStoreEntry,
-): Effect.Effect<void, never, FileSystem.FileSystem | Path.Path> =>
+): Effect.Effect<void, PropertyFailure, FileSystem.FileSystem | Path.Path> =>
   Option.match(Option.fromNullishOr(store.filepath), {
     onNone: () => Effect.void,
     onSome: (filepath) =>
@@ -895,17 +934,17 @@ const appendWhenRecorded = (
         : Effect.void,
   })
 
-const appendThenDie = (
+const appendThenFail = (
   store: StoreContext,
   candidate: Option.Option<SeedStoreEntry>,
-  die: Effect.Effect<never, never, never>,
-): Effect.Effect<never, never, FileSystem.FileSystem | Path.Path> =>
+  failure: Effect.Effect<never, PropertyFailure, never>,
+): Effect.Effect<never, PropertyFailure, FileSystem.FileSystem | Path.Path> =>
   Effect.flatMap(
     Option.match(candidate, {
       onNone: () => Effect.void,
       onSome: (entry) => appendWhenRecorded(store, entry),
     }),
-    () => die,
+    () => failure,
   )
 
 const refutedCandidate = <G extends Gens>(
@@ -920,82 +959,82 @@ const refutedCandidate = <G extends Gens>(
 
 // A recorded check reports only a falsification or an exhaustion; a pass, or a recorded failure that no longer
 // reproduces (a `ReplayMismatch` the root re-check left standing), reports nothing and the novel draws decide.
-const recordedReport = <G extends Gens, S extends PropertySubject, E, R>(
-  registration: Registration<G, S, E, R>,
+const recordedReport = <G extends Gens, S extends PropertySubject, E, R, EBlock>(
+  registration: Registration<G, S, E, R, EBlock>,
   run: Run<G, S, E, R>,
   budget: Budget,
   checked: Checked<G>,
-): Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, R> =>
+): Effect.Effect<void, PropertyFailure, R> =>
   Match.value(checked.result).pipe(
-    Match.tag('Falsified', (falsified) => dieRefuted(run, budget, checked, falsified, registration.site)),
-    Match.tag('Exhausted', (exhausted) => dieExhausted(run, budget, exhausted, registration.site)),
+    Match.tag('Falsified', (falsified) => failRefuted(run, budget, checked, falsified, registration.site)),
+    Match.tag('Exhausted', (exhausted) => failExhausted(run, budget, exhausted, registration.site)),
     Match.orElse(() => Effect.void),
   )
 
-const settleRecorded = <G extends Gens, S extends PropertySubject, E, R>(
-  registration: Registration<G, S, E, R>,
+const settleRecorded = <G extends Gens, S extends PropertySubject, E, R, EBlock>(
+  registration: Registration<G, S, E, R, EBlock>,
   run: Run<G, S, E, R>,
   budget: Budget,
   checked: Checked<G>,
-): Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, R> =>
+): Effect.Effect<void, PropertyFailure, R> =>
   Option.match(Option.fromNullishOr(violationOf(run, budget, checked)), {
     onNone: () => recordedReport(registration, run, budget, checked),
-    onSome: (violation) => dieWithSite(violation, registration.site),
+    onSome: (violation) => failWithSite(violation, registration.site),
   })
 
-const settleRefuted = <G extends Gens, S extends PropertySubject, E, R>(
-  registration: Registration<G, S, E, R>,
+const settleRefuted = <G extends Gens, S extends PropertySubject, E, R, EBlock>(
+  registration: Registration<G, S, E, R, EBlock>,
   run: Run<G, S, E, R>,
   budget: Budget,
   coverage: CoverageRecorder<G>,
   checked: Checked<G>,
   store: StoreContext,
-): Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, R | FileSystem.FileSystem | Path.Path> =>
+): Effect.Effect<void, PropertyFailure, R | FileSystem.FileSystem | Path.Path> =>
   Match.value(checked.result).pipe(
     Match.tag('Falsified', (falsified) =>
-      appendThenDie(
+      appendThenFail(
         store,
         refutedCandidate(store, budget, checked),
-        dieRefuted(run, budget, checked, falsified, registration.site),
+        failRefuted(run, budget, checked, falsified, registration.site),
       )),
     Match.tag(
       'Exhausted',
-      (exhausted) => appendThenDie(store, Option.none(), dieExhausted(run, budget, exhausted, registration.site)),
+      (exhausted) => appendThenFail(store, Option.none(), failExhausted(run, budget, exhausted, registration.site)),
     ),
     Match.orElse(() => finishPassed(run, budget, coverage, registration.gate, [...store.recorded, budget])),
   )
 
-const settle = <G extends Gens, S extends PropertySubject, E, R>(
-  registration: Registration<G, S, E, R>,
+const settle = <G extends Gens, S extends PropertySubject, E, R, EBlock>(
+  registration: Registration<G, S, E, R, EBlock>,
   run: Run<G, S, E, R>,
   budget: Budget,
   coverage: CoverageRecorder<G>,
   checked: Checked<G>,
   store: StoreContext,
-): Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, R | FileSystem.FileSystem | Path.Path> =>
+): Effect.Effect<void, PropertyFailure, R | FileSystem.FileSystem | Path.Path> =>
   Option.match(Option.fromNullishOr(violationOf(run, budget, checked)), {
     onNone: () => settleRefuted(registration, run, budget, coverage, checked, store),
     onSome: (violation) =>
-      appendThenDie(
+      appendThenFail(
         store,
         nonBooleanEntryOf({ property: store.name, seed: budget.seed, runs: budget.runs }),
-        dieWithSite(violation, registration.site),
+        failWithSite(violation, registration.site),
       ),
   })
 
 const readStoreEntries = (
   file: string,
   site: string | undefined,
-): Effect.Effect<ReadonlyArray<SeedStoreEntry>, never, FileSystem.FileSystem> =>
+): Effect.Effect<ReadonlyArray<SeedStoreEntry>, PropertyFailure, FileSystem.FileSystem> =>
   Effect.flatMap(readStoreLines(file), (lines) => {
     const decoded = decodeStoreLines(file, lines)
-    return Result.isSuccess(decoded) ? Effect.succeed(decoded.success) : dieWithSite(decoded.failure, site)
+    return Result.isSuccess(decoded) ? Effect.succeed(decoded.success) : failWithSite(decoded.failure, site)
   })
 
 const readTaskStore = (
   task: PropertyTask,
   site: string | undefined,
-): Effect.Effect<ReadonlyArray<SeedStoreEntry>, never, FileSystem.FileSystem | Path.Path> =>
+): Effect.Effect<ReadonlyArray<SeedStoreEntry>, PropertyFailure, FileSystem.FileSystem | Path.Path> =>
   Option.match(Option.fromNullishOr(task.filepath), {
     onNone: () => Effect.succeed([]),
     onSome: (testFile) => Effect.flatMap(storeFileOf(testFile), (file) => readStoreEntries(file, site)),
@@ -1005,16 +1044,20 @@ const recordedBudgets = (
   entries: ReadonlyArray<SeedStoreEntry>,
   baseBudget: Budget,
   hash: number,
-): ReadonlyArray<Budget> =>
-  entries.flatMap((stored) =>
-    Option.match(storedReplayEntryOf(stored, hash), {
-      onNone: () => [],
-      onSome: (entry) => [applyReplayEntry(baseBudget, entry)],
-    })
+): Effect.Effect<ReadonlyArray<Budget>, Schema.SchemaError> =>
+  Effect.forEach(
+    entries.flatMap((stored) =>
+      Option.match(storedReplayEntryOf(stored, hash), {
+        onNone: () => [],
+        onSome: (entry) => [entry],
+      })
+    ),
+    (entry) => applyReplayEntry(baseBudget, entry),
+    { concurrency: 1 },
   )
 
-const checkOf = <G extends Gens, S extends PropertySubject, E, R>(
-  registration: Registration<G, S, E, R>,
+const checkOf = <G extends Gens, S extends PropertySubject, E, R, EBlock>(
+  registration: Registration<G, S, E, R, EBlock>,
   arbitrary: Arbitrary.Arbitrary<Values<G>>,
   budget: Budget,
   observe: (values: Values<G>) => void,
@@ -1033,12 +1076,12 @@ const checkOf = <G extends Gens, S extends PropertySubject, E, R>(
   ledger: registration.runtime.ledgerFor(registration.file),
 })
 
-const runRecordedChecks = <G extends Gens, S extends PropertySubject, E, R>(
-  registration: Registration<G, S, E, R>,
+const runRecordedChecks = <G extends Gens, S extends PropertySubject, E, R, EBlock>(
+  registration: Registration<G, S, E, R, EBlock>,
   arbitrary: Arbitrary.Arbitrary<Values<G>>,
   hash: number,
   recorded: ReadonlyArray<Budget>,
-): Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, R> =>
+): Effect.Effect<void, PropertyFailure, R> =>
   Effect.forEach(
     recorded,
     (budget) => {
@@ -1048,37 +1091,37 @@ const runRecordedChecks = <G extends Gens, S extends PropertySubject, E, R>(
     { concurrency: 1, discard: true },
   )
 
-const replayRun = <G extends Gens, S extends PropertySubject, E, R>(
-  registration: Registration<G, S, E, R>,
+const replayRun = <G extends Gens, S extends PropertySubject, E, R, EBlock>(
+  registration: Registration<G, S, E, R, EBlock>,
   baseBudget: Budget,
   arbitrary: Arbitrary.Arbitrary<Values<G>>,
   hash: number,
   entry: PropertyReplay,
   text: string,
-): Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, R | FileSystem.FileSystem | Path.Path> => {
-  const budget = applyReplayEntry(baseBudget, entry)
-  const coverage = makeCoverage(registration.spec.cover, arbitrary, budget.seed, budget.options)
-  const run = checkOf(registration, arbitrary, budget, coverage.observe, hash)
-  return Effect.flatMap(runCheck(run), (checked) =>
-    isReplayMismatch(checked.result)
-      ? dieWithSite(
-        ReplayNoLongerReproduces.make({ property: propertyRunOf(run, budget), replay: text }),
-        registration.site,
-      )
-      : settle(registration, run, budget, coverage, checked, noStore(registration.name)))
-}
+): Effect.Effect<void, PropertyFailure, R | FileSystem.FileSystem | Path.Path> =>
+  Effect.flatMap(applyReplayEntry(baseBudget, entry), (budget) => {
+    const coverage = makeCoverage(registration.spec.cover, arbitrary, budget.seed, budget.options)
+    const run = checkOf(registration, arbitrary, budget, coverage.observe, hash)
+    return Effect.flatMap(runCheck(run), (checked) =>
+      isReplayMismatch(checked.result)
+        ? failWithSite(
+          ReplayNoLongerReproduces.make({ property: propertyRunOf(run, budget), replay: text }),
+          registration.site,
+        )
+        : settle(registration, run, budget, coverage, checked, noStore(registration.name)))
+  })
 
-const storeRun = <G extends Gens, S extends PropertySubject, E, R>(
-  registration: Registration<G, S, E, R>,
+const storeRun = <G extends Gens, S extends PropertySubject, E, R, EBlock>(
+  registration: Registration<G, S, E, R, EBlock>,
   task: PropertyTask,
   baseBudget: Budget,
   arbitrary: Arbitrary.Arbitrary<Values<G>>,
   hash: number,
-): Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, R | FileSystem.FileSystem | Path.Path> =>
+): Effect.Effect<void, PropertyFailure, R | FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function*() {
     const entries = yield* readTaskStore(task, registration.site)
     const existing = entriesForProperty(entries, task.identity.name)
-    const recorded = recordedBudgets(existing, baseBudget, hash)
+    const recorded = yield* recordedBudgets(existing, baseBudget, hash)
     yield* runRecordedChecks(registration, arbitrary, hash, recorded)
     const coverage = makeCoverage(registration.spec.cover, arbitrary, baseBudget.seed, baseBudget.options)
     const run = checkOf(registration, arbitrary, baseBudget, coverage.observe, hash)
@@ -1104,19 +1147,21 @@ const propertyPlatform = Layer.unwrap(
 )
 
 // A test that provides `PropertyConfig` itself runs under its settings; every other run reads its environment.
-const settingsFromEnvironment: Effect.Effect<PropertySettings> = Effect.service(PropertyConfig).pipe(
-  Effect.provide(PropertyConfig.layer),
-  Effect.orDie,
-)
+const settingsFromEnvironment: Effect.Effect<PropertySettings, PropertyConfigInvalid> = Effect.service(PropertyConfig)
+  .pipe(
+    Effect.provide(PropertyConfig.layer),
+    Effect.mapError((cause) => PropertyConfigInvalid.make({ cause })),
+  )
 
-const propertySettings: Effect.Effect<PropertySettings> = Effect.serviceOption(PropertyConfig).pipe(
-  Effect.flatMap((provided) =>
-    Option.match(provided, {
-      onSome: (settings): Effect.Effect<PropertySettings> => Effect.succeed(settings),
-      onNone: () => settingsFromEnvironment,
-    })
-  ),
-)
+const propertySettings: Effect.Effect<PropertySettings, PropertyConfigInvalid> = Effect.serviceOption(PropertyConfig)
+  .pipe(
+    Effect.flatMap((provided) =>
+      Option.match(provided, {
+        onSome: (settings): Effect.Effect<PropertySettings, PropertyConfigInvalid> => Effect.succeed(settings),
+        onNone: () => settingsFromEnvironment,
+      })
+    ),
+  )
 
 const budgetedTask = (task: PropertyTask, settings: PropertySettings): PropertyTask => ({
   ...task,
@@ -1137,16 +1182,16 @@ const metered = (meter: DrawMeter | undefined) => <A, E, R>(self: Effect.Effect<
     ? self
     : self.pipe(Effect.ensuring(finish(meter)), Effect.provideService(PropertyDrawMeter, meter))
 
-const program = <G extends Gens, S extends PropertySubject, E, R>(
-  registration: Registration<G, S, E, R>,
+const program = <G extends Gens, S extends PropertySubject, E, R, EBlock>(
+  registration: Registration<G, S, E, R, EBlock>,
   task: PropertyTask,
-): Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, R> =>
+): Effect.Effect<void, PropertyFailure, R> =>
   Effect.provide(
     Effect.gen(function*() {
       const settings = yield* propertySettings
       const budgeted = budgetedTask(task, settings)
       const fresh = (yield* Random.nextInt) >>> 0
-      const baseBudget = resolveBudget(registration.name, registration.spec, budgeted, fresh, settings)
+      const baseBudget = yield* resolveBudget(registration.name, registration.spec, budgeted, fresh, settings)
       meterRun(task.meter, {
         property: registration.name,
         tier: settings.tier,
@@ -1154,20 +1199,24 @@ const program = <G extends Gens, S extends PropertySubject, E, R>(
         seed: baseBudget.seed,
       })
       const hash = identityHash(task.identity)
-      const replayText = settings.replay
-      const entry = Option.getOrUndefined(yield* replayEntryOf(replayText, hash, registration.site))
       const arbitrary = arbitraryOf(registration.spec.of, baseBudget.options, registration.spec.matchingFields)
-      yield* Option.match(Option.fromNullishOr(entry), {
+      const selected = Option.match(settings.replay, {
         onNone: () => storeRun(registration, budgeted, baseBudget, arbitrary, hash),
-        onSome: (replay) => replayRun(registration, baseBudget, arbitrary, hash, replay, Option.getOrThrow(replayText)),
+        onSome: (text) =>
+          Effect.flatMap(replayEntryOf(text, hash, registration.site), (entry) =>
+            Option.match(entry, {
+              onNone: () => storeRun(registration, budgeted, baseBudget, arbitrary, hash),
+              onSome: (replay) => replayRun(registration, baseBudget, arbitrary, hash, replay, text),
+            })),
       })
+      yield* selected
     }).pipe(metered(task.meter)),
     propertyPlatform,
   )
 
-const programOf = <G extends Gens, S extends PropertySubject, E, R>(
-  registration: Registration<G, S, E, R>,
-): (task: PropertyTask) => Effect.Effect<void, Cause.Cause<NonBooleanVerdict>, never> =>
+const programOf = <G extends Gens, S extends PropertySubject, E, R, EBlock>(
+  registration: Registration<G, S, E, R, EBlock>,
+): (task: PropertyTask) => Effect.Effect<void, PropertyFailure | EBlock, never> =>
 (task) => {
   if (registration.exempt !== undefined) {
     registration.runtime.ledgerFor(registration.file).recordExempt(registration.exempt.name, registration.exempt.kind)
@@ -1183,7 +1232,7 @@ const isSelfModel = <G extends Gens, A>(subject: LawSubject<G, A>, oracle: LawSu
  *
  * @internal
  */
-export const makeProperty = <R>(runtime: PropertyRuntime<R>): PropApi<R> => {
+export const makeProperty = <R, EBlock>(runtime: PropertyRuntime<R, EBlock>): PropApi<R> => {
   const body = <G extends Gens, S extends PropertySubject, E>(
     name: string,
     spec: PropertySpec<G, S, number>,
@@ -1195,10 +1244,10 @@ export const makeProperty = <R>(runtime: PropertyRuntime<R>): PropApi<R> => {
     const site = callFrame()
     const refusal = invalidCoverageOf(name, spec.cover)
     if (Option.isSome(refusal)) {
-      runtime.register(name, () => dieWithSite(refusal.value, site))
+      runtime.register(name, () => failWithSite(refusal.value, site))
       return
     }
-    const registration: Registration<G, S, E, R> = {
+    const registration: Registration<G, S, E, R, EBlock> = {
       runtime,
       name,
       spec,
@@ -1214,7 +1263,7 @@ export const makeProperty = <R>(runtime: PropertyRuntime<R>): PropApi<R> => {
 
   const refuseSelfModel = (name: string): void => {
     const site = callFrame()
-    runtime.register(name, (_task) => dieWithSite(SelfModelLaw.make({ law: name, site: site ?? null }), site))
+    runtime.register(name, (_task) => failWithSite(SelfModelLaw.make({ law: name, site: site ?? null }), site))
   }
 
   const judged = <

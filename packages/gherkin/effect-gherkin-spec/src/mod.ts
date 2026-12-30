@@ -15,6 +15,7 @@ export type {
   Stage,
   StepCheck,
   StepText,
+  ThenCheckRefused,
   ThenStage,
   VitestTaskContext,
   WhenStage,

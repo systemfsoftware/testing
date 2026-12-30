@@ -46,18 +46,27 @@ const drawnSequences = <C>(
   sequences: number,
   operations: number,
   seed: number,
-): Effect.Effect<ReadonlyArray<ReadonlyArray<C>>> => {
+): Effect.Effect<ReadonlyArray<ReadonlyArray<C>>, ModelError> => {
   const sequence = Arbitrary.array(Arbitrary.schema(commands), { minLength: operations, maxLength: operations })
-  return Effect.orDie(Arbitrary.sampleEffect(sequence, { count: sequences, seed }))
+  return Effect.mapError(
+    Arbitrary.sampleEffect(sequence, { count: sequences, seed }),
+    (error) =>
+      ModelError.make({
+        problem: 'sequence-generation-failed',
+        detail: 'drawing command sequences from the command Schema failed',
+        cause: error,
+      }),
+  )
 }
 
 const stateFits = <S>(state: Schema.Codec<S>, initial: S): Effect.Effect<void, ModelError> =>
   Effect.mapError(
     Schema.decodeUnknownEffect(state)(initial),
-    () =>
+    (error) =>
       ModelError.make({
         problem: 'state-schema-mismatch',
         detail: 'the model initial state does not satisfy the declared state Schema',
+        cause: error,
       }),
   ).pipe(Effect.asVoid)
 

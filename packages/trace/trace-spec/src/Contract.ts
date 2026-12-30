@@ -1,5 +1,6 @@
+import { Failure } from '@systemfsoftware/effect-machine'
 import type { Taxonomy } from '@systemfsoftware/trace-taxonomy'
-import type { Asserted, Check, Expect } from '@systemfsoftware/vitest'
+import type { Asserted, Expect } from '@systemfsoftware/vitest'
 import { callFrameOutside, withRaisingFrame } from '@systemfsoftware/vitest/failure'
 import { Effect, FileSystem, Match, Option, Predicate } from 'effect'
 import { dual } from 'effect/Function'
@@ -133,8 +134,11 @@ const dumpOf = (
     onNone: () => Effect.succeed(null),
     onSome: (rendered) =>
       Effect.map(
-        Effect.option(
-          FailureDump.write({ ...observed, conjunct: verdict.conjunct, report: rendered, name: options?.dumpName }),
+        Failure.bestEffortOr('write trace failure dump', Option.none<string>())(
+          FailureDump.write({ ...observed, conjunct: verdict.conjunct, report: rendered, name: options?.dumpName })
+            .pipe(
+              Effect.asSome,
+            ),
         ),
         Option.getOrNull,
       ),
@@ -207,10 +211,10 @@ const verdictCheckWith = <Input, Output, E, R>(
   expect: Expect,
   judgment: Judgment<Input, Output>,
   frame: string | undefined,
-): Check => {
+): Effect.Effect<void, BreakFailure, Asserted> => {
   const finding = reportOf(self.relation.id, judgment)
   return finding.verdict === 'Break'
-    ? Effect.die(withRaisingFrame(failureOfReport(finding), frame))
+    ? Effect.fail(withRaisingFrame(failureOfReport(finding), frame))
     : expect(finding, finding.report).toEqual(held)
 }
 
@@ -218,7 +222,7 @@ const verdictCheckImpl = <Input, Output, E, R>(
   self: Contract<Input, Output, E, R>,
   expect: Expect,
   judgment: Judgment<Input, Output>,
-): Check => verdictCheckWith(self, expect, judgment, callFrame())
+): Effect.Effect<void, BreakFailure, Asserted> => verdictCheckWith(self, expect, judgment, callFrame())
 
 /**
  * The one check a judgement makes: it passes only when the relation held, and its message is the report, so a
@@ -228,12 +232,12 @@ export const verdictCheck: {
   <Input, Output, E, R>(
     expect: Expect,
     judgment: Judgment<Input, Output>,
-  ): (self: Contract<Input, Output, E, R>) => Check
+  ): (self: Contract<Input, Output, E, R>) => Effect.Effect<void, BreakFailure, Asserted>
   <Input, Output, E, R>(
     self: Contract<Input, Output, E, R>,
     expect: Expect,
     judgment: Judgment<Input, Output>,
-  ): Check
+  ): Effect.Effect<void, BreakFailure, Asserted>
 } = dual(3, verdictCheckImpl)
 
 const checkDual = <Input, Output, E, R>(
@@ -241,7 +245,7 @@ const checkDual = <Input, Output, E, R>(
   expect: Expect,
   input: Input,
   options?: CheckOptions,
-): Effect.Effect<void, JudgeFailure<E>, Asserted | Services<R>> => {
+): Effect.Effect<void, JudgeFailure<E> | BreakFailure, Asserted | Services<R>> => {
   const frame = callFrame()
   return Effect.flatMap(judgeDual(self, input, options), (judgment) => verdictCheckWith(self, expect, judgment, frame))
 }
@@ -257,11 +261,11 @@ export const check: {
     options?: CheckOptions,
   ): <Output, E, R>(
     self: Contract<Input, Output, E, R>,
-  ) => Effect.Effect<void, JudgeFailure<E>, Asserted | Services<R>>
+  ) => Effect.Effect<void, JudgeFailure<E> | BreakFailure, Asserted | Services<R>>
   <Input, Output, E, R>(
     self: Contract<Input, Output, E, R>,
     expect: Expect,
     input: Input,
     options?: CheckOptions,
-  ): Effect.Effect<void, JudgeFailure<E>, Asserted | Services<R>>
+  ): Effect.Effect<void, JudgeFailure<E> | BreakFailure, Asserted | Services<R>>
 } = dual((args: IArguments) => isContract(args[0]), checkDual)

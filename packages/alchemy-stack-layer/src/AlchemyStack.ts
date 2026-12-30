@@ -73,7 +73,7 @@ const checkoutStage = (name: string) =>
     Option.match(Option.filter(configured, (stage) => stage !== ''), {
       onNone: () => worktreeOrUserStage,
       onSome: Effect.succeed,
-    })).pipe(Effect.mapError(() => StageUnresolved.make({ stack: name })))
+    })).pipe(Effect.mapError((cause) => StageUnresolved.make({ stack: name, cause })))
 
 const stageOfRunningFile = (name: string) =>
   Effect.flatMap(TestFile, (file) =>

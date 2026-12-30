@@ -1,4 +1,4 @@
-import { Workflow } from '@systemfsoftware/effect-cell-types'
+import { Workflow } from '@systemfsoftware/effect-machine'
 import { Match, Option, Schema } from 'effect'
 import * as Result from 'effect/Result'
 import { SpanRecord } from './TraceGraph.schema.js'
@@ -82,6 +82,7 @@ const decide = (command: JudgeTempoAnswer): Result.Result<TempoAnswerDecision, n
   )
 
 export const judgeTempoAnswer = Workflow.make({
+  name: 'trace.judge_tempo_answer',
   command: JudgeTempoAnswer,
   decision: TempoAnswerDecision,
   error: Schema.Never,

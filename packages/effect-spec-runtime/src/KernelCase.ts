@@ -39,10 +39,10 @@ export interface LiveCase {
  * schedule, exploration is marked, and the scenario body runs under the
  * kernel's test clock inside a scope the run owns.
  */
-const exploredCase = <B, E, R, RIn extends Scope.Scope>(
+const exploredCase = <B, E, EEnv, R, RIn extends Scope.Scope>(
   body: Effect.Effect<B, E, R | RIn | Scope.Scope>,
-  env: Layer.Layer<R, never, RIn>,
-): Effect.Effect<B, E, Scope.Scope> =>
+  env: Layer.Layer<R, EEnv, RIn>,
+): Effect.Effect<B, E | EEnv, Scope.Scope> =>
   Effect.gen(function*() {
     const built = yield* Layer.build(env)
     yield* Kernel.beginExploration
@@ -62,19 +62,22 @@ const caseScope = Effect.scoped
  * zero-preemption schedule), the scenario body runs after it.
  */
 export const caseProgram: {
-  <B, E, R, RIn extends Scope.Scope>(
-    env: Layer.Layer<R, never, RIn>,
-  ): (body: Effect.Effect<B, E, R | RIn | Scope.Scope>) => Effect.Effect<B, E>
-  <B, E, R, RIn extends Scope.Scope>(
+  <B, E, EEnv, R, RIn extends Scope.Scope>(
+    env: Layer.Layer<R, EEnv, RIn>,
+  ): (
     body: Effect.Effect<B, E, R | RIn | Scope.Scope>,
-    env: Layer.Layer<R, never, RIn>,
-  ): Effect.Effect<B, E>
+  ) => Effect.Effect<B, E | EEnv | Kernel.TestClock.TestClockOutsideKernel>
+  <B, E, EEnv, R, RIn extends Scope.Scope>(
+    body: Effect.Effect<B, E, R | RIn | Scope.Scope>,
+    env: Layer.Layer<R, EEnv, RIn>,
+  ): Effect.Effect<B, E | EEnv | Kernel.TestClock.TestClockOutsideKernel>
 } = dual(
   (args: IArguments): boolean => args.length === 2 && Effect.isEffect(args[0]),
-  <B, E, R, RIn extends Scope.Scope>(
+  <B, E, EEnv, R, RIn extends Scope.Scope>(
     body: Effect.Effect<B, E, R | RIn | Scope.Scope>,
-    env: Layer.Layer<R, never, RIn>,
-  ): Effect.Effect<B, E> => caseScope(Effect.provide(exploredCase(body, env), Kernel.TestClock.layer)),
+    env: Layer.Layer<R, EEnv, RIn>,
+  ): Effect.Effect<B, E | EEnv | Kernel.TestClock.TestClockOutsideKernel> =>
+    caseScope(Effect.provide(exploredCase(body, env), Kernel.TestClock.layer)),
 )
 
 /** Announces a live case with its reason, which is how the run report lists it. */
@@ -107,11 +110,11 @@ const announce = (
  * the scenario body runs under them; the live-clock runner provides the
  * scope.
  */
-const announcedCase = <B, E, R, RIn extends Scope.Scope>(
+const announcedCase = <B, E, EEnv, R, RIn extends Scope.Scope>(
   body: Effect.Effect<B, E, R | RIn | Scope.Scope>,
-  env: Layer.Layer<R, never, RIn>,
+  env: Layer.Layer<R, EEnv, RIn>,
   reason: string,
-): Effect.Effect<B, E, Scope.Scope> =>
+): Effect.Effect<B, E | EEnv, Scope.Scope> =>
   Effect.gen(function*() {
     const built = yield* Layer.build(env)
     yield* announceLive(reason)
@@ -124,22 +127,22 @@ const announcedCase = <B, E, R, RIn extends Scope.Scope>(
  * provides the case scope.
  */
 export const liveCase: {
-  <B, E, R, RIn extends Scope.Scope>(
-    env: Layer.Layer<R, never, RIn>,
+  <B, E, EEnv, R, RIn extends Scope.Scope>(
+    env: Layer.Layer<R, EEnv, RIn>,
     reason: string,
-  ): (body: Effect.Effect<B, E, R | RIn | Scope.Scope>) => Effect.Effect<B, E, Scope.Scope>
-  <B, E, R, RIn extends Scope.Scope>(
+  ): (body: Effect.Effect<B, E, R | RIn | Scope.Scope>) => Effect.Effect<B, E | EEnv, Scope.Scope>
+  <B, E, EEnv, R, RIn extends Scope.Scope>(
     body: Effect.Effect<B, E, R | RIn | Scope.Scope>,
-    env: Layer.Layer<R, never, RIn>,
+    env: Layer.Layer<R, EEnv, RIn>,
     reason: string,
-  ): Effect.Effect<B, E, Scope.Scope>
+  ): Effect.Effect<B, E | EEnv, Scope.Scope>
 } = dual(
   (args: IArguments): boolean => args.length === 3 && Effect.isEffect(args[0]),
-  <B, E, R, RIn extends Scope.Scope>(
+  <B, E, EEnv, R, RIn extends Scope.Scope>(
     body: Effect.Effect<B, E, R | RIn | Scope.Scope>,
-    env: Layer.Layer<R, never, RIn>,
+    env: Layer.Layer<R, EEnv, RIn>,
     reason: string,
-  ): Effect.Effect<B, E, Scope.Scope> => announcedCase(body, env, reason),
+  ): Effect.Effect<B, E | EEnv, Scope.Scope> => announcedCase(body, env, reason),
 )
 
 interface Schedule {
@@ -438,7 +441,7 @@ if (import.meta.vitest !== void 0) {
       yield* Effect.forEach(fibers, Fiber.join, { discard: true })
     })
 
-  const offeredIn = (program: Effect.Effect<void>): Promise<ReadonlyArray<number>> => {
+  const offeredIn = <E>(program: Effect.Effect<void, E>): Promise<ReadonlyArray<number>> => {
     const offered: Array<number> = []
     const record = (choice: Kernel.Choice): undefined => {
       offered.push(choice.index)

@@ -1,5 +1,6 @@
 import { Kernel } from '@systemfsoftware/effect-sim-kernel'
 import { Arbitrary, Effect, Equal, Exit, Fiber, Hash, Layer, Predicate, Schema } from 'effect'
+import type { ConfigError } from 'effect/Config'
 import { dual } from 'effect/Function'
 
 import { type Operation, type Recording, recording as makeRecording } from './history.js'
@@ -42,11 +43,19 @@ const isStructural = <S>(initial: S): boolean => isObject(initial) ? hashEquival
 const declaredState = <S>(state: Schema.Codec<S>, initial: S): Effect.Effect<void, ModelError> =>
   Effect.mapError(
     Schema.decodeUnknownEffect(state)(initial),
-    () => modelError('state-schema-mismatch', 'the model initial state does not satisfy the declared state Schema'),
+    (error) =>
+      modelError(
+        'state-schema-mismatch',
+        'the model initial state does not satisfy the declared state Schema',
+        error,
+      ),
   ).pipe(Effect.asVoid)
 
-const modelError = (problem: 'state-schema-mismatch' | 'state-not-structural', detail: string): ModelError =>
-  ModelError.make({ problem, detail })
+const modelError = (
+  problem: 'state-schema-mismatch' | 'state-not-structural' | 'sequence-generation-failed',
+  detail: string,
+  cause?: Schema.SchemaError | Arbitrary.SampleError,
+): ModelError => ModelError.make({ problem, detail, ...(cause === undefined ? {} : { cause }) })
 
 /** Rejects a model at definition, before any run (R6: the state must be a structural Schema value). */
 const validated = <C, S, R>(model: Model<C, S, R>): Effect.Effect<void, ModelError> =>
@@ -66,9 +75,13 @@ const generatedCommands = <C>(
   fibers: number,
   operations: number,
   seed: number,
-): Effect.Effect<ReadonlyArray<ReadonlyArray<C>>> => {
+): Effect.Effect<ReadonlyArray<ReadonlyArray<C>>, ModelError> => {
   const sequence = Arbitrary.array(Arbitrary.schema(commands), { minLength: operations, maxLength: operations })
-  return Effect.orDie(Arbitrary.sampleEffect(sequence, { count: fibers, seed }))
+  return Effect.mapError(
+    Arbitrary.sampleEffect(sequence, { count: fibers, seed }),
+    (error) =>
+      modelError('sequence-generation-failed', 'drawing command sequences from the command Schema failed', error),
+  )
 }
 
 const issuedCommands = <C, R, E, REnv>(
@@ -133,21 +146,17 @@ const searchOptionsOf = <C, S, R, E, REnv>(
   isFailure: failsWhen(specification.model),
 })
 
-const searchedOutcome = <C, S, R, E, REnv>(
+const searchedWith = <C, S, R, E, REnv>(
   specification: Specification<C, S, R, E, REnv>,
   implementation: Layer.Layer<REnv, E>,
   assignments: ReadonlyArray<ReadonlyArray<C>>,
+  preemptions: number | undefined,
 ): Effect.Effect<Kernel.SearchReport<ReadonlyArray<Operation<C, R>>, E>> =>
-  Kernel.currentPreemptionsFor(specification.preemptions).pipe(
-    Effect.orDie,
-    Effect.flatMap((preemptions) =>
-      Effect.promise(() =>
-        Kernel.search(
-          provided(specification, implementation, assignments),
-          searchOptionsOf(specification, preemptions),
-        )
-      )
-    ),
+  Effect.promise(() =>
+    Kernel.search(
+      provided(specification, implementation, assignments),
+      searchOptionsOf(specification, preemptions),
+    )
   )
 
 const deviationsOf = <C, R, X>(result: Kernel.RunResult<ReadonlyArray<Operation<C, R>>, X>): number =>
@@ -222,9 +231,10 @@ const minimizedOf = <C, S, R, E, REnv>(
 const stillFailsWith = <C, S, R, E, REnv>(
   specification: Specification<C, S, R, E, REnv>,
   implementation: Layer.Layer<REnv, E>,
+  preemptions: number | undefined,
 ): (candidate: ReadonlyArray<Draw<C>>) => Promise<boolean> =>
 (candidate) =>
-  Effect.runPromise(searchedOutcome(specification, implementation, unflattened(candidate))).then(
+  Effect.runPromise(searchedWith(specification, implementation, unflattened(candidate), preemptions)).then(
     (searched) => searched.failures.length > 0,
   )
 
@@ -232,8 +242,11 @@ const shrunkCommands = <C, S, R, E, REnv>(
   specification: Specification<C, S, R, E, REnv>,
   implementation: Layer.Layer<REnv, E>,
   assignments: ReadonlyArray<ReadonlyArray<C>>,
+  preemptions: number | undefined,
 ): Effect.Effect<ReadonlyArray<Draw<C>>> =>
-  Effect.promise(() => Kernel.shrinkCommands(flattened(assignments), stillFailsWith(specification, implementation)))
+  Effect.promise(() =>
+    Kernel.shrinkCommands(flattened(assignments), stillFailsWith(specification, implementation, preemptions))
+  )
 
 const minimizedReport = <C, S, R, E, REnv>(
   specification: Specification<C, S, R, E, REnv>,
@@ -278,11 +291,12 @@ const shrunkReport = <C, S, R, E, REnv>(
   specification: Specification<C, S, R, E, REnv>,
   implementation: Layer.Layer<REnv, E>,
   assignments: ReadonlyArray<ReadonlyArray<C>>,
+  preemptions: number | undefined,
 ): Effect.Effect<Report<C, R>> =>
   Effect.flatMap(
-    shrunkCommands(specification, implementation, assignments),
+    shrunkCommands(specification, implementation, assignments, preemptions),
     (reduced) =>
-      Effect.flatMap(searchedOutcome(specification, implementation, unflattened(reduced)), (searched) =>
+      Effect.flatMap(searchedWith(specification, implementation, unflattened(reduced), preemptions), (searched) =>
         reducedSearchReport(specification, implementation, unflattened(reduced), searched, searched.bound)),
   )
 
@@ -302,11 +316,12 @@ const reportedFailures = <C, S, R, E, REnv>(
   assignments: ReadonlyArray<ReadonlyArray<C>>,
   failures: ReadonlyArray<Kernel.SearchFailure<ReadonlyArray<Operation<C, R>>, E>>,
   bound: Kernel.Bound,
+  preemptions: number | undefined,
 ): Effect.Effect<Report<C, R>> => {
   const first = failures[0]
   return first === undefined
     ? Effect.succeed(passing(bound))
-    : shrunkReport(specification, implementation, assignments)
+    : shrunkReport(specification, implementation, assignments, preemptions)
 }
 
 const reportedOutcome = <C, S, R, E, REnv>(
@@ -314,41 +329,46 @@ const reportedOutcome = <C, S, R, E, REnv>(
   implementation: Layer.Layer<REnv, E>,
   assignments: ReadonlyArray<ReadonlyArray<C>>,
   searched: Kernel.SearchReport<ReadonlyArray<Operation<C, R>>, E>,
+  preemptions: number | undefined,
 ): Effect.Effect<Report<C, R>> => {
   const exhausted = overBudgetOf(searched)
   if (exhausted !== undefined) {
     return Effect.succeed(overBudget(exhausted.bound))
   }
-  return reportedFailures(specification, implementation, assignments, searched.failures, searched.bound)
+  return reportedFailures(specification, implementation, assignments, searched.failures, searched.bound, preemptions)
 }
 
 const checkImpl = <C, S, R, E, REnv>(
   implementation: Layer.Layer<REnv, E>,
   specification: Specification<C, S, R, E, REnv>,
-): Effect.Effect<Report<C, R>, ModelError> =>
-  Effect.flatMap(validated(specification.model), () =>
-    Effect.flatMap(
-      generatedCommands(
-        specification.commands,
-        specification.fibers,
-        specification.operations,
-        specification.seed ?? 0,
-      ),
-      (assignments) =>
+): Effect.Effect<Report<C, R>, ModelError | ConfigError> =>
+  Effect.flatMap(
+    Kernel.currentPreemptionsFor(specification.preemptions),
+    (preemptions) =>
+      Effect.flatMap(validated(specification.model), () =>
         Effect.flatMap(
-          searchedOutcome(specification, implementation, assignments),
-          (searched) => reportedOutcome(specification, implementation, assignments, searched),
-        ),
-    ))
+          generatedCommands(
+            specification.commands,
+            specification.fibers,
+            specification.operations,
+            specification.seed ?? 0,
+          ),
+          (assignments) =>
+            Effect.flatMap(
+              searchedWith(specification, implementation, assignments, preemptions),
+              (searched) => reportedOutcome(specification, implementation, assignments, searched, preemptions),
+            ),
+        )),
+  )
 
 export const linearizable: {
   <C, S, R, E, REnv>(
     implementation: Layer.Layer<REnv, E>,
     specification: Specification<C, S, R, E, REnv>,
-  ): Effect.Effect<Report<C, R>, ModelError>
+  ): Effect.Effect<Report<C, R>, ModelError | ConfigError>
   <C, S, R, E, REnv>(
     specification: Specification<C, S, R, E, REnv>,
-  ): (implementation: Layer.Layer<REnv, E>) => Effect.Effect<Report<C, R>, ModelError>
+  ): (implementation: Layer.Layer<REnv, E>) => Effect.Effect<Report<C, R>, ModelError | ConfigError>
 } = dual(2, checkImpl)
 
 const finishedBefore = <C, R>(before: Operation<C, R>, after: Operation<C, R>): boolean => {

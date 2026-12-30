@@ -22,15 +22,15 @@
   "scripts": {
     "clean": "rimraf dist",
     "build": "tsdown -l warn && pnpm api:check",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && tstyche",
     "test": "vitest run",
+    "test:types": "tstyche",
     "mutation": "stryker run",
     "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; effect-tsgo oxlint . --format=${f:-default}",
     "api:check": "api-extractor-quiet run",
     "api:update": "api-extractor run --local"
   },
   "dependencies": {
-    "@systemfsoftware/effect-cell-types": "^12.2.7",
     "@systemfsoftware/effect-sim-kernel": "workspace:^",
     "@systemfsoftware/vitest": "workspace:^",
     "effect": "catalog:",
@@ -40,7 +40,7 @@
     "@microsoft/api-extractor": "catalog:",
     "@systemfsoftware/effect-gherkin-spec": "workspace:^",
     "@systemfsoftware/effect-spec-runtime": "workspace:^",
-    "@systemfsoftware/oxlint-config-recommended": "^10.0.2",
+    "@systemfsoftware/oxlint-config-recommended": "11.0.0-beta.9",
     "@systemfsoftware/stryker-config": "workspace:^",
     "@systemfsoftware/stryker-js": "link:../../../.stryker/@systemfsoftware/stryker-js",
     "@systemfsoftware/tsconfig": "^2.3.2",
@@ -50,6 +50,7 @@
     "oxlint": "catalog:oxlint",
     "rimraf": "catalog:",
     "tsdown": "catalog:",
+    "tstyche": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

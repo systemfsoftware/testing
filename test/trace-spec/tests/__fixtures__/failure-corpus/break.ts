@@ -38,10 +38,10 @@ const chargeBeneathSettlement = Contract.of(FulfillmentTaxonomy)
 
 const services = Layer.merge(ObservationWindow.make('trace-spec').layer, memoryTraceFileSystem)
 
-const program: RecordedRun<void, Contract.JudgeFailure<never>> = (checks) =>
+const program: RecordedRun<void, Contract.JudgeFailure<never> | Contract.BreakFailure> = (checks) =>
   Contract.check(chargeBeneathSettlement, checks.expect, { orderId: 'order-7' }).pipe(Effect.provide(services))
 
-export const traceBreak: CorpusFixture<Contract.JudgeFailure<never>> = {
+export const traceBreak: CorpusFixture<Contract.JudgeFailure<never> | Contract.BreakFailure> = {
   name: 'a trace break',
   defectFile,
   raisingFile: defectFile,

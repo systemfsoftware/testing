@@ -6,14 +6,18 @@ import type {
   GivenStage,
   InitialStage,
   StepError,
+  ThenCheckRefused,
   ThenStage,
   WhenStage,
 } from '@systemfsoftware/effect-gherkin-spec'
+import type { Check } from '@systemfsoftware/vitest'
 import type { Asserted } from '@systemfsoftware/vitest/integration'
 import { Effect } from 'effect'
 import { describe, expect, it } from 'tstyche'
 
 declare const Feature: FeatureFn
+declare const effectCheck: Effect.Effect<void, 'refused', Asserted>
+declare const plainCheck: Check
 
 describe('BDD Stage Transitions and Scenario Conformance', () => {
   describe('Stage Progression and Scope Identity Laws', () => {
@@ -123,6 +127,31 @@ describe('BDD Stage Transitions and Scenario Conformance', () => {
       expect<AssertionStateRefused>().type.toBe<
         '✗ a second assertion step on the same state. Assert it once in one Then: Then(text)((s, expect) => expect({ a: s.a, b: s.b }).toEqual({...})).'
       >()
+    })
+
+    it('Should_RefuseAnAssertionBody_When_ItsEffectNeverRequiresAsserted', () => {
+      const givenPipeline = Gherkin.Do.pipe(
+        Given('setup')('seed', () => Effect.succeed(1)),
+      )
+      expect<ThenCheckRefused>().type.toBe<
+        '✗ a Then, And or But body never checks anything. Return a check from expect, or an Effect that answers with one (Effect<Check, E, R>), or runs one (Effect<void, E, Asserted>, such as reportCheck).'
+      >()
+      expect(Then('void work')(() => Effect.void)).type.not.toBeCallableWith(givenPipeline)
+      expect(Then('failing work without check')(() => Effect.fail('no check'))).type.not.toBeCallableWith(givenPipeline)
+      expect(And('void work')(() => Effect.void)).type.not.toBeCallableWith(givenPipeline)
+      expect(But('void work')(() => Effect.void)).type.not.toBeCallableWith(givenPipeline)
+    })
+
+    it('Should_AcceptAssertionBodies_When_DirectCheckOrEffectRequiringAssertedReturned', () => {
+      const givenPipeline = Gherkin.Do.pipe(
+        Given('setup')('seed', () => Effect.succeed(1)),
+      )
+      expect(Then('direct check')((_s, exp) => exp(1).toBe(1))).type.toBeCallableWith(givenPipeline)
+      expect(Then('effect check')(() => effectCheck)).type.toBeCallableWith(givenPipeline)
+      expect(Then('mapped check')(() => Effect.as(Effect.succeed(1), plainCheck))).type.toBeCallableWith(givenPipeline)
+      expect(And('effect and')(() => effectCheck)).type.toBeCallableWith(
+        givenPipeline.pipe(Then('first')((s, exp) => exp(s.seed).toBe(1))),
+      )
     })
   })
 
