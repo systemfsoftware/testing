@@ -1,10 +1,4 @@
-import { Effect, Latch, PubSub, Semaphore } from 'effect'
-
-export const semaphoreProgram: Effect.Effect<void> = Effect.gen(function*() {
-  const gate = yield* Semaphore.make(1)
-  yield* Semaphore.take(gate, 1)
-  yield* Semaphore.release(gate, 1)
-})
+import { Effect, Latch, PubSub } from 'effect'
 
 export const latchProgram: Effect.Effect<void> = Effect.gen(function*() {
   const latch = yield* Latch.make(false)

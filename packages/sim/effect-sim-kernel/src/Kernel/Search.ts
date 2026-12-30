@@ -59,7 +59,6 @@ type RunOptionsLike = {
 const PRIMITIVES: Record<string, UnobservedPrimitive> = {
   Queue: 'Queue',
   PubSub: 'PubSub',
-  Semaphore: 'Semaphore',
   Latch: 'Latch',
   'Scope finalizer': 'Scope finalizer',
 }
@@ -72,8 +71,16 @@ const DEFAULT_PREEMPTIONS = 2
 
 const DEFAULT_MAX_SCHEDULES = 100_000
 
+const QUEUE_TRIM_AT = 1024
+
+interface PathNode {
+  readonly parent: PathNode | undefined
+  readonly decision: Decision
+  readonly length: number
+}
+
 interface Schedule {
-  readonly path: ReadonlyArray<Decision>
+  readonly path: PathNode | undefined
   readonly used: number
 }
 
@@ -86,12 +93,12 @@ interface Observed<A, E> {
 interface SearchState<A, E> {
   readonly program: Effect.Effect<A, E>
   /** Pending schedules, earliest deviation first, drained from `head`. */
-  readonly queue: Array<Schedule>
+  readonly queue: Array<Schedule | undefined>
   head: number
   schedules: number
   fibers: number
   operations: number
-  readonly collected: Array<string>
+  readonly collected: Set<string>
   readonly preemptions: number
   readonly maxSchedules: number
   readonly isFailure: (result: RunResult<A, E>) => boolean
@@ -109,12 +116,12 @@ const pruneOf = (options: SearchOptions<never, never>): boolean => options.prune
 
 const searchState = <A, E>(program: Effect.Effect<A, E>, options: SearchOptions<A, E>): SearchState<A, E> => ({
   program,
-  queue: [{ path: [], used: 0 }],
+  queue: [{ path: undefined, used: 0 }],
   head: 0,
   schedules: 0,
   fibers: 0,
   operations: 0,
-  collected: [],
+  collected: new Set(),
   preemptions: preemptionsOf(options),
   maxSchedules: maxSchedulesOf(options),
   isFailure: options.isFailure ?? failKept,
@@ -122,15 +129,15 @@ const searchState = <A, E>(program: Effect.Effect<A, E>, options: SearchOptions<
   prune: pruneOf(options),
 })
 
-const namedPrimitives = (collected: ReadonlyArray<string>): ReadonlyArray<UnobservedPrimitive> =>
-  [...new Set(collected)]
+const namedPrimitives = (collected: ReadonlySet<string>): ReadonlyArray<UnobservedPrimitive> =>
+  [...collected]
     .sort((left, right) => (left < right ? -1 : 1))
     .flatMap((name) => {
       const primitive = PRIMITIVES[name]
       return primitive === undefined ? [] : [primitive]
     })
 
-const pruningLive = <A, E>(state: SearchState<A, E>): boolean => state.prune && state.collected.length === 0
+const pruningLive = <A, E>(state: SearchState<A, E>): boolean => state.prune && state.collected.size === 0
 
 const pruningSkipped = <A, E>(state: SearchState<A, E>): boolean => !pruningLive(state)
 
@@ -155,11 +162,17 @@ const drainNow = (collected: Array<string>): void => {
   if (kernel !== undefined) collected.push(...kernel.takeUnobserved())
 }
 
+const materializedPath = (path: PathNode | undefined): ReadonlyArray<Decision> => {
+  const decisions: Array<Decision> = []
+  for (let node = path; node !== undefined; node = node.parent) decisions.push(node.decision)
+  return decisions.reverse()
+}
+
 const chooserFor = (
-  schedule: Schedule,
+  path: ReadonlyArray<Decision>,
   collected: Array<string>,
 ): (choice: Choice) => Decision | undefined => {
-  const recorded = (choice: Choice): Decision | undefined => schedule.path[choice.index]
+  const recorded = (choice: Choice): Decision | undefined => path[choice.index]
   return (choice: Choice): Decision | undefined => {
     drainNow(collected)
     return recorded(choice)
@@ -191,17 +204,15 @@ const preemptableStep = <A, E>(state: SearchState<A, E>, visible: boolean): bool
 
 const branchCost = (fallback: Decision, alt: number, spent: number): number => alt === fallback ? spent : spent + 1
 
-const altBranch = <A, E>(
-  state: SearchState<A, E>,
-  fallback: Decision,
+const branchOf = (
+  parent: PathNode | undefined,
   position: number,
-  choices: ReadonlyArray<Decision>,
-  spent: number,
-  alt: number,
-): Schedule | undefined => {
-  const cost = branchCost(fallback, alt, spent)
-  return cost <= state.preemptions ? { path: [...choices.slice(0, position), alt], used: cost } : undefined
-}
+  alt: Decision,
+  cost: number,
+): Schedule => ({
+  path: { parent, decision: alt, length: position + 1 },
+  used: cost,
+})
 
 const branchSkipped = (
   step: { readonly visible: boolean; readonly choice: Decision },
@@ -209,46 +220,97 @@ const branchSkipped = (
   preemptable: boolean,
 ): boolean => alt === step.choice || !preemptable
 
-const visibleBranch = <A, E>(
+const branchWithin = (
+  state: { readonly preemptions: number },
+  fallback: Decision,
+  alt: number,
+  spent: number,
+): number | undefined => {
+  const cost = branchCost(fallback, alt, spent)
+  return cost <= state.preemptions ? cost : undefined
+}
+
+const branchWhenAllowed = <A, E>(
   state: SearchState<A, E>,
-  step: { readonly visible: boolean; readonly fallback: Decision; readonly choice: Decision; readonly options: number },
+  step: { readonly fallback: Decision },
   position: number,
-  choices: ReadonlyArray<Decision>,
+  parent: PathNode | undefined,
   spent: number,
   alt: number,
-): Schedule | undefined => {
-  if (branchSkipped(step, alt, preemptableStep(state, step.visible))) return undefined
-  return altBranch(state, step.fallback, position, choices, spent, alt)
+): ReadonlyArray<Schedule> => {
+  const cost = branchWithin(state, step.fallback, alt, spent)
+  return cost === undefined ? [] : [branchOf(parent, position, alt, cost)]
 }
+
+const altBranch = <A, E>(
+  state: SearchState<A, E>,
+  step: { readonly visible: boolean; readonly fallback: Decision; readonly choice: Decision },
+  position: number,
+  parent: PathNode | undefined,
+  spent: number,
+  alt: number,
+): ReadonlyArray<Schedule> =>
+  branchSkipped(step, alt, preemptableStep(state, step.visible))
+    ? []
+    : branchWhenAllowed(state, step, position, parent, spent, alt)
 
 const stepBranches = <A, E>(
   state: SearchState<A, E>,
-  result: RunResult<A, E>,
+  step: { readonly visible: boolean; readonly fallback: Decision; readonly choice: Decision; readonly options: number },
   position: number,
+  parent: PathNode | undefined,
   spent: number,
+): ReadonlyArray<Schedule> =>
+  indices(step.options).flatMap((alt) => altBranch(state, step, position, parent, spent, alt))
+
+const prefixesOf = (
+  base: PathNode | undefined,
+  decisions: ReadonlyArray<Decision>,
+  explored: number,
+): ReadonlyArray<PathNode | undefined> => {
+  const prefixes: Array<PathNode | undefined> = []
+  let prefix = base
+  for (const [offset, decision] of decisions.slice(explored).entries()) {
+    const position = explored + offset
+    prefixes[position] = prefix
+    prefix = { parent: prefix, decision, length: position + 1 }
+  }
+  return prefixes
+}
+
+const spentAt = (spent: ReadonlyArray<number>, position: number): number => spent[position] ?? 0
+
+const branchesAt = <A, E>(
+  state: SearchState<A, E>,
+  result: RunResult<A, E>,
+  prefixes: ReadonlyArray<PathNode | undefined>,
+  spent: ReadonlyArray<number>,
+  position: number,
 ): ReadonlyArray<Schedule> => {
   const step = result.steps[position]
-  if (step === undefined) return []
-  return indices(step.options).flatMap((alt) => {
-    const branch = visibleBranch(state, step, position, result.decisions, spent, alt)
-    return branch === undefined ? [] : [branch]
-  })
+  return step === undefined
+    ? []
+    : stepBranches(state, step, position, prefixes[position], spentAt(spent, position))
 }
+
+const positionsFrom = (from: number, count: number): ReadonlyArray<number> =>
+  Array.from({ length: count - from }, (_value, offset) => from + offset)
 
 const branchesOf = <A, E>(
   state: SearchState<A, E>,
   result: RunResult<A, E>,
+  base: PathNode | undefined,
   explored: number,
 ): ReadonlyArray<Schedule> => {
   const spent = deviationsBefore(result.steps)
-  return result.decisions.slice(explored).flatMap((_decision, offset) =>
-    stepBranches(state, result, explored + offset, spent[explored + offset] ?? 0)
-  )
+  const prefixes = prefixesOf(base, result.decisions, explored)
+  const positions = positionsFrom(explored, result.decisions.length)
+  return positions.flatMap((position) => branchesAt(state, result, prefixes, spent, position))
 }
 
 const absorb = <A, E>(state: SearchState<A, E>, observed: Observed<A, E>): void => {
   state.schedules += 1
-  state.collected.push(...observed.unobserved)
+  for (const name of observed.unobserved) state.collected.add(name)
   state.fibers = Math.max(state.fibers, distinctFibers(observed.result))
   state.operations = Math.max(state.operations, observed.result.steps.length)
 }
@@ -284,9 +346,31 @@ const scheduleHalt = <A, E>(state: SearchState<A, E>): OverBudgetOutcome<A, E> |
   return overBudget(state)
 }
 
+const trimReady = <A, E>(state: SearchState<A, E>): boolean => state.head >= QUEUE_TRIM_AT
+
+const trimHalf = <A, E>(state: SearchState<A, E>): boolean => state.head * 2 >= state.queue.length
+
+const trimQueue = <A, E>(state: SearchState<A, E>): void => {
+  state.queue.splice(0, state.head)
+  state.head = 0
+}
+
+const trimWhenHalf = <A, E>(state: SearchState<A, E>): void => {
+  if (!trimHalf(state)) return
+  trimQueue(state)
+}
+
+const trimFinished = <A, E>(state: SearchState<A, E>): void => {
+  if (!trimReady(state)) return
+  trimWhenHalf(state)
+}
+
 const pendingSchedule = <A, E>(state: SearchState<A, E>): Schedule | undefined => {
   const schedule = state.queue[state.head]
-  if (schedule !== undefined) state.head += 1
+  if (schedule === undefined) return undefined
+  state.queue[state.head] = undefined
+  state.head += 1
+  trimFinished(state)
   return schedule
 }
 
@@ -294,7 +378,8 @@ const exploreNext = <A, E>(state: SearchState<A, E>): Promise<SearchReport<A, E>
   const schedule = pendingSchedule(state)
   if (schedule === undefined) return Promise.resolve(completedOutcome(state))
   const collected: Array<string> = []
-  return run<A, E>(state.program, runOptions(state, chooserFor(schedule, collected))).then((result) =>
+  const path = materializedPath(schedule.path)
+  return run<A, E>(state.program, runOptions(state, chooserFor(path, collected))).then((result) =>
     observe(state, { result, schedule, unobserved: collected })
   )
 }
@@ -305,10 +390,16 @@ const driveSearch = <A, E>(state: SearchState<A, E>): Promise<SearchReport<A, E>
   return exploreNext(state)
 }
 
+const pathLengthOf = (path: PathNode | undefined): number => path === undefined ? 0 : path.length
+
+const enqueueBranches = <A, E>(state: SearchState<A, E>, branches: ReadonlyArray<Schedule>): void => {
+  for (const branch of branches) state.queue.push(branch)
+}
+
 const expand = <A, E>(state: SearchState<A, E>, observed: Observed<A, E>): Promise<SearchReport<A, E>> => {
-  const explored = observed.schedule.path.length
-  const fresh = branchesOf(state, observed.result, explored)
-  for (const branch of fresh) state.queue.push(branch)
+  const base = observed.schedule.path
+  const fresh = branchesOf(state, observed.result, base, pathLengthOf(base))
+  enqueueBranches(state, fresh)
   return driveSearch(state)
 }
 

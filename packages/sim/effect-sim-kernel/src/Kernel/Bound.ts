@@ -1,4 +1,4 @@
-export type UnobservedPrimitive = 'Queue' | 'PubSub' | 'Semaphore' | 'Latch' | 'Scope finalizer'
+export type UnobservedPrimitive = 'Queue' | 'PubSub' | 'Latch' | 'Scope finalizer'
 
 export interface Pruning {
   readonly enabled: boolean
