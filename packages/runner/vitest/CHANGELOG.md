@@ -1,5 +1,16 @@
 # @systemfsoftware/vitest
 
+## 4.8.1
+
+### Patch Changes
+
+- Update dependency and peer ranges: `alchemy` and `@alchemy.run/test` are 2.0.0-beta.88, `vite` is 8.4.6 and `@opentelemetry/resources` is 3.2.0.
+
+  `stryker-config` is rebuilt against the newer StrykerJS.
+  The other packages named here are rebuilt with tsdown 0.23.13.
+
+- `effect`, `@effect/opentelemetry` and `@effect/platform-node` ranges now start at 4.2.2.
+
 ## 4.8.0
 
 ### Minor Changes

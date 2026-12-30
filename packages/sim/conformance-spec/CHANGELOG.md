@@ -1,5 +1,18 @@
 # @systemfsoftware/conformance-spec
 
+## 1.3.0
+
+### Minor Changes
+
+- The report variants declare their `_tag` discriminant directly instead of inheriting an unexported tag type, so the public API names no unexported type.
+
+### Patch Changes
+
+- Update dependency and peer ranges: `alchemy` and `@alchemy.run/test` are 2.0.0-beta.88, `vite` is 8.4.6 and `@opentelemetry/resources` is 3.2.0.
+
+  `stryker-config` is rebuilt against the newer StrykerJS.
+  The other packages named here are rebuilt with tsdown 0.23.13.
+
 ## 1.2.0
 
 ### Minor Changes
