@@ -30,8 +30,9 @@ export const gitRevParseHead = (
     return commitOfOutput(stdout, exitCode)
   }).pipe(
     Effect.scoped,
-    Effect.timeout(GIT_TIMEOUT),
-    Effect.orElseSucceed(() => Option.none<string>()),
+    Effect.timeoutOption(GIT_TIMEOUT),
+    Effect.map(Option.flatten),
+    Effect.catchTag('PlatformError', () => Effect.succeed(Option.none<string>())),
   )
 
 /** @internal */
@@ -53,7 +54,9 @@ const nearestHolding = (marker: string, start: string) =>
     const fileSystem = yield* FileSystem.FileSystem
     const path = yield* Path.Path
     const holds = (directory: string) =>
-      fileSystem.exists(path.join(directory, marker)).pipe(Effect.orElseSucceed(() => false))
+      fileSystem.exists(path.join(directory, marker)).pipe(
+        Effect.catchTag('PlatformError', () => Effect.succeed(false)),
+      )
     const climb = (directory: string): Effect.Effect<Option.Option<string>> =>
       Effect.flatMap(holds(directory), (found) => found ? Effect.succeedSome(directory) : up(directory))
     const up = (directory: string): Effect.Effect<Option.Option<string>> => {

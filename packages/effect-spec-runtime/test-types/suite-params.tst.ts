@@ -1,3 +1,4 @@
+import type { Kernel } from '@systemfsoftware/effect-sim-kernel'
 import { KernelCase, Suite } from '@systemfsoftware/effect-spec-runtime'
 import { it as vitestIt, layer } from '@systemfsoftware/vitest'
 import type { Expect } from '@systemfsoftware/vitest'
@@ -144,10 +145,10 @@ describe('Suite.Config live declaration', () => {
 describe('KernelCase.caseProgram', () => {
   it('Should_RunOnceDataFirstAndOnceDataLast_When_TheCaseProgramIsCurried', () => {
     expect(KernelCase.caseProgram(Effect.asVoid(FreshFixture), Layer.fresh(freshFixtureLayer))).type.toBe<
-      Effect.Effect<void, never, never>
+      Effect.Effect<void, Kernel.TestClock.TestClockOutsideKernel, never>
     >()
     expect(
       Effect.asVoid(FreshFixture).pipe(KernelCase.caseProgram(Layer.fresh(freshFixtureLayer))),
-    ).type.toBe<Effect.Effect<void, never, never>>()
+    ).type.toBe<Effect.Effect<void, Kernel.TestClock.TestClockOutsideKernel, never>>()
   })
 })

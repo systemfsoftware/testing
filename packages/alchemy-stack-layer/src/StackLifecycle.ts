@@ -1,4 +1,5 @@
 import * as Core from '@alchemy.run/test/Core'
+import { Failure } from '@systemfsoftware/effect-machine'
 import { evalStack } from 'alchemy/EvalStack'
 import type { Input } from 'alchemy/Input'
 import { build as buildStack, type CompiledStack, type StackDefinition, type StackEffect } from 'alchemy/Stack'
@@ -80,8 +81,14 @@ const checkDurability = <A>(engine: Engine, stack: StackProgram<A>) =>
 const destroyIn = <A, E>(call: EngineCall<E>, stack: StackProgram<A>, child: Scope.Scope) =>
   inEngine(call)(Core.destroy(call.engine.options, stack, { stage: call.engine.stage, scope: child }))
 
+class StackTeardownDefect extends Failure.Defect('StackTeardownDefect', { cause: StackDestroyFailed }) {}
+
 const destroyThenClose = (destroy: Effect.Effect<void, StackDestroyFailed>, child: Scope.Closeable) =>
-  destroy.pipe(Effect.orDie, Effect.ensuring(Scope.close(child, Exit.void)))
+  destroy.pipe(
+    Effect.catchTag('StackDestroyFailed', (failure) =>
+      Failure.die(StackTeardownDefect.make({ message: failure.message, cause: failure }))),
+    Effect.ensuring(Scope.close(child, Exit.void)),
+  )
 
 export const deployStack = (engine: Engine): Deploy => <A>(stack: StackProgram<A>) =>
   Effect.gen(function*() {

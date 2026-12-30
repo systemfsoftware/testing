@@ -60,9 +60,9 @@ export const StepExpect: Context.Reference<Expect | null> = Context.Reference<Ex
 
 /**
  * What a Then step body answers with: the one check of the state it observed, or an Effect that
- * answers with one — a body that must await something before it can check.
+ * answers with one — or runs the check itself — before the step ends.
  */
-export type StepCheck<E = never, R = never> = Check | Effect.Effect<Check, E, R>
+export type StepCheck<E = never, R = never> = Effect.Effect<Check | void, E, R>
 
 const missingExpectText =
   '✗ a Then step has no check callback to read, so it cannot state what it verified. A scenario gets its expect from the test the fork drives: register it through makeFeature and let the fork run it.'
@@ -216,6 +216,9 @@ export type AssertedPipeline<R = never> = Effect.Effect<GherkinScope<object & Th
 export type AssertionStateRefused =
   '✗ a second assertion step on the same state. Assert it once in one Then: Then(text)((s, expect) => expect({ a: s.a, b: s.b }).toEqual({...})).'
 
+export type ThenCheckRefused =
+  '✗ a Then, And or But body never checks anything. Return a check from expect, or an Effect that answers with one (Effect<Check, E, R>), or runs one (Effect<void, E, Asserted>, such as reportCheck).'
+
 /**
  * The gate an assertion step's input carries. Its `[StageTypeId]` is a stage a Given or When
  * produced, so a pipeline already past its assertion mismatches with the refusal as the property's
@@ -293,22 +296,33 @@ const runThenBody = <A extends object, E2, R2>(
     )
   })
 
-const tapThen =
-  (keyword: string, text: StepText, site: string | undefined) =>
-  <A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), E2 = never, R2 = never>(
-    f: (a: NoInfer<A>, expect: Expect) => StepCheck<E2, R2>,
-  ) =>
-  <E1, R1>(
-    self: GherkinEffect<A, E1, R1> & AssertableScope,
-  ): GherkinEffect<Omit<A, typeof StageTypeId> & ThenStage, E1 | StepError, R1 | R2 | Asserted> =>
-    Effect.flatMap(
-      self,
-      (scope): Effect.Effect<GherkinScope<Omit<A, typeof StageTypeId> & ThenStage>, StepError, R2 | Asserted> => {
-        const resolvedText = resolveText(text, scope)
-        const nextScope = { ...scope, ...stageThen }
-        return runThenBody(f, scope, keyword, resolvedText, site).pipe(Effect.as(nextScope))
-      },
-    )
+type AssertionStep<A extends object, R2, A2 extends Check | void> = <E1, R1>(
+  self:
+    & GherkinEffect<A, E1, R1>
+    & AssertableScope
+    & ([Asserted] extends [R2] ? object : [Check] extends [A2] ? object : ThenCheckRefused),
+) => GherkinEffect<Omit<A, typeof StageTypeId> & ThenStage, E1 | StepError, R1 | R2 | Asserted>
+
+const tapThen = (keyword: string, text: StepText, site: string | undefined) =>
+<
+  A extends object & (InitialStage | GivenStage | WhenStage | ThenStage),
+  A2 extends Check | void = void,
+  E2 = never,
+  R2 = never,
+>(
+  f: (a: NoInfer<A>, expect: Expect) => Effect.Effect<A2, E2, R2>,
+): AssertionStep<A, R2, A2> =>
+<E1, R1>(
+  self: GherkinEffect<A, E1, R1> & AssertableScope,
+): GherkinEffect<Omit<A, typeof StageTypeId> & ThenStage, E1 | StepError, R1 | R2 | Asserted> =>
+  Effect.flatMap(
+    self,
+    (scope): Effect.Effect<GherkinScope<Omit<A, typeof StageTypeId> & ThenStage>, StepError, R2 | Asserted> => {
+      const resolvedText = resolveText(text, scope)
+      const nextScope = { ...scope, ...stageThen }
+      return runThenBody(f, scope, keyword, resolvedText, site).pipe(Effect.as(nextScope))
+    },
+  )
 const bindPoll = (keyword: 'when', text: StepText, site: string | undefined, opts?: PollOptions) => {
   function whenPollStep<
     N extends string,

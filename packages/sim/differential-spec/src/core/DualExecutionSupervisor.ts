@@ -1,16 +1,11 @@
 import { Kernel } from '@systemfsoftware/effect-sim-kernel'
-import type { Asserted, Check, Expect } from '@systemfsoftware/vitest'
-import { Cause, Effect, Exit, Fiber, Function, Match, Option, Schema } from 'effect'
-import { absurd } from 'effect/Function'
-import * as Result from 'effect/Result'
+import type { Asserted, Expect } from '@systemfsoftware/vitest'
+import { Cause, Effect, Exit, Fiber, Function, Match, Option } from 'effect'
 import * as fc from 'fast-check'
 
+import { type DualExitJudgement, judgeDualExits, selectDisagreementAttempt } from './decisions.js'
 import { DisparityFailure } from './DisparityFailure.schema.js'
 import { formatDisparity, renderExit, renderUnknown } from './DisparityReporter.js'
-import { Agreed, type DualExitJudgement, JudgeDualExits } from './judge-dual-exits.schema.js'
-import { judgeDualExits } from './judge-dual-exits.workflow.js'
-import { SelectDisagreementAttempt } from './select-disagreement-attempt.schema.js'
-import { selectDisagreementAttempt } from './select-disagreement-attempt.workflow.js'
 
 export interface DualExecutionSupervisorOptions {
   readonly runBudget?: number
@@ -27,12 +22,6 @@ type Exits<OutputA, OutputB, E> = readonly [Exit.Exit<OutputA, E>, Exit.Exit<Out
 type DualProgram<OutputA, OutputB, E> = Effect.Effect<Exits<OutputA, OutputB, E>>
 
 type DualRun<OutputA, OutputB, E> = Kernel.RunResult<Exits<OutputA, OutputB, E>, never>
-
-const decisionOf = <A>(result: Result.Result<A, never>): A =>
-  Result.match(result, {
-    onFailure: (unreachable: never): A => absurd(unreachable),
-    onSuccess: (decision: A): A => decision,
-  })
 
 const runDualImpl = <InputA, InputB, OutputA, OutputB, E>(
   targetA: (input: InputA) => Effect.Effect<OutputA, E>,
@@ -81,16 +70,7 @@ const oracleHeldOf = <OutputA, OutputB, E>(
 const judgementOf = <OutputA, OutputB, E>(
   exits: Exits<OutputA, OutputB, E>,
   oracle: (outputA: OutputA, outputB: OutputB) => boolean,
-): DualExitJudgement =>
-  decisionOf(
-    judgeDualExits(
-      JudgeDualExits.make({
-        bothSucceeded: bothSucceeded(exits),
-        oracleHeld: oracleHeldOf(exits, oracle),
-        failuresMatch: failuresMatch(exits),
-      }),
-    ),
-  )
+): DualExitJudgement => judgeDualExits(bothSucceeded(exits), oracleHeldOf(exits, oracle), failuresMatch(exits))
 
 const completedExitOf = <A, E>(run: Kernel.RunResult<A, never>): Exit.Exit<A, E> | undefined =>
   'exit' in run ? run.exit : undefined
@@ -109,7 +89,7 @@ const holds = <OutputA, OutputB, E>(
   oracle: (outputA: OutputA, outputB: OutputB) => boolean,
 ): boolean => {
   const outcome = outcomeOf(run)
-  return outcome === undefined ? false : Schema.is(Agreed)(judgementOf(outcome, oracle))
+  return outcome === undefined ? false : judgementOf(outcome, oracle) === 'agreed'
 }
 
 const disagrees = <OutputA, OutputB, E>(
@@ -145,24 +125,17 @@ const disagreementOf = <OutputA, OutputB, E>(
   seed: number,
   oracle: (outputA: OutputA, outputB: OutputB) => boolean,
 ): Attempt<OutputA, OutputB, E> | undefined => {
-  const selection = decisionOf(
-    selectDisagreementAttempt(
-      SelectDisagreementAttempt.make({
-        orderDisagrees: disagrees(runs.order, oracle),
-        seededDisagrees: disagrees(runs.seeded, oracle),
-      }),
-    ),
-  )
+  const selection = selectDisagreementAttempt(disagrees(runs.order, oracle), disagrees(runs.seeded, oracle))
   return Match.value(selection).pipe(
-    Match.tag('DisagreedOnOrder', (): Attempt<OutputA, OutputB, E> | undefined => ({
+    Match.when('disagreedOnOrder', (): Attempt<OutputA, OutputB, E> | undefined => ({
       run: runs.order,
       schedule: ORDER_SCHEDULE,
     })),
-    Match.tag('DisagreedOnSeeded', (): Attempt<OutputA, OutputB, E> | undefined => ({
+    Match.when('disagreedOnSeeded', (): Attempt<OutputA, OutputB, E> | undefined => ({
       run: runs.seeded,
       schedule: `pct seed ${seed}`,
     })),
-    Match.tag('NoDisagreement', (): Attempt<OutputA, OutputB, E> | undefined => undefined),
+    Match.when('noDisagreement', (): Attempt<OutputA, OutputB, E> | undefined => undefined),
     Match.exhaustive,
   )
 }
@@ -194,14 +167,17 @@ const held: DifferentialReport = { holds: true, report: '' }
 
 const disparate = (report: string): DifferentialReport => ({ holds: false, report })
 
-const reportCheckImpl = (report: DifferentialReport, expect: Expect): Check =>
+const reportCheckImpl = (
+  report: DifferentialReport,
+  expect: Expect,
+): Effect.Effect<void, DisparityFailure, Asserted> =>
   report.holds
     ? expect(report, report.report).toEqual(held)
-    : Effect.die(DisparityFailure.make({ report: report.report }))
+    : Effect.fail(DisparityFailure.make({ report: report.report }))
 
 export const reportCheck: {
-  (expect: Expect): (report: DifferentialReport) => Check
-  (report: DifferentialReport, expect: Expect): Check
+  (expect: Expect): (report: DifferentialReport) => Effect.Effect<void, DisparityFailure, Asserted>
+  (report: DifferentialReport, expect: Expect): Effect.Effect<void, DisparityFailure, Asserted>
 } = Function.dual(2, reportCheckImpl)
 
 const inconclusiveReport = <Input>(details: fc.RunDetails<[Input, number]>): DifferentialReport =>
@@ -428,7 +404,7 @@ const liveExitsOf = <OutputA, OutputB, E>(
 const liveAgreed = <OutputA, OutputB, E>(
   exits: Exits<OutputA, OutputB, E>,
   oracle: (outputA: OutputA, outputB: OutputB) => boolean,
-): boolean => Schema.is(Agreed)(judgementOf(exits, oracle))
+): boolean => judgementOf(exits, oracle) === 'agreed'
 
 interface LastDisagreement<OutputA, OutputB, E> {
   exits: Option.Option<Exits<OutputA, OutputB, E>>
@@ -557,7 +533,7 @@ const runDifferentialWithShrinkImpl = <Input, OutputA, OutputB, E>(
   oracle: (outputA: OutputA, outputB: OutputB) => boolean,
   expect: Expect,
   options?: DualExecutionSupervisorOptions,
-): Effect.Effect<void, never, Asserted> =>
+): Effect.Effect<void, DisparityFailure, Asserted> =>
   Effect.flatMap(
     differentialReportImpl(targetA, targetB, arb, oracle, options),
     (report) => reportCheckImpl(report, expect),
@@ -570,7 +546,7 @@ export const runDifferentialWithShrink: {
     oracle: (outputA: OutputA, outputB: OutputB) => boolean,
     expect: Expect,
     options?: DualExecutionSupervisorOptions,
-  ): (targetA: (input: Input) => Effect.Effect<OutputA, E>) => Effect.Effect<void, never, Asserted>
+  ): (targetA: (input: Input) => Effect.Effect<OutputA, E>) => Effect.Effect<void, DisparityFailure, Asserted>
   <Input, OutputA, OutputB, E>(
     targetA: (input: Input) => Effect.Effect<OutputA, E>,
     targetB: (input: Input) => Effect.Effect<OutputB, E>,
@@ -578,7 +554,7 @@ export const runDifferentialWithShrink: {
     oracle: (outputA: OutputA, outputB: OutputB) => boolean,
     expect: Expect,
     options?: DualExecutionSupervisorOptions,
-  ): Effect.Effect<void, never, Asserted>
+  ): Effect.Effect<void, DisparityFailure, Asserted>
 } = Function.dual((args: IArguments) => typeof args[1] === 'function', runDifferentialWithShrinkImpl)
 
 const metamorphicDescription = <Input>(
@@ -626,7 +602,7 @@ const runMetamorphicWithShrinkImpl = <Input, Output, E>(
   relation: (outputA: Output, outputB: Output) => boolean,
   expect: Expect,
   options?: DualExecutionSupervisorOptions,
-): Effect.Effect<void, never, Asserted> =>
+): Effect.Effect<void, DisparityFailure, Asserted> =>
   Effect.flatMap(
     metamorphicReportImpl(system, arb, transformInput, relation, options),
     (report) => reportCheckImpl(report, expect),
@@ -639,7 +615,7 @@ export const runMetamorphicWithShrink: {
     relation: (outputA: Output, outputB: Output) => boolean,
     expect: Expect,
     options?: DualExecutionSupervisorOptions,
-  ): (system: (input: Input) => Effect.Effect<Output, E>) => Effect.Effect<void, never, Asserted>
+  ): (system: (input: Input) => Effect.Effect<Output, E>) => Effect.Effect<void, DisparityFailure, Asserted>
   <Input, Output, E>(
     system: (input: Input) => Effect.Effect<Output, E>,
     arb: fc.Arbitrary<Input>,
@@ -647,7 +623,7 @@ export const runMetamorphicWithShrink: {
     relation: (outputA: Output, outputB: Output) => boolean,
     expect: Expect,
     options?: DualExecutionSupervisorOptions,
-  ): Effect.Effect<void, never, Asserted>
+  ): Effect.Effect<void, DisparityFailure, Asserted>
 } = Function.dual((args: IArguments) => typeof args[0] === 'function', runMetamorphicWithShrinkImpl)
 
 // Structural slices of vitest's TestOptions and TestContext: naming vitest's own types in this

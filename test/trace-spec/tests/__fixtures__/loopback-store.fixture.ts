@@ -7,7 +7,7 @@ import type * as HttpServerResponse from 'effect/http/HttpServerResponse'
 import * as NetAddress from 'effect/net/NetAddress'
 
 export class Loopback extends Context.Service<Loopback, { readonly baseUrl: string }>()(
-  '@systemfsoftware/trace-spec/tests/__fixtures__/loopback-store.fixture/Loopback',
+  '@systemfsoftware/trace-spec-tests/tests/__fixtures__/loopback-store.fixture/Loopback',
 ) {}
 
 type Answering<R> = Effect.Effect<

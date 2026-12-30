@@ -274,7 +274,7 @@ const observationOverLoopback = Layer.unwrap(
     Loopback,
     (loopback) => RemoteObservation.layer(TempoTraceStore.source({ baseUrl: loopback.baseUrl }), OBSERVATION_OPTIONS),
   ),
-)
+).pipe(Layer.orDie)
 
 const judgingLayer = Layer.provideMerge(
   observationOverLoopback,

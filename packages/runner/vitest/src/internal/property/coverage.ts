@@ -6,6 +6,8 @@
  * (`TOLERANCE` at a certainty of 10^9). The tolerance is what makes the test terminate: a class sitting
  * exactly at its minimum would otherwise draw forever.
  */
+import type * as Arbitrary from 'effect/Arbitrary'
+import * as Effect from 'effect/Effect'
 import * as Function from 'effect/Function'
 
 const TOLERANCE = 0.9
@@ -62,7 +64,7 @@ export interface CoverageClasses {
  */
 export interface CoverageDraw {
   /** Draws `count` inputs; each entry lists the labels the drawn input satisfied. */
-  readonly more: (count: number) => ReadonlyArray<ReadonlyArray<string>>
+  readonly more: (count: number) => Effect.Effect<ReadonlyArray<ReadonlyArray<string>>, Arbitrary.SampleError>
 }
 
 interface CoverageJudge {
@@ -145,8 +147,12 @@ const withDraws = (judge: CoverageJudge, drawn: ReadonlyArray<ReadonlyArray<stri
   runs: judge.runs + drawn.length,
 })
 
-const drawBatch = (judge: CoverageJudge, draw: CoverageDraw, batch: number): CoverageJudge =>
-  withDraws(judge, draw.more(sizeOf(judge, batch)))
+const drawBatch = (
+  judge: CoverageJudge,
+  draw: CoverageDraw,
+  batch: number,
+): Effect.Effect<CoverageJudge, Arbitrary.SampleError> =>
+  Effect.map(draw.more(sizeOf(judge, batch)), (drawn) => withDraws(judge, drawn))
 
 const sizeOf = (judge: CoverageJudge, batch: number): number => Math.min(batch, DRAW_CAP - judge.runs)
 
@@ -154,8 +160,14 @@ const grown = (batch: number): number => Math.min(batch * 2, BATCH_CAP)
 
 const keepDrawing = (judge: CoverageJudge): boolean => openLabels(judge).length > 0 && judge.runs < DRAW_CAP
 
-const toppedUp = (judge: CoverageJudge, draw: CoverageDraw, batch: number): CoverageJudge =>
-  keepDrawing(judge) ? toppedUp(drawBatch(judge, draw, batch), draw, grown(batch)) : judge
+const toppedUp = (
+  judge: CoverageJudge,
+  draw: CoverageDraw,
+  batch: number,
+): Effect.Effect<CoverageJudge, Arbitrary.SampleError> =>
+  keepDrawing(judge)
+    ? Effect.flatMap(drawBatch(judge, draw, batch), (grownJudge) => toppedUp(grownJudge, draw, grown(batch)))
+    : Effect.succeed(judge)
 
 /**
  * Runs R14's sequential draw: tops up the undecided classes until every class is decided or the draw cap
@@ -170,5 +182,5 @@ export const judgeCoverage = (
     readonly runs: number
     readonly draw: CoverageDraw
   },
-): ReadonlyArray<CoverageFailure> =>
-  failedFailures(toppedUp(judgeOf(options.classes, options.runs), options.draw, FIRST_BATCH))
+): Effect.Effect<ReadonlyArray<CoverageFailure>, Arbitrary.SampleError> =>
+  Effect.map(toppedUp(judgeOf(options.classes, options.runs), options.draw, FIRST_BATCH), failedFailures)

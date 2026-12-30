@@ -5,7 +5,6 @@
 ```ts
 
 import { Asserted } from '@systemfsoftware/vitest';
-import { Check } from '@systemfsoftware/vitest';
 import { Effect } from 'effect';
 import { Exit } from 'effect';
 import { Expect } from '@systemfsoftware/vitest';
@@ -95,20 +94,20 @@ export const renderUnknown: <V = unknown>(value: V) => string;
 
 // @public (undocumented)
 export const reportCheck: {
-    (expect: Expect): (report: DifferentialReport) => Check;
-    (report: DifferentialReport, expect: Expect): Check;
+    (expect: Expect): (report: DifferentialReport) => Effect.Effect<void, DisparityFailure, Asserted>;
+    (report: DifferentialReport, expect: Expect): Effect.Effect<void, DisparityFailure, Asserted>;
 };
 
 // @public (undocumented)
 export const runDifferentialWithShrink: {
-    <Input, OutputA, OutputB, E>(targetB: (input: Input) => Effect.Effect<OutputB, E>, arb: fc.Arbitrary<Input>, oracle: (outputA: OutputA, outputB: OutputB) => boolean, expect: Expect, options?: DualExecutionSupervisorOptions): (targetA: (input: Input) => Effect.Effect<OutputA, E>) => Effect.Effect<void, never, Asserted>;
-    <Input, OutputA, OutputB, E>(targetA: (input: Input) => Effect.Effect<OutputA, E>, targetB: (input: Input) => Effect.Effect<OutputB, E>, arb: fc.Arbitrary<Input>, oracle: (outputA: OutputA, outputB: OutputB) => boolean, expect: Expect, options?: DualExecutionSupervisorOptions): Effect.Effect<void, never, Asserted>;
+    <Input, OutputA, OutputB, E>(targetB: (input: Input) => Effect.Effect<OutputB, E>, arb: fc.Arbitrary<Input>, oracle: (outputA: OutputA, outputB: OutputB) => boolean, expect: Expect, options?: DualExecutionSupervisorOptions): (targetA: (input: Input) => Effect.Effect<OutputA, E>) => Effect.Effect<void, DisparityFailure, Asserted>;
+    <Input, OutputA, OutputB, E>(targetA: (input: Input) => Effect.Effect<OutputA, E>, targetB: (input: Input) => Effect.Effect<OutputB, E>, arb: fc.Arbitrary<Input>, oracle: (outputA: OutputA, outputB: OutputB) => boolean, expect: Expect, options?: DualExecutionSupervisorOptions): Effect.Effect<void, DisparityFailure, Asserted>;
 };
 
 // @public (undocumented)
 export const runMetamorphicWithShrink: {
-    <Input, Output, E>(arb: fc.Arbitrary<Input>, transformInput: (input: Input) => Input, relation: (outputA: Output, outputB: Output) => boolean, expect: Expect, options?: DualExecutionSupervisorOptions): (system: (input: Input) => Effect.Effect<Output, E>) => Effect.Effect<void, never, Asserted>;
-    <Input, Output, E>(system: (input: Input) => Effect.Effect<Output, E>, arb: fc.Arbitrary<Input>, transformInput: (input: Input) => Input, relation: (outputA: Output, outputB: Output) => boolean, expect: Expect, options?: DualExecutionSupervisorOptions): Effect.Effect<void, never, Asserted>;
+    <Input, Output, E>(arb: fc.Arbitrary<Input>, transformInput: (input: Input) => Input, relation: (outputA: Output, outputB: Output) => boolean, expect: Expect, options?: DualExecutionSupervisorOptions): (system: (input: Input) => Effect.Effect<Output, E>) => Effect.Effect<void, DisparityFailure, Asserted>;
+    <Input, Output, E>(system: (input: Input) => Effect.Effect<Output, E>, arb: fc.Arbitrary<Input>, transformInput: (input: Input) => Input, relation: (outputA: Output, outputB: Output) => boolean, expect: Expect, options?: DualExecutionSupervisorOptions): Effect.Effect<void, DisparityFailure, Asserted>;
 };
 
 // (No @packageDocumentation comment for this package)

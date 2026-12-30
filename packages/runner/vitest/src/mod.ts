@@ -553,6 +553,7 @@ export {
   PropertyRefuted,
   ReplayNoLongerReproduces,
   ReplayUnreadable,
+  SeedStoreFailure,
   SeedStoreUnreadable,
   SelfModelLaw,
   VacuousProperty,

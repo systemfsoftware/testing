@@ -443,8 +443,11 @@ if (import.meta.vitest !== void 0) {
   const ReplayRecord = Schema.Union([Replay, Schema.NonEmptyArray(PropertyReplay)])
   const decodeChannel = (text: string): Option.Option<ReplayChannel> => Schema.decodeOption(ReplayChannelFromText)(text)
   const acceptsChannel = (text: string): boolean => Option.isSome(channelOfName(text))
-  const encodedChannelText = (channel: ReplayChannel): string =>
-    Option.getOrThrow(Schema.encodeOption(ReplayChannelFromText)(channel))
+  const encodedChannelText = (channel: ReplayChannel): Option.Option<string> =>
+    Schema.encodeOption(ReplayChannelFromText)(channel)
+
+  const isTrue = (value: boolean): boolean => value
+  const optionIsTrue = (value: Option.Option<boolean>): boolean => Option.isSome(Option.filter(value, isTrue))
 
   type EncodedPlain = typeof PlainPropertyReplay.Encoded
   type EncodedRefuted = typeof RefutedPropertyReplay.Encoded
@@ -522,27 +525,26 @@ if (import.meta.vitest !== void 0) {
   it.prop(
     '∀text,record_ReplayChannel_≡TheNamedGrammar',
     { of: [Schema.String, ReplayRecord], subject: { accepts: acceptsChannel } },
-    (grammar, [text, drawn]) => {
-      const expected: ReplayChannel = drawn
-      const encoded = encodedChannelText(expected)
-      return and(
+    (grammar, [text, drawn]) =>
+      and(
         grammar.accepts(text) === namesAReplayChannel(text),
-        grammar.accepts(encoded) === namesAReplayChannel(encoded),
-      )
-    },
+        optionIsTrue(
+          Option.map(encodedChannelText(drawn), (encoded) => grammar.accepts(encoded) === namesAReplayChannel(encoded)),
+        ),
+      ),
   )
 
   it.prop(
     '∀record_ReplayRecord_≡ItsEncodedText',
     { of: [ReplayRecord], subject: { accepts: acceptsChannel, decode: decodeChannel } },
-    (grammar, [drawn]) => {
-      const expected: ReplayChannel = drawn
-      const text = encodedChannelText(expected)
-      return Equal.equals(
-        Option.filter(grammar.decode(text), () => grammar.accepts(text)),
-        Option.some(expected),
-      )
-    },
+    (grammar, [drawn]) =>
+      optionIsTrue(
+        Option.map(encodedChannelText(drawn), (text) =>
+          Equal.equals(
+            Option.filter(grammar.decode(text), () => grammar.accepts(text)),
+            Option.some(drawn),
+          )),
+      ),
   )
 
   const MALFORMED_REPLAY_TEXTS: ReadonlyArray<string> = [

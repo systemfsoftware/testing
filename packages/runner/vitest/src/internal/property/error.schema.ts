@@ -8,7 +8,8 @@
  *
  * @since 4.0.0
  */
-import { Match, Option, Schema } from 'effect'
+import { Cause, Match, Option, Schema } from 'effect'
+import { InvalidBudget, InvalidCoverageMinimum } from '../errors.schema.js'
 import { PropertyTier } from './budget.schema.js'
 
 /**
@@ -154,8 +155,8 @@ export const unknownLoad: RunnerLoad = {
 export interface OutOfTimeFacts {
   readonly property: string
   readonly tier: PropertyTier
-  readonly runs: number
-  readonly seed: number
+  readonly runs: PropertyRunCount
+  readonly seed: PropertySeed
   readonly draws: number
   readonly elapsedMs: number
   readonly timeoutMs: number
@@ -459,6 +460,54 @@ export class SeedStoreUnreadable
 }
 
 /**
+ * The property configuration could not be read from the environment.
+ *
+ * @internal
+ */
+export class PropertyConfigInvalid
+  extends Schema.TaggedError<PropertyConfigInvalid, { readonly brand: unique symbol }>()('PropertyConfigInvalid', {
+    cause: Schema.Unknown,
+  })
+{
+  override get message(): string {
+    return `the property configuration is invalid: ${Cause.pretty(Cause.fail(this.cause))}`
+  }
+}
+
+/**
+ * The property's input generator failed while drawing inputs.
+ *
+ * @internal
+ */
+export class PropertySampleFailed
+  extends Schema.TaggedError<PropertySampleFailed, { readonly brand: unique symbol }>()('PropertySampleFailed', {
+    cause: Schema.Unknown,
+  })
+{
+  override get message(): string {
+    return `the property input generator failed: ${Cause.pretty(Cause.fail(this.cause))}`
+  }
+}
+
+/**
+ * The seed store could not be read or written; the cause is the platform or encoding failure.
+ *
+ * @internal
+ */
+export class SeedStoreFailure
+  extends Schema.TaggedError<SeedStoreFailure, { readonly brand: unique symbol }>()('SeedStoreFailure', {
+    operation: Schema.Literals(['read', 'write']),
+    file: Schema.String,
+    cause: Schema.Unknown,
+  })
+{
+  override get message(): string {
+    const action = this.operation === 'read' ? 'read' : 'written'
+    return `the seed store ${this.file} could not be ${action}: ${Cause.pretty(Cause.fail(this.cause))}`
+  }
+}
+
+/**
  * What a subject's constant impostor froze for one property: each frozen key — the subject itself, or a record
  * member — with the value its first call returned (R4, R6). Empty when the property never called the subject.
  *
@@ -600,6 +649,28 @@ export class ReplayNoLongerReproduces
       'for this property; the case it named is gone or its generator changed.'
   }
 }
+
+/**
+ * The typed failures a property run can fail with.
+ *
+ * @internal
+ */
+export type PropertyFailure =
+  | CoverageBelowMinimum
+  | InvalidBudget
+  | InvalidCoverageMinimum
+  | NonBooleanVerdict
+  | PropertyConfigInvalid
+  | PropertyExhausted
+  | PropertyOutOfTime
+  | PropertyRefuted
+  | PropertySampleFailed
+  | ReplayNoLongerReproduces
+  | ReplayUnreadable
+  | Schema.SchemaError
+  | SeedStoreFailure
+  | SeedStoreUnreadable
+  | SelfModelLaw
 
 /**
  * Thrown when a law kind is given a record `of`, which cannot be spread into its subject.

@@ -18,13 +18,13 @@ describe('RemoteObservation.layer', () => {
   it('Should_ProvideObservationAloneAndRequireSourceNeeds_When_LayerBuiltOverTraceSource', () => {
     expect(RemoteObservation.layer).type.toBeCallableWith(guestSource, options)
     expect(RemoteObservation.layer(guestSource, options)).type.toBe<
-      Layer.Layer<Observation.Observation, never, Guest>
+      Layer.Layer<Observation.Observation, RemoteObservation.InvalidRemoteObservationOptions, Guest>
     >()
   })
 
   it('Should_ComposeInPipeToSameLayer_When_LayerIsDataLast', () => {
     expect(pipe(guestSource, RemoteObservation.layer(options))).type.toBe<
-      Layer.Layer<Observation.Observation, never, Guest>
+      Layer.Layer<Observation.Observation, RemoteObservation.InvalidRemoteObservationOptions, Guest>
     >()
     expect(RemoteObservation.layer(options)).type.toBeCallableWith(guestSource)
     expect(RemoteObservation.layer(options)).type.not.toBeCallableWith(strangerSource)

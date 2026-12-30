@@ -39,6 +39,7 @@ export class DurableStateRequired
 export class StageUnresolved
   extends Schema.TaggedError<StageUnresolved, { readonly brand: unique symbol }>()('StageUnresolved', {
     stack: Schema.String,
+    cause: Schema.optional(Schema.Unknown),
   })
 {
   override get message(): string {

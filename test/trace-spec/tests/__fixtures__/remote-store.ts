@@ -71,7 +71,7 @@ export interface RemoteStoreHandle {
 }
 
 export class RemoteStore extends Context.Service<RemoteStore, RemoteStoreHandle>()(
-  '@systemfsoftware/trace-spec/tests/__fixtures__/remote-store/RemoteStore',
+  '@systemfsoftware/trace-spec-tests/tests/__fixtures__/remote-store/RemoteStore',
 ) {}
 
 const OPTIONS: RemoteObservation.Options = {
@@ -83,7 +83,7 @@ export const remoteStoreLayer: Layer.Layer<RemoteStore> = Layer.effect(
   RemoteStore,
   Effect.gen(function*() {
     const table = yield* Ref.make<StoreTable>({ held: [], grown: {}, answered: {} })
-    const observation = yield* Layer.build(RemoteObservation.layer(sourceOver(table), OPTIONS))
+    const observation = yield* Layer.build(RemoteObservation.layer(sourceOver(table), OPTIONS)).pipe(Effect.orDie)
     return { table, observation }
   }),
 )

@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Ref, Result } from 'effect'
 import { Gherkin, pairwiseFor, type StepError } from '../../mod.js'
 
 class Widget extends Context.Service<Widget, { readonly value: string }>()(
-  '@systemfsoftware/effect-gherkin-spec/__tests__/Pairwise.test/Widget',
+  '@systemfsoftware/effect-gherkin-spec/extensions/__tests__/Pairwise.test/Widget',
 ) {}
 
 const layerA = Layer.succeed(Widget, { value: 'side-a' })

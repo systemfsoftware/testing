@@ -3,7 +3,7 @@ import { Context, Data, Effect, Layer, Option, Ref, Result, Schema } from 'effec
 import type * as Scope from 'effect/Scope'
 
 export class ExporterStillHolding extends Data.TaggedError(
-  '@systemfsoftware/trace-spec/tests/__fixtures__/observation-window-release/ExporterStillHolding',
+  '@systemfsoftware/trace-spec-tests/tests/__fixtures__/observation-window-release/ExporterStillHolding',
 )<{ readonly reason: string }> {}
 
 interface Opened {
