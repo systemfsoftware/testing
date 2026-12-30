@@ -138,7 +138,7 @@ export type GherkinScope<A extends object> = A & {
 };
 
 // @public (undocumented)
-const GherkinScopeTypeId: unique symbol;
+export const GherkinScopeTypeId: unique symbol;
 
 // @public (undocumented)
 export const Given: GivenKeyword;

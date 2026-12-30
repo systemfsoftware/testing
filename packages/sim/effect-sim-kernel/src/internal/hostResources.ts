@@ -44,13 +44,15 @@ export const processResources: HostResources = {
   begin: () => ({ names: activeResourceNames, end: endNothing }),
 }
 
-interface HookCallbacks {
+/** @internal */
+export interface HookCallbacks {
   readonly init: (asyncId: number, type: string) => void
   readonly before: (asyncId: number) => void
   readonly destroy: (asyncId: number) => void
 }
 
-interface Hook {
+/** @internal */
+export interface Hook {
   readonly enable: () => void
   readonly disable: () => void
 }
