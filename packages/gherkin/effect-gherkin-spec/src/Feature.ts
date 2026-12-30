@@ -15,15 +15,20 @@ import {
 import type { StepError } from './StepError.js'
 
 export {
+  type BackgroundEffect,
   type FeatureBody,
+  type OutlineCallable,
   type OutlineFn,
+  type OutlineOptions,
   type ScenarioBody,
+  type ScenarioCallable,
   type ScenarioFn,
   type ScenarioOptions,
+  type ScenarioTitle,
+  type ScenarioTitleRejected,
 } from './FeatureRuntime.js'
 
 type DescribeMode = Suite.DescribeMode
-type EmptyScopeMap = Readonly<Record<string, never>>
 
 export { type RegisterMode } from './FeatureRuntime.js'
 
@@ -35,7 +40,7 @@ export type FeatureBuilderBoth<
   RShared,
   RFresh,
   RFreshReq extends RShared,
-  S extends ScopeMap = EmptyScopeMap,
+  S extends ScopeMap = Readonly<Record<string, never>>,
   EShared = never,
 > = {
   readonly live: (reason: string) => FeatureBuilderBoth<RShared, RFresh, RFreshReq, S, EShared>
@@ -46,7 +51,7 @@ export type FeatureBuilderBoth<
   withScope: <S2 extends ScopeMap>(map: S2) => FeatureBuilderBoth<RShared, RFresh, RFreshReq, S2, EShared>
 }
 
-export type FeatureBuilderWithLayer<RShared, S extends ScopeMap = EmptyScopeMap, EShared = never> = {
+export type FeatureBuilderWithLayer<RShared, S extends ScopeMap = Readonly<Record<string, never>>, EShared = never> = {
   readonly live: (reason: string) => FeatureBuilderWithLayer<RShared, S, EShared>
   body: (body: FeatureBody<RShared, never, never, S>) => void
   withLayer: <R2, E2, RIn extends RShared = never>(
@@ -60,7 +65,7 @@ export type FeatureBuilderWithLayer<RShared, S extends ScopeMap = EmptyScopeMap,
 export type FeatureBuilderWithScenarioLayer<
   RFresh,
   RFreshReq extends Scope.Scope,
-  S extends ScopeMap = EmptyScopeMap,
+  S extends ScopeMap = Readonly<Record<string, never>>,
 > = {
   readonly live: (reason: string) => FeatureBuilderWithScenarioLayer<RFresh, RFreshReq, S>
   body: (body: FeatureBody<never, RFresh, RFreshReq, S>) => void
@@ -68,7 +73,7 @@ export type FeatureBuilderWithScenarioLayer<
   withScope: <S2 extends ScopeMap>(map: S2) => FeatureBuilderWithScenarioLayer<RFresh, RFreshReq, S2>
 }
 
-export type FeatureBuilder<S extends ScopeMap = EmptyScopeMap> = {
+export type FeatureBuilder<S extends ScopeMap = Readonly<Record<string, never>>> = {
   readonly live: (reason: string) => FeatureBuilder<S>
   body: (body: FeatureBody<never, never, never, S>) => void
   /**
@@ -118,7 +123,8 @@ export type FeatureBuilder<S extends ScopeMap = EmptyScopeMap> = {
   withScope: <S2 extends ScopeMap>(map: S2) => FeatureBuilder<S2>
 }
 
-type FeatureStarter = (
+/** Starts a feature suite and returns its builder. */
+export type FeatureStarter = (
   suiteName: string,
   suiteOpts?: FeatureSuiteOptions,
 ) => FeatureBuilder
@@ -487,7 +493,7 @@ export const makeFeature = (deps: EffectVitestBindings): FeatureFn => {
     withScope: <S2 extends ScopeMap>(newMap: S2) => makeBuilder<S2>(name, describeMode, suiteOpts, live, newMap),
   })
 
-  const emptyMap: EmptyScopeMap = {}
+  const emptyMap: Readonly<Record<string, never>> = {}
 
   const starter =
     (describeMode: DescribeMode): FeatureStarter => (suiteName: string, suiteOpts?: FeatureSuiteOptions) =>

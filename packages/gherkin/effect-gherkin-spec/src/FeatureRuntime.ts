@@ -9,7 +9,15 @@ import * as Option from 'effect/Option'
 import * as Result from 'effect/Result'
 import type * as Scope from 'effect/Scope'
 import * as CaseLayers from './CaseLayers.js'
-import type { GherkinEffect, GivenStage, ScopeIdentifiers, ScopeMap, ScopeServices, ThenStage } from './DoNotation.js'
+import type {
+  AnyValue,
+  GherkinEffect,
+  GivenStage,
+  ScopeIdentifiers,
+  ScopeMap,
+  ScopeServices,
+  ThenStage,
+} from './DoNotation.js'
 import { StepExpect } from './DoNotation.js'
 import { expandOutline } from './OutlineExpand.js'
 import { StepError } from './StepError.js'
@@ -21,7 +29,7 @@ import { StepError } from './StepError.js'
  */
 export type LiveDeclaration<RRerun> =
   | { readonly live?: string; readonly rerun?: never }
-  | { readonly live: string; readonly rerun?: Effect.Effect<Top, StepError, RRerun> }
+  | { readonly live: string; readonly rerun?: Effect.Effect<AnyValue, StepError, RRerun> }
 
 export type ScenarioOptions<RScenario = never, RExtra = never, RRerun = never> =
   & {
@@ -33,17 +41,18 @@ export type ScenarioOptions<RScenario = never, RExtra = never, RRerun = never> =
 /** Options read only for their layers and live reason, whatever a rerun pipeline requires. */
 type LayersAndLive<RRerun = unknown> = ScenarioOptions<never, never, RRerun>
 
-type OutlineOptions<RScenario, RExtra> = {
+/** Layer and live options for a registered scenario outline. */
+export type OutlineOptions<RScenario, RExtra> = {
   readonly scenarioLayer?: Layer.Layer<RScenario>
   readonly layer?: Layer.Layer<RExtra>
   readonly live?: string
 }
 
-type Top<T = unknown> = T
+/** The Effect a scenario runs, carrying only the runner's step error. */
+export type ScenarioBody<R = never> = Effect.Effect<AnyValue, StepError, R>
 
-export type ScenarioBody<R = never> = Effect.Effect<Top, StepError, R>
-
-export type BackgroundEffect<R = never> = Effect.Effect<Top, StepError, R | Asserted>
+/** The Effect run before every scenario in a feature, carrying the runner's step error. */
+export type BackgroundEffect<R = never> = Effect.Effect<AnyValue, StepError, R | Asserted>
 
 /**
  * A registered scenario: the runner's own `expect` arrives as the argument, so every assertion
@@ -84,8 +93,8 @@ const caseLiveOf = <R>(
   )
 
 const composeWithBackground = <R>(
-  pipeline: Effect.Effect<Top, StepError, R>,
-  background: Effect.Effect<Top, StepError, R> | null,
+  pipeline: Effect.Effect<AnyValue, StepError, R>,
+  background: Effect.Effect<AnyValue, StepError, R> | null,
 ): Effect.Effect<void, StepError, R> => {
   const scenario = pipeline.pipe(Effect.asVoid)
   if (background === null) return scenario
@@ -118,29 +127,31 @@ export type ScenarioTitleRejected<T extends string> =
   | `Scenario titles are natural-language prose of a concrete situation, not DAMP Should_[Behavior]_When_[Condition] unit-test names. Got: ${T}`
   | `Scenario title must be natural-language prose (at least one space separates words); got: ${T}`
 
+/** A scenario title that is natural-language prose, with DAMP unit-test names refused. */
 export type ScenarioTitle<T extends string> = T extends `Should${string}` ? ScenarioTitleRejected<T>
   : T extends `${string} ${string}` ? T
   : ScenarioTitleRejected<T>
 
-type OutlineCallable<RShared = never, RFresh = never, RFreshReq = never> = {
+/** A scenario-outline registrar bound to one feature's shared and fresh requirements. */
+export type OutlineCallable<RShared = never, RFresh = never, RFreshReq = never> = {
   <
     TName extends string,
-    const Rows extends readonly Record<string, Top>[],
+    const Rows extends readonly Record<string, AnyValue>[],
     RPipe extends RShared | RFresh | RFreshReq | Scope.Scope | Asserted,
   >(
     name: ScenarioTitle<TName>,
     examples: Rows,
-    stepFactory: (row: Rows[number]) => Effect.Effect<Top, StepError, RPipe>,
+    stepFactory: (row: Rows[number]) => Effect.Effect<AnyValue, StepError, RPipe>,
   ): void
   <
     TName extends string,
-    const Rows extends readonly Record<string, Top>[],
+    const Rows extends readonly Record<string, AnyValue>[],
     RExtra,
     RPipe extends RShared | RFresh | RFreshReq | Scope.Scope | Asserted | RExtra,
   >(
     name: ScenarioTitle<TName>,
     examples: Rows,
-    stepFactory: (row: Rows[number]) => Effect.Effect<Top, StepError, RPipe>,
+    stepFactory: (row: Rows[number]) => Effect.Effect<AnyValue, StepError, RPipe>,
     opts: OutlineOptions<RShared | RFresh | RFreshReq, RExtra>,
   ): void
 }
@@ -176,7 +187,7 @@ const registerOutlineRows = <R, Row>(
   }
 }
 
-const registerOutlineResult = <R, Row extends Record<string, Top>>(
+const registerOutlineResult = <R, Row extends Record<string, AnyValue>>(
   register: Register<R>,
   name: string,
   expanded: Result.Result<readonly OutlineRowRef<Row>[], string>,
@@ -200,25 +211,25 @@ const makeOutlineCallableNoFresh = <R = never>(
   getBackground: () => BackgroundEffect<R> | null,
   mode: RegisterMode,
 ): OutlineCallable<R, never, never> => {
-  function outlineFn<const Rows extends readonly Record<string, Top>[], RPipe extends R | Scope.Scope | Asserted>(
+  function outlineFn<const Rows extends readonly Record<string, AnyValue>[], RPipe extends R | Scope.Scope | Asserted>(
     name: string,
     examples: Rows,
-    stepFactory: (row: Rows[number]) => Effect.Effect<Top, StepError, RPipe>,
+    stepFactory: (row: Rows[number]) => Effect.Effect<AnyValue, StepError, RPipe>,
   ): void
   function outlineFn<
-    const Rows extends readonly Record<string, Top>[],
+    const Rows extends readonly Record<string, AnyValue>[],
     RExtra,
     RPipe extends R | Scope.Scope | Asserted | RExtra,
   >(
     name: string,
     examples: Rows,
-    stepFactory: (row: Rows[number]) => Effect.Effect<Top, StepError, RPipe>,
+    stepFactory: (row: Rows[number]) => Effect.Effect<AnyValue, StepError, RPipe>,
     opts: OutlineOptions<R, RExtra>,
   ): void
-  function outlineFn<const Rows extends readonly Record<string, Top>[]>(
+  function outlineFn<const Rows extends readonly Record<string, AnyValue>[]>(
     name: string,
     examples: Rows,
-    stepFactory: (row: Rows[number]) => Effect.Effect<Top, StepError, R>,
+    stepFactory: (row: Rows[number]) => Effect.Effect<AnyValue, StepError, R>,
     opts?: ScenarioOptions<never, never>,
   ): void {
     registerOutlineResult(
@@ -261,27 +272,27 @@ const makeOutlineCallableWithFresh = <RShared, RFresh, RFreshReq>(
   mode: RegisterMode,
 ): OutlineCallable<RShared, RFresh, RFreshReq> => {
   function outlineFn<
-    const Rows extends readonly Record<string, Top>[],
+    const Rows extends readonly Record<string, AnyValue>[],
     RPipe extends RShared | RFresh | RFreshReq | Scope.Scope | Asserted,
   >(
     name: string,
     examples: Rows,
-    stepFactory: (row: Rows[number]) => Effect.Effect<Top, StepError, RPipe>,
+    stepFactory: (row: Rows[number]) => Effect.Effect<AnyValue, StepError, RPipe>,
   ): void
   function outlineFn<
-    const Rows extends readonly Record<string, Top>[],
+    const Rows extends readonly Record<string, AnyValue>[],
     RExtra,
     RPipe extends RShared | RFresh | RFreshReq | Scope.Scope | Asserted | RExtra,
   >(
     name: string,
     examples: Rows,
-    stepFactory: (row: Rows[number]) => Effect.Effect<Top, StepError, RPipe>,
+    stepFactory: (row: Rows[number]) => Effect.Effect<AnyValue, StepError, RPipe>,
     opts: OutlineOptions<RShared | RFresh | RFreshReq, RExtra>,
   ): void
-  function outlineFn<const Rows extends readonly Record<string, Top>[]>(
+  function outlineFn<const Rows extends readonly Record<string, AnyValue>[]>(
     name: string,
     examples: Rows,
-    stepFactory: (row: Rows[number]) => Effect.Effect<Top, StepError, RShared | RFresh | RFreshReq>,
+    stepFactory: (row: Rows[number]) => Effect.Effect<AnyValue, StepError, RShared | RFresh | RFreshReq>,
     opts?: ScenarioOptions<never, never>,
   ): void {
     registerOutlineResult(
@@ -323,11 +334,12 @@ export type ValidScenarioPipeline<P> = P extends GherkinEffect<infer S, infer _E
   : HeadlessPipelineRejected
   : P
 
-type ScenarioCallable<RShared, RFresh, RFreshReq> = {
+/** A scenario registrar bound to one feature's shared and fresh requirements. */
+export type ScenarioCallable<RShared, RFresh, RFreshReq> = {
   <
     TName extends string,
     RPipe extends RShared | RFresh | RFreshReq | Scope.Scope | Asserted,
-    P extends Effect.Effect<Top, StepError, RPipe>,
+    P extends Effect.Effect<AnyValue, StepError, RPipe>,
   >(
     name: ScenarioTitle<TName>,
     pipeline: P & ValidScenarioPipeline<P>,
@@ -336,7 +348,7 @@ type ScenarioCallable<RShared, RFresh, RFreshReq> = {
     TName extends string,
     RExtra,
     RPipe extends RShared | RFresh | RFreshReq | Scope.Scope | Asserted | RExtra,
-    P extends Effect.Effect<Top, StepError, RPipe>,
+    P extends Effect.Effect<AnyValue, StepError, RPipe>,
     Q = never,
   >(
     name: ScenarioTitle<TName>,
@@ -358,13 +370,11 @@ export type ScenarioFn<RShared = never, RFresh = never, RFreshReq = never> =
     readonly only: ScenarioCallable<RShared, RFresh, RFreshReq>
   }
 
-type EmptyScopeMap = Readonly<Record<string, never>>
-
 export type FeatureBody<
   RShared = never,
   RFresh = never,
   RFreshReq = never,
-  S extends ScopeMap = EmptyScopeMap,
+  S extends ScopeMap = Readonly<Record<string, never>>,
 > = (ctx: {
   readonly scenario: ScenarioFn<RShared, RFresh, RFreshReq>
   readonly background: (pipeline: BackgroundEffect<RShared | RFresh | RFreshReq>) => void
@@ -383,14 +393,14 @@ const SCENARIO_OPT_KEYS: ReadonlyArray<string> = ['scenarioLayer', 'layer', 'liv
 const hasScenarioOptKey = (v: object): boolean => SCENARIO_OPT_KEYS.some((key) => key in v)
 
 const isScenarioOpts = <R>(
-  v: Effect.Effect<Top, StepError, R> | ScenarioOptions<never, never, R>,
+  v: Effect.Effect<AnyValue, StepError, R> | ScenarioOptions<never, never, R>,
 ): v is ScenarioOptions<never, never, R> => {
   if (!isObjectValue(v)) return false
   return hasScenarioOptKey(v)
 }
 
 const missingPipelineArgs = <R>(): {
-  pipeline: Effect.Effect<Top, StepError, R>
+  pipeline: Effect.Effect<AnyValue, StepError, R>
   opts: null
 } => ({
   pipeline: Effect.fail(
@@ -400,7 +410,7 @@ const missingPipelineArgs = <R>(): {
 })
 
 const missingPipelineWithOpts = <R>(): {
-  pipeline: Effect.Effect<Top, StepError, R>
+  pipeline: Effect.Effect<AnyValue, StepError, R>
   opts: null
 } => ({
   pipeline: Effect.fail(
@@ -411,38 +421,38 @@ const missingPipelineWithOpts = <R>(): {
 
 const resolveOptsAndPipeline = <R>(
   opts: ScenarioOptions<never, never, R>,
-  third: Effect.Effect<Top, StepError, R> | undefined,
-): { pipeline: Effect.Effect<Top, StepError, R>; opts: ScenarioOptions<never, never, R> | null } => {
+  third: Effect.Effect<AnyValue, StepError, R> | undefined,
+): { pipeline: Effect.Effect<AnyValue, StepError, R>; opts: ScenarioOptions<never, never, R> | null } => {
   if (third === void 0) return missingPipelineWithOpts<R>()
   return { pipeline: third, opts }
 }
 
 const resolvePresentSecond = <R>(
-  second: Effect.Effect<Top, StepError, R> | ScenarioOptions<never, never, R>,
-  third: Effect.Effect<Top, StepError, R> | undefined,
-): { pipeline: Effect.Effect<Top, StepError, R>; opts: ScenarioOptions<never, never, R> | null } => {
+  second: Effect.Effect<AnyValue, StepError, R> | ScenarioOptions<never, never, R>,
+  third: Effect.Effect<AnyValue, StepError, R> | undefined,
+): { pipeline: Effect.Effect<AnyValue, StepError, R>; opts: ScenarioOptions<never, never, R> | null } => {
   if (!isScenarioOpts(second)) return { pipeline: second, opts: null }
   return resolveOptsAndPipeline(second, third)
 }
 
 const resolveScenarioArgsImpl = <R>(
-  second: Effect.Effect<Top, StepError, R> | ScenarioOptions<never, never, R> | undefined,
-  third: Effect.Effect<Top, StepError, R> | undefined,
-): { pipeline: Effect.Effect<Top, StepError, R>; opts: ScenarioOptions<never, never, R> | null } => {
+  second: Effect.Effect<AnyValue, StepError, R> | ScenarioOptions<never, never, R> | undefined,
+  third: Effect.Effect<AnyValue, StepError, R> | undefined,
+): { pipeline: Effect.Effect<AnyValue, StepError, R>; opts: ScenarioOptions<never, never, R> | null } => {
   if (second === void 0) return missingPipelineArgs<R>()
   return resolvePresentSecond(second, third)
 }
 
 export const resolveScenarioArgs: {
   <R = never>(
-    third: Effect.Effect<Top, StepError, R> | undefined,
+    third: Effect.Effect<AnyValue, StepError, R> | undefined,
   ): (
-    second: Effect.Effect<Top, StepError, R> | ScenarioOptions<never, never, R> | undefined,
-  ) => { pipeline: Effect.Effect<Top, StepError, R>; opts: ScenarioOptions<never, never, R> | null }
+    second: Effect.Effect<AnyValue, StepError, R> | ScenarioOptions<never, never, R> | undefined,
+  ) => { pipeline: Effect.Effect<AnyValue, StepError, R>; opts: ScenarioOptions<never, never, R> | null }
   <R = never>(
-    second: Effect.Effect<Top, StepError, R> | ScenarioOptions<never, never, R> | undefined,
-    third: Effect.Effect<Top, StepError, R> | undefined,
-  ): { pipeline: Effect.Effect<Top, StepError, R>; opts: ScenarioOptions<never, never, R> | null }
+    second: Effect.Effect<AnyValue, StepError, R> | ScenarioOptions<never, never, R> | undefined,
+    third: Effect.Effect<AnyValue, StepError, R> | undefined,
+  ): { pipeline: Effect.Effect<AnyValue, StepError, R>; opts: ScenarioOptions<never, never, R> | null }
 } = dual(2, resolveScenarioArgsImpl)
 
 const registerResolved = <R>(
@@ -462,17 +472,17 @@ const makeScenarioCallableNoFresh = <R>(
 ): ScenarioCallable<R, never, never> => {
   function scenarioFn<RPipe extends R | Scope.Scope | Asserted>(
     name: string,
-    pipeline: Effect.Effect<Top, StepError, RPipe>,
+    pipeline: Effect.Effect<AnyValue, StepError, RPipe>,
   ): void
   function scenarioFn<RExtra, RPipe extends R | Scope.Scope | Asserted | RExtra>(
     name: string,
     opts: ScenarioOptions<R, RExtra, R | Scope.Scope | Asserted | RExtra>,
-    pipeline: Effect.Effect<Top, StepError, RPipe>,
+    pipeline: Effect.Effect<AnyValue, StepError, RPipe>,
   ): void
   function scenarioFn(
     name: string,
-    second: Effect.Effect<Top, StepError, R> | ScenarioOptions<never, never, R>,
-    third?: Effect.Effect<Top, StepError, R>,
+    second: Effect.Effect<AnyValue, StepError, R> | ScenarioOptions<never, never, R>,
+    third?: Effect.Effect<AnyValue, StepError, R>,
   ): void {
     return registerResolved(register, name, mode, getBackground(), resolveScenarioArgs(second, third))
   }
@@ -486,7 +496,7 @@ const makeScenarioCallableWithFresh = <RShared, RFresh, RFreshReq>(
 ): ScenarioCallable<RShared, RFresh, RFreshReq> => {
   function scenarioFn<RPipe extends RShared | RFresh | RFreshReq | Scope.Scope | Asserted>(
     name: string,
-    pipeline: Effect.Effect<Top, StepError, RPipe>,
+    pipeline: Effect.Effect<AnyValue, StepError, RPipe>,
   ): void
   function scenarioFn<RExtra, RPipe extends RShared | RFresh | RFreshReq | Scope.Scope | Asserted | RExtra>(
     name: string,
@@ -495,14 +505,14 @@ const makeScenarioCallableWithFresh = <RShared, RFresh, RFreshReq>(
       RExtra,
       RShared | RFresh | RFreshReq | Scope.Scope | Asserted | RExtra
     >,
-    pipeline: Effect.Effect<Top, StepError, RPipe>,
+    pipeline: Effect.Effect<AnyValue, StepError, RPipe>,
   ): void
   function scenarioFn(
     name: string,
     second:
-      | Effect.Effect<Top, StepError, RShared | RFresh | RFreshReq>
+      | Effect.Effect<AnyValue, StepError, RShared | RFresh | RFreshReq>
       | ScenarioOptions<never, never, RShared | RFresh | RFreshReq>,
-    third?: Effect.Effect<Top, StepError, RShared | RFresh | RFreshReq>,
+    third?: Effect.Effect<AnyValue, StepError, RShared | RFresh | RFreshReq>,
   ): void {
     return registerResolved(register, name, mode, getBackground(), resolveScenarioArgs(second, third))
   }

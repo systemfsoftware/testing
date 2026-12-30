@@ -9,8 +9,7 @@ import type { GherkinEffect, GherkinScope, GivenStage, InitialStage, StepText, W
 import { resolveText, StageTypeId, stageWhen, stepWrapAt } from '../DoNotation.js'
 import type { StepError } from '../StepError.js'
 
-type NoInfer<A> = [A][A extends A ? 0 : never]
-
+/** The pair of outputs a pairwise step produced, one from each side's layer. */
 export type PairwiseResult<A> = {
   readonly a: A
   readonly b: A
@@ -18,6 +17,7 @@ export type PairwiseResult<A> = {
   readonly bLabel: string
 }
 
+/** The two provider sides a pairwise step runs against on fresh layers. */
 export interface PairwiseMatrix<Identifier = unknown, RA = never, RB = never> {
   readonly a: { readonly name: string; readonly layer: Layer.Layer<Identifier, never, RA> }
   readonly b: { readonly name: string; readonly layer: Layer.Layer<Identifier, never, RB> }

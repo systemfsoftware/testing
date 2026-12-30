@@ -24,35 +24,46 @@ import { Suite } from '@systemfsoftware/effect-spec-runtime';
 import { TaskRef } from '@systemfsoftware/effect-spec-runtime';
 import { YieldableError } from 'effect/Cause';
 
-// Warning: (ae-forgotten-export) The symbol "_and" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
-export const And: typeof _and;
+export const And: AssertionKeyword;
+
+// @public
+export type AnyValue<A = unknown> = A;
+
+// @public
+export type AssertableScope = {
+    readonly [StageTypeId]?: InitialStage[typeof StageTypeId] | GivenStage[typeof StageTypeId] | WhenStage[typeof StageTypeId] | AssertionStateRefused;
+};
 
 // @public (undocumented)
 export type AssertedPipeline<R = never> = Effect.Effect<GherkinScope<object & ThenStage>, StepError, R>;
 
 // @public
+export type AssertionKeyword = (text: StepText) => ThenStep;
+
+// @public
 export type AssertionStateRefused = '✗ a second assertion step on the same state. Assert it once in one Then: Then(text)((s, expect) => expect({ a: s.a, b: s.b }).toEqual({...})).';
 
-// Warning: (ae-forgotten-export) The symbol "_but" needs to be exported by the entry point index.d.ts
-//
+// @public
+export type AssertionStep<A extends object, R2, A2 extends Check | void> = <E1, R1>(self: GherkinEffect<A, E1, R1> & AssertableScope & ([Asserted] extends [R2] ? object : [Check] extends [A2] ? object : ThenCheckRefused)) => GherkinEffect<Omit<A, typeof StageTypeId> & ThenStage, E1 | StepError, R1 | R2 | Asserted>;
+
+// @public
+export type BackgroundEffect<R = never> = Effect_2.Effect<AnyValue, StepError, R | Asserted>;
+
 // @public (undocumented)
-export const But: typeof _but;
+export const But: AssertionKeyword;
 
 // @public (undocumented)
 export type EffectVitestBindings = Suite.Bindings;
 
 // @public (undocumented)
 export const expandOutline: {
-    <Row extends AnyRow>(rows: readonly Row[], stringify?: <V = unknown>(value: V) => string): (name: string) => Result.Result<readonly OutlineRow<Row>[], string>;
-    <Row extends AnyRow>(name: string, rows: readonly Row[], stringify?: <V = unknown>(value: V) => string): Result.Result<readonly OutlineRow<Row>[], string>;
+    <Row extends Record<string, AnyValue>>(rows: readonly Row[], stringify?: <V = unknown>(value: V) => string): (name: string) => Result.Result<readonly OutlineRow<Row>[], string>;
+    <Row extends Record<string, AnyValue>>(name: string, rows: readonly Row[], stringify?: <V = unknown>(value: V) => string): Result.Result<readonly OutlineRow<Row>[], string>;
 };
 
-// Warning: (ae-forgotten-export) The symbol "EmptyScopeMap$1" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
-export type FeatureBody<RShared = never, RFresh = never, RFreshReq = never, S extends ScopeMap = EmptyScopeMap$1> = (ctx: {
+export type FeatureBody<RShared = never, RFresh = never, RFreshReq = never, S extends ScopeMap = Readonly<Record<string, never>>> = (ctx: {
     readonly scenario: ScenarioFn<RShared, RFresh, RFreshReq>;
     readonly background: (pipeline: BackgroundEffect<RShared | RFresh | RFreshReq>) => void;
     readonly scenarioOutline: OutlineFn<RShared, RFresh, RFreshReq>;
@@ -60,10 +71,8 @@ export type FeatureBody<RShared = never, RFresh = never, RFreshReq = never, S ex
     readonly Do: Effect_2.Effect<object, never, never>;
 }) => void;
 
-// Warning: (ae-forgotten-export) The symbol "EmptyScopeMap" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
-export type FeatureBuilder<S extends ScopeMap = EmptyScopeMap> = {
+export type FeatureBuilder<S extends ScopeMap = Readonly<Record<string, never>>> = {
     readonly live: (reason: string) => FeatureBuilder<S>;
     body: (body: FeatureBody<never, never, never, S>) => void;
     withLayer: <R2, E2>(layer: Layer_2.Layer<R2, E2>) => FeatureBuilderWithLayer<R2, S, E2>;
@@ -72,7 +81,7 @@ export type FeatureBuilder<S extends ScopeMap = EmptyScopeMap> = {
 };
 
 // @public (undocumented)
-export type FeatureBuilderBoth<RShared, RFresh, RFreshReq extends RShared, S extends ScopeMap = EmptyScopeMap, EShared = never> = {
+export type FeatureBuilderBoth<RShared, RFresh, RFreshReq extends RShared, S extends ScopeMap = Readonly<Record<string, never>>, EShared = never> = {
     readonly live: (reason: string) => FeatureBuilderBoth<RShared, RFresh, RFreshReq, S, EShared>;
     body: (body: FeatureBody<RShared, RFresh, RFreshReq, S>) => void;
     withLayer: <R2, E2, RIn extends RShared = never>(layer: Layer_2.Layer<R2, E2, RIn>) => FeatureBuilderBoth<RShared | R2, RFresh, RFreshReq, S, EShared | E2>;
@@ -80,7 +89,7 @@ export type FeatureBuilderBoth<RShared, RFresh, RFreshReq extends RShared, S ext
 };
 
 // @public (undocumented)
-export type FeatureBuilderWithLayer<RShared, S extends ScopeMap = EmptyScopeMap, EShared = never> = {
+export type FeatureBuilderWithLayer<RShared, S extends ScopeMap = Readonly<Record<string, never>>, EShared = never> = {
     readonly live: (reason: string) => FeatureBuilderWithLayer<RShared, S, EShared>;
     body: (body: FeatureBody<RShared, never, never, S>) => void;
     withLayer: <R2, E2, RIn extends RShared = never>(layer: Layer_2.Layer<R2, E2, RIn>) => FeatureBuilderWithLayer<RShared | R2, S, EShared | E2>;
@@ -89,20 +98,21 @@ export type FeatureBuilderWithLayer<RShared, S extends ScopeMap = EmptyScopeMap,
 };
 
 // @public (undocumented)
-export type FeatureBuilderWithScenarioLayer<RFresh, RFreshReq extends Scope.Scope, S extends ScopeMap = EmptyScopeMap> = {
+export type FeatureBuilderWithScenarioLayer<RFresh, RFreshReq extends Scope.Scope, S extends ScopeMap = Readonly<Record<string, never>>> = {
     readonly live: (reason: string) => FeatureBuilderWithScenarioLayer<RFresh, RFreshReq, S>;
     body: (body: FeatureBody<never, RFresh, RFreshReq, S>) => void;
     withLayer: <R2, E2>(layer: Layer_2.Layer<R2, E2>) => FeatureBuilderBoth<R2 | RFreshReq, RFresh, RFreshReq, S, E2>;
     withScope: <S2 extends ScopeMap>(map: S2) => FeatureBuilderWithScenarioLayer<RFresh, RFreshReq, S2>;
 };
 
-// Warning: (ae-forgotten-export) The symbol "FeatureStarter" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export type FeatureFn = FeatureStarter & {
     readonly skip: FeatureStarter;
     readonly only: FeatureStarter;
 };
+
+// @public
+export type FeatureStarter = (suiteName: string, suiteOpts?: FeatureSuiteOptions) => FeatureBuilder;
 
 // @public (undocumented)
 export type FeatureSuiteOptions = Suite.Options;
@@ -111,20 +121,12 @@ export type FeatureSuiteOptions = Suite.Options;
 export const Gherkin: {
     readonly Do: Effect.Effect<GherkinScope<InitialStage>, never, never>;
     readonly startWith: <A extends object>(bindings: A) => GherkinEffect<A & GivenStage, never, never>;
-    readonly scope: typeof makeScope;
-    readonly Given: typeof _given;
-    readonly When: ((text: StepText) => {
-        <N extends string, A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), B, E2, R2>(name: N, f: (a: NoInfer$1<A>) => Effect.Effect<B, E2, R2>): <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & Record<N, B> & WhenStage, E1 | StepError, R1 | R2 | Asserted>;
-        <A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), E2 = never, R2 = never, Out = unknown>(f: (a: NoInfer$1<A>) => Effect.Effect<Out, E2, R2> | void): <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & WhenStage, E1 | StepError, R1 | R2 | Asserted>;
-    }) & {
-        poll: (text: StepText, opts?: PollOptions) => {
-            <N extends string, A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), B, E2, R2>(name: N, f: (a: NoInfer$1<A>) => Effect.Effect<B, E2, R2>): <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & Record<N, B> & WhenStage, E1 | StepError, R1 | R2 | Asserted>;
-            <A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), E2 = never, R2 = never, Out = unknown>(f: (a: NoInfer$1<A>) => Effect.Effect<Out, E2, R2> | void): <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & WhenStage, E1 | StepError, R1 | R2 | Asserted>;
-        };
-    };
-    readonly Then: typeof _then;
-    readonly And: typeof _and;
-    readonly But: typeof _but;
+    readonly scope: ScopeFactory;
+    readonly Given: GivenKeyword;
+    readonly When: WhenKeyword;
+    readonly Then: AssertionKeyword;
+    readonly And: AssertionKeyword;
+    readonly But: AssertionKeyword;
 };
 
 // @public (undocumented)
@@ -136,11 +138,23 @@ export type GherkinScope<A extends object> = A & {
 };
 
 // @public (undocumented)
-export const Given: typeof _given;
+const GherkinScopeTypeId: unique symbol;
+
+// @public (undocumented)
+export const Given: GivenKeyword;
+
+// @public
+export type GivenKeyword = (text: StepText) => GivenStep;
 
 // @public (undocumented)
 export type GivenStage = {
     readonly [StageTypeId]: 'given';
+};
+
+// @public
+export type GivenStep = {
+    <N extends string, A extends object & (InitialStage | GivenStage), B, E2, R2>(name: N, f: (a: NoInfer<A>) => Effect.Effect<B, E2, R2>): <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & Record<N, B> & GivenStage, E1 | StepError, R1 | R2 | Asserted>;
+    <A extends object & (InitialStage | GivenStage), E2 = never, R2 = never, Out = unknown>(f: (a: NoInfer<A>) => Effect.Effect<Out, E2, R2> | void): <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & GivenStage, E1 | StepError, R1 | R2 | Asserted>;
 };
 
 // @public (undocumented)
@@ -161,18 +175,29 @@ export type LiveDeclaration<RRerun> = {
     readonly rerun?: never;
 } | {
     readonly live: string;
-    readonly rerun?: Effect_2.Effect<Top, StepError, RRerun>;
+    readonly rerun?: Effect_2.Effect<AnyValue, StepError, RRerun>;
 };
 
 // @public (undocumented)
 export const makeFeature: (deps: EffectVitestBindings) => FeatureFn;
 
-// Warning: (ae-forgotten-export) The symbol "OutlineCallable" needs to be exported by the entry point index.d.ts
-//
+// @public
+export type OutlineCallable<RShared = never, RFresh = never, RFreshReq = never> = {
+    <TName extends string, const Rows extends readonly Record<string, AnyValue>[], RPipe extends RShared | RFresh | RFreshReq | Scope.Scope | Asserted>(name: ScenarioTitle<TName>, examples: Rows, stepFactory: (row: Rows[number]) => Effect_2.Effect<AnyValue, StepError, RPipe>): void;
+    <TName extends string, const Rows extends readonly Record<string, AnyValue>[], RExtra, RPipe extends RShared | RFresh | RFreshReq | Scope.Scope | Asserted | RExtra>(name: ScenarioTitle<TName>, examples: Rows, stepFactory: (row: Rows[number]) => Effect_2.Effect<AnyValue, StepError, RPipe>, opts: OutlineOptions<RShared | RFresh | RFreshReq, RExtra>): void;
+};
+
 // @public (undocumented)
 export type OutlineFn<RShared = never, RFresh = never, RFreshReq = never> = OutlineCallable<RShared, RFresh, RFreshReq> & {
     readonly skip: OutlineCallable<RShared, RFresh, RFreshReq>;
     readonly only: OutlineCallable<RShared, RFresh, RFreshReq>;
+};
+
+// @public
+export type OutlineOptions<RScenario, RExtra> = {
+    readonly scenarioLayer?: Layer_2.Layer<RScenario>;
+    readonly layer?: Layer_2.Layer<RExtra>;
+    readonly live?: string;
 };
 
 // @public (undocumented)
@@ -185,11 +210,11 @@ export interface OutlineRow<Row> {
 
 // @public (undocumented)
 export const pairwiseFor: {
-    <Identifier, Service, RA = never, RB = never>(service: Context.Service<Identifier, Service>): (matrix: PairwiseMatrix<Identifier, RA, RB>) => (text: StepText) => <N extends string, A extends object & (InitialStage | GivenStage | WhenStage), Out, E>(name: N, f: (scope: NoInfer_2<A>) => (svc: Service) => Effect.Effect<Out, E, never>) => <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & Record<N, PairwiseResult<Out>> & WhenStage, E1 | StepError, R1 | RA | RB | Asserted>;
-    <Identifier, Service, RA = never, RB = never>(matrix: PairwiseMatrix<Identifier, RA, RB>, service: Context.Service<Identifier, Service>): (text: StepText) => <N extends string, A extends object & (InitialStage | GivenStage | WhenStage), Out, E>(name: N, f: (scope: NoInfer_2<A>) => (svc: Service) => Effect.Effect<Out, E, never>) => <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & Record<N, PairwiseResult<Out>> & WhenStage, E1 | StepError, R1 | RA | RB | Asserted>;
+    <Identifier, Service, RA = never, RB = never>(service: Context.Service<Identifier, Service>): (matrix: PairwiseMatrix<Identifier, RA, RB>) => (text: StepText) => <N extends string, A extends object & (InitialStage | GivenStage | WhenStage), Out, E>(name: N, f: (scope: NoInfer<A>) => (svc: Service) => Effect.Effect<Out, E, never>) => <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & Record<N, PairwiseResult<Out>> & WhenStage, E1 | StepError, R1 | RA | RB | Asserted>;
+    <Identifier, Service, RA = never, RB = never>(matrix: PairwiseMatrix<Identifier, RA, RB>, service: Context.Service<Identifier, Service>): (text: StepText) => <N extends string, A extends object & (InitialStage | GivenStage | WhenStage), Out, E>(name: N, f: (scope: NoInfer<A>) => (svc: Service) => Effect.Effect<Out, E, never>) => <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & Record<N, PairwiseResult<Out>> & WhenStage, E1 | StepError, R1 | RA | RB | Asserted>;
 };
 
-// @public (undocumented)
+// @public
 export interface PairwiseMatrix<Identifier = unknown, RA = never, RB = never> {
     // (undocumented)
     readonly a: {
@@ -203,7 +228,7 @@ export interface PairwiseMatrix<Identifier = unknown, RA = never, RB = never> {
     };
 }
 
-// @public (undocumented)
+// @public
 export type PairwiseResult<A> = {
     readonly a: A;
     readonly b: A;
@@ -222,27 +247,33 @@ export const pollSchedule: (opts?: PollOptions) => Schedule.Schedule<number, unk
 
 // @public (undocumented)
 export const renderTitle: {
-    (row: AnyRow, stringify?: <V = unknown>(value: V) => string): (template: string) => string;
-    (template: string, row: AnyRow, stringify?: <V = unknown>(value: V) => string): string;
+    (row: Record<string, AnyValue>, stringify?: <V = unknown>(value: V) => string): (template: string) => string;
+    (template: string, row: Record<string, AnyValue>, stringify?: <V = unknown>(value: V) => string): string;
 };
 
 // @public (undocumented)
 export const resolveScenarioArgs: {
-    <R = never>(third: Effect_2.Effect<Top, StepError, R> | undefined): (second: Effect_2.Effect<Top, StepError, R> | ScenarioOptions<never, never, R> | undefined) => {
-        pipeline: Effect_2.Effect<Top, StepError, R>;
+    <R = never>(third: Effect_2.Effect<AnyValue, StepError, R> | undefined): (second: Effect_2.Effect<AnyValue, StepError, R> | ScenarioOptions<never, never, R> | undefined) => {
+        pipeline: Effect_2.Effect<AnyValue, StepError, R>;
         opts: ScenarioOptions<never, never, R> | null;
     };
-    <R = never>(second: Effect_2.Effect<Top, StepError, R> | ScenarioOptions<never, never, R> | undefined, third: Effect_2.Effect<Top, StepError, R> | undefined): {
-        pipeline: Effect_2.Effect<Top, StepError, R>;
+    <R = never>(second: Effect_2.Effect<AnyValue, StepError, R> | ScenarioOptions<never, never, R> | undefined, third: Effect_2.Effect<AnyValue, StepError, R> | undefined): {
+        pipeline: Effect_2.Effect<AnyValue, StepError, R>;
         opts: ScenarioOptions<never, never, R> | null;
     };
 };
 
-// @public (undocumented)
-export type ScenarioBody<R = never> = Effect_2.Effect<Top, StepError, R>;
+// @public
+export type ScenarioBody<R = never> = Effect_2.Effect<AnyValue, StepError, R>;
 
-// Warning: (ae-forgotten-export) The symbol "ScenarioCallable" needs to be exported by the entry point index.d.ts
-//
+// @public
+export type ScenarioCallable<RShared, RFresh, RFreshReq> = {
+    <TName extends string, RPipe extends RShared | RFresh | RFreshReq | Scope.Scope | Asserted, P extends Effect_2.Effect<AnyValue, StepError, RPipe>>(name: ScenarioTitle<TName>, pipeline: P & ValidScenarioPipeline<P>): void;
+    <TName extends string, RExtra, RPipe extends RShared | RFresh | RFreshReq | Scope.Scope | Asserted | RExtra, P extends Effect_2.Effect<AnyValue, StepError, RPipe>, Q = never>(name: ScenarioTitle<TName>, opts: ScenarioOptions<RShared | RFresh | RFreshReq, RExtra, RShared | RFresh | RFreshReq | Scope.Scope | Asserted | RExtra> & {
+        readonly rerun?: Q & ValidScenarioPipeline<Q>;
+    }, pipeline: P & ValidScenarioPipeline<P>): void;
+};
+
 // @public (undocumented)
 export type ScenarioFn<RShared = never, RFresh = never, RFreshReq = never> = ScenarioCallable<RShared, RFresh, RFreshReq> & {
     readonly skip: ScenarioCallable<RShared, RFresh, RFreshReq>;
@@ -258,20 +289,23 @@ export type ScenarioOptions<RScenario = never, RExtra = never, RRerun = never> =
 // @public
 export type ScenarioRun<R = never> = (expect: Expect) => Effect_2.Effect<void, StepError, R | Scope.Scope | Asserted>;
 
-// Warning: (ae-forgotten-export) The symbol "ScopeIdentifiers$1" needs to be exported by the entry point index.d.ts
-//
-// @public (undocumented)
-export type ScopeIdentifiers<S extends ScopeMap> = ScopeIdentifiers$1<S>;
+// @public
+export type ScenarioTitle<T extends string> = T extends `Should${string}` ? ScenarioTitleRejected<T> : T extends `${string} ${string}` ? T : ScenarioTitleRejected<T>;
 
-// Warning: (ae-forgotten-export) The symbol "ScopeMap$1" needs to be exported by the entry point index.d.ts
-//
-// @public (undocumented)
-export type ScopeMap = ScopeMap$1;
+// @public
+export type ScenarioTitleRejected<T extends string> = `Scenario titles are natural-language prose of a concrete situation, not DAMP Should_[Behavior]_When_[Condition] unit-test names. Got: ${T}` | `Scenario title must be natural-language prose (at least one space separates words); got: ${T}`;
 
-// Warning: (ae-forgotten-export) The symbol "ScopeServices$1" needs to be exported by the entry point index.d.ts
-//
-// @public (undocumented)
-export type ScopeServices<S extends ScopeMap> = ScopeServices$1<S>;
+// @public
+export type ScopeFactory = <S extends ScopeMap>(map: S) => GherkinEffect<ScopeServices<S> & GivenStage, never, ScopeIdentifiers<S>>;
+
+// @public
+export type ScopeIdentifiers<S extends ScopeMap> = { [K in keyof S]: S[K] extends Effect.Effect<infer _A, never, infer R> ? R : never; }[keyof S];
+
+// @public
+export type ScopeMap = Readonly<Record<string, Effect.Effect<AnyValue, never, never>>>;
+
+// @public
+export type ScopeServices<S extends ScopeMap> = { readonly [K in keyof S]: S[K] extends Effect.Effect<infer A, never, infer _R> ? A : never; };
 
 export { sharedLayer }
 
@@ -305,13 +339,20 @@ export class StepError extends StepFailure {
 // @public
 export const StepExpect: Context.Reference<Expect | null>;
 
-// Warning: (ae-forgotten-export) The symbol "StepFailure_base" needs to be exported by the entry point index.d.ts
-//
 // @public
 export class StepFailure extends StepFailure_base {
     // (undocumented)
     get message(): string;
 }
+
+// @public (undocumented)
+const StepFailure_base: Schema.Class<StepFailure, Schema.TaggedStruct<"StepError", {
+    readonly keyword: Schema.String;
+    readonly text: Schema.String;
+    readonly cause: Schema.Unknown;
+}>, YieldableError & {
+    readonly brand: unique symbol;
+}>;
 
 // @public (undocumented)
 export type StepText<A extends object = object> = string | ((scope: A) => string);
@@ -326,7 +367,7 @@ export type TemplateToken = {
 };
 
 // @public (undocumented)
-export const Then: typeof _then;
+export const Then: AssertionKeyword;
 
 // @public (undocumented)
 export type ThenCheckRefused = '✗ a Then, And or But body never checks anything. Return a check from expect, or an Effect that answers with one (Effect<Check, E, R>), or runs one (Effect<void, E, Asserted>, such as reportCheck).';
@@ -335,6 +376,9 @@ export type ThenCheckRefused = '✗ a Then, And or But body never checks anythin
 export type ThenStage = {
     readonly [StageTypeId]: 'then';
 };
+
+// @public
+export type ThenStep = <A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), A2 extends Check | void = void, E2 = never, R2 = never>(f: (a: NoInfer<A>, expect: Expect) => Effect.Effect<A2, E2, R2>) => AssertionStep<A, R2, A2>;
 
 // @public (undocumented)
 export const tokenizeTemplate: (template: string) => readonly TemplateToken[];
@@ -349,14 +393,11 @@ export type VitestTaskContext<Ann = unknown> = TaskRef.VitestTaskContext<Ann>;
 export const VitestTaskRef: Context.Reference<TaskRef.VitestTaskContext<unknown> | null>;
 
 // @public (undocumented)
-export const When: ((text: StepText) => {
-    <N extends string, A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), B, E2, R2>(name: N, f: (a: NoInfer$1<A>) => Effect.Effect<B, E2, R2>): <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & Record<N, B> & WhenStage, E1 | StepError, R1 | R2 | Asserted>;
-    <A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), E2 = never, R2 = never, Out = unknown>(f: (a: NoInfer$1<A>) => Effect.Effect<Out, E2, R2> | void): <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & WhenStage, E1 | StepError, R1 | R2 | Asserted>;
-}) & {
-    poll: (text: StepText, opts?: PollOptions) => {
-        <N extends string, A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), B, E2, R2>(name: N, f: (a: NoInfer$1<A>) => Effect.Effect<B, E2, R2>): <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & Record<N, B> & WhenStage, E1 | StepError, R1 | R2 | Asserted>;
-        <A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), E2 = never, R2 = never, Out = unknown>(f: (a: NoInfer$1<A>) => Effect.Effect<Out, E2, R2> | void): <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & WhenStage, E1 | StepError, R1 | R2 | Asserted>;
-    };
+export const When: WhenKeyword;
+
+// @public
+export type WhenKeyword = ((text: StepText) => WhenStep) & {
+    poll: (text: StepText, opts?: PollOptions) => WhenStep;
 };
 
 // @public (undocumented)
@@ -364,16 +405,11 @@ export type WhenStage = {
     readonly [StageTypeId]: 'when';
 };
 
-// Warnings were encountered during analysis:
-//
-// dist/index.d.ts:116:3 - (ae-forgotten-export) The symbol "makeScope" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:117:3 - (ae-forgotten-export) The symbol "_given" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:119:5 - (ae-forgotten-export) The symbol "NoInfer$1" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:127:3 - (ae-forgotten-export) The symbol "_then" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:162:3 - (ae-forgotten-export) The symbol "NoInfer_2" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:175:3 - (ae-forgotten-export) The symbol "Top" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:233:3 - (ae-forgotten-export) The symbol "BackgroundEffect" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:339:3 - (ae-forgotten-export) The symbol "AnyRow" needs to be exported by the entry point index.d.ts
+// @public
+export type WhenStep = {
+    <N extends string, A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), B, E2, R2>(name: N, f: (a: NoInfer<A>) => Effect.Effect<B, E2, R2>): <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & Record<N, B> & WhenStage, E1 | StepError, R1 | R2 | Asserted>;
+    <A extends object & (InitialStage | GivenStage | WhenStage | ThenStage), E2 = never, R2 = never, Out = unknown>(f: (a: NoInfer<A>) => Effect.Effect<Out, E2, R2> | void): <E1, R1>(self: GherkinEffect<A, E1, R1>) => GherkinEffect<Omit<A, typeof StageTypeId> & WhenStage, E1 | StepError, R1 | R2 | Asserted>;
+};
 
 // (No @packageDocumentation comment for this package)
 
