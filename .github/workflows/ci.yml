@@ -18,6 +18,7 @@ jobs:
       fast: |
         s=0; dprint check || s=1
         pnpm lint:conventions || s=1
+        pnpm lint:fallow || s=1
         export TURBO_SCM_BASE="$BASE" TURBO_SCM_HEAD="$HEAD"
         pnpm exec turbo run --concurrency=${TURBO_CONCURRENCY:-50%} --continue build lint typecheck test:types api:check attw --affected || s=1
         status=0

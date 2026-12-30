@@ -406,8 +406,10 @@ export const ReplayChannelFromText = Schema.String.pipe(
 )
 
 if (import.meta.vitest !== void 0) {
-  // Dynamic: tsdown defines `import.meta.vitest` as `undefined`, so a static import would enter the published graph.
-  const { it } = await import('@systemfsoftware/vitest')
+  // Dynamic and lazy: tsdown defines `import.meta.vitest` as `undefined`, so a static import would enter the published
+  // graph, and the test-only self-import is not an initialization cycle.
+  const loadTestApi = () => import('@systemfsoftware/vitest')
+  const { it } = await loadTestApi()
 
   const acceptsSeed = (value: number): boolean => Option.isSome(Schema.decodeOption(ReplaySeed)(value))
   const acceptsStep = (value: number): boolean => Option.isSome(Schema.decodeOption(ReplayStep)(value))

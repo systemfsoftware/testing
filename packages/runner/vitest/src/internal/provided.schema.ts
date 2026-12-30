@@ -28,8 +28,10 @@ const isNonEmptyText = (value: string): boolean => value.length > 0
 const and = (left: boolean, right: boolean): boolean => left && right
 
 if (import.meta.vitest !== void 0) {
-  // Dynamic: tsdown defines `import.meta.vitest` as `undefined`, so a static import would enter the published graph.
-  const { it } = await import('@systemfsoftware/vitest')
+  // Dynamic and lazy: tsdown defines `import.meta.vitest` as `undefined`, so a static import would enter the published
+  // graph, and the test-only self-import is not an initialization cycle.
+  const loadTestApi = () => import('@systemfsoftware/vitest')
+  const { it } = await loadTestApi()
 
   const acceptsPackageName = (value: string): boolean => Option.isSome(Schema.decodeOption(PackageName)(value))
   const acceptsWorkspaceRoot = (value: string): boolean => Option.isSome(Schema.decodeOption(WorkspaceRoot)(value))
