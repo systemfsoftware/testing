@@ -118,7 +118,7 @@ const annotateStep = <A, E, R>(
     return yield* exit
   })
 
-const GherkinScopeTypeId: unique symbol = Symbol.for('@systemfsoftware/gherkin/GherkinScope')
+export const GherkinScopeTypeId: unique symbol = Symbol.for('@systemfsoftware/gherkin/GherkinScope')
 export const StageTypeId: unique symbol = Symbol.for('@systemfsoftware/gherkin/Stage')
 
 export type InitialStage = { readonly [StageTypeId]: 'initial' }

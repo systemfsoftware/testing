@@ -19,13 +19,7 @@ import { pruned, unpruned } from './Bound.js'
 import { run } from './Run.js'
 import type { Choice, Decision, RunResult, StepRecord } from './Run.js'
 
-const CompletedTag = { _tag: 'Completed' } as const
-const OverBudgetTag = { _tag: 'OverBudget' } as const
-
-type CompletedTag = typeof CompletedTag
-type OverBudgetTag = typeof OverBudgetTag
-
-export const searchTags = { completed: CompletedTag, overBudget: OverBudgetTag } as const
+export const searchTags = { completed: { _tag: 'Completed' }, overBudget: { _tag: 'OverBudget' } } as const
 
 export interface SearchOptions<A, E> {
   readonly preemptions?: number
@@ -41,12 +35,14 @@ export interface SearchFailure<A, E> {
   readonly result: RunResult<A, E>
 }
 
-export interface SearchOutcome<A, E> extends CompletedTag {
+export interface SearchOutcome<A, E> {
+  readonly _tag: 'Completed'
   readonly failures: ReadonlyArray<SearchFailure<A, E>>
   readonly bound: Bound
 }
 
-export interface OverBudgetOutcome<A, E> extends OverBudgetTag {
+export interface OverBudgetOutcome<A, E> {
+  readonly _tag: 'OverBudget'
   readonly failures: ReadonlyArray<SearchFailure<A, E>>
   readonly bound: Bound
 }
