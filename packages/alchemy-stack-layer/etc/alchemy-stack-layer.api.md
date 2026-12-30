@@ -38,13 +38,20 @@ export interface AlchemyStackTag<Name extends string, Outputs, E> extends Contex
 // @public (undocumented)
 export type Deploy = <A>(stack: StackProgram<A>) => Effect.Effect<Input.Resolve<A>, StackDeployFailed | StackDestroyFailed | DurableStateRequired>;
 
-// Warning: (ae-forgotten-export) The symbol "DurableStateRequired_base" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export class DurableStateRequired extends DurableStateRequired_base {
     // (undocumented)
     get message(): string;
 }
+
+// @public (undocumented)
+const DurableStateRequired_base: Schema.Class<DurableStateRequired, Schema.TaggedStruct<"DurableStateRequired", {
+    readonly stack: Schema.String;
+    readonly stage: Schema.String;
+    readonly store: Schema.String;
+}>, YieldableError & {
+    readonly brand: unique symbol;
+}>;
 
 // @public (undocumented)
 export interface EngineConfig {
@@ -77,21 +84,35 @@ export interface SetupLayerConfig<Outputs, E, R, ESetup> extends EngineConfig {
     readonly setup: Layer.Layer<R, ESetup>;
 }
 
-// Warning: (ae-forgotten-export) The symbol "StackDeployFailed_base" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export class StackDeployFailed extends StackDeployFailed_base {
     // (undocumented)
     get message(): string;
 }
 
-// Warning: (ae-forgotten-export) The symbol "StackDestroyFailed_base" needs to be exported by the entry point index.d.ts
-//
+// @public (undocumented)
+const StackDeployFailed_base: Schema.Class<StackDeployFailed, Schema.TaggedStruct<"StackDeployFailed", {
+    readonly stack: Schema.String;
+    readonly stage: Schema.String;
+    readonly reason: Schema.String;
+}>, YieldableError & {
+    readonly brand: unique symbol;
+}>;
+
 // @public (undocumented)
 export class StackDestroyFailed extends StackDestroyFailed_base {
     // (undocumented)
     get message(): string;
 }
+
+// @public (undocumented)
+const StackDestroyFailed_base: Schema.Class<StackDestroyFailed, Schema.TaggedStruct<"StackDestroyFailed", {
+    readonly stack: Schema.String;
+    readonly stage: Schema.String;
+    readonly reason: Schema.String;
+}>, YieldableError & {
+    readonly brand: unique symbol;
+}>;
 
 // @public (undocumented)
 export type StackKey<Name extends string> = `@systemfsoftware/alchemy-stack-layer/${Name}`;
@@ -105,13 +126,19 @@ export type StackProgram<A> = Effect.Effect<CompiledStack<A>, ConfigError> & Sta
 // @public (undocumented)
 export type StackSetup<Outputs, E, R> = (deploy: Deploy) => Effect.Effect<Outputs, E, R>;
 
-// Warning: (ae-forgotten-export) The symbol "StageUnresolved_base" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export class StageUnresolved extends StageUnresolved_base {
     // (undocumented)
     get message(): string;
 }
+
+// @public (undocumented)
+const StageUnresolved_base: Schema.Class<StageUnresolved, Schema.TaggedStruct<"StageUnresolved", {
+    readonly stack: Schema.String;
+    readonly cause: Schema.optional<Schema.Unknown>;
+}>, YieldableError & {
+    readonly brand: unique symbol;
+}>;
 
 // @public (undocumented)
 export interface StandaloneConfig<A, Outputs, E> extends EngineConfig {

@@ -31,13 +31,18 @@ export const differentialReport: {
     <Input, OutputA, OutputB, E>(targetA: (input: Input) => Effect.Effect<OutputA, E>, targetB: (input: Input) => Effect.Effect<OutputB, E>, arb: fc.Arbitrary<Input>, oracle: (outputA: OutputA, outputB: OutputB) => boolean, options?: DualExecutionSupervisorOptions): Effect.Effect<DifferentialReport, never>;
 };
 
-// Warning: (ae-forgotten-export) The symbol "DisparityFailure_base" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export class DisparityFailure extends DisparityFailure_base {
     // (undocumented)
     get message(): string;
 }
+
+// @public (undocumented)
+const DisparityFailure_base: Schema.Class<DisparityFailure, Schema.TaggedStruct<"DisparityFailure", {
+    readonly report: Schema.String;
+}>, YieldableError & {
+    readonly brand: unique symbol;
+}>;
 
 // @public (undocumented)
 export interface DisparityRecord<Input = unknown> {
