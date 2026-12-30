@@ -35,7 +35,7 @@
   "scripts": {
     "clean": "rimraf dist",
     "build": "tsdown -l warn && pnpm api:check",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && tstyche",
     "test": "vitest run",
     "test:types": "tstyche",
     "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; effect-tsgo oxlint . --format=${f:-default}",

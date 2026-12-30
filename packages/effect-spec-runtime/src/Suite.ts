@@ -2,7 +2,7 @@
 import type { Kernel } from '@systemfsoftware/effect-sim-kernel'
 import { type Checks, type Expect, type Vitest, VitestTestContext } from '@systemfsoftware/vitest'
 import { type Asserted, captureRunBinding, type RunBinding } from '@systemfsoftware/vitest/integration'
-import { Cause, Context, Effect, Exit, Layer, Option, Scope } from 'effect'
+import { Context, Effect, Exit, Layer, Option, Scope } from 'effect'
 import { dual } from 'effect/Function'
 import { afterAll, beforeAll, type TestOptions, TestRunner } from 'vitest'
 import * as KernelCase from './KernelCase.js'
@@ -175,7 +175,7 @@ const sharedLayerOf = <RShared, EShared>(
   let built: Context.Context<RShared> | undefined
   beforeAll(
     () =>
-      Effect.runPromiseExit(
+      Effect.runPromise(
         Effect.gen(function*() {
           const exit = yield* Effect.exit(
             Layer.buildWithScope(shared.layer, scope).pipe(Effect.provideService(TestFile, testFile)),
@@ -186,9 +186,7 @@ const sharedLayerOf = <RShared, EShared>(
           }
           built = exit.value
         }),
-      ).then((exit) => {
-        if (Exit.isFailure(exit)) throw Cause.squash(exit.cause)
-      }),
+      ),
     Register.UNTIMED.timeout,
   )
   afterAll(() => Effect.runPromise(Scope.close(scope, Exit.void)), Register.UNTIMED.timeout)

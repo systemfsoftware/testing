@@ -81,8 +81,12 @@ const checkDurability = <A>(engine: Engine, stack: StackProgram<A>) =>
 const destroyIn = <A, E>(call: EngineCall<E>, stack: StackProgram<A>, child: Scope.Scope) =>
   inEngine(call)(Core.destroy(call.engine.options, stack, { stage: call.engine.stage, scope: child }))
 
+class StackTeardownDefect extends Failure.Defect('StackTeardownDefect', { cause: StackDestroyFailed }) {}
+
 const destroyThenClose = (destroy: Effect.Effect<void, StackDestroyFailed>, child: Scope.Closeable) =>
-  Failure.bestEffort('destroy stack when its scope closes')(destroy).pipe(
+  destroy.pipe(
+    Effect.catchTag('StackDestroyFailed', (failure) =>
+      Failure.die(StackTeardownDefect.make({ message: failure.message, cause: failure }))),
     Effect.ensuring(Scope.close(child, Exit.void)),
   )
 

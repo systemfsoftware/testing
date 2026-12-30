@@ -9,7 +9,10 @@ export interface Outcome {
   readonly message?: string
 }
 
-const isDestroyFailed = Schema.is(StackDestroyFailed)
+const WrappedDestroyFailure = Schema.Struct({ cause: StackDestroyFailed })
+
+const directDestroyFailure = Schema.decodeUnknownOption(StackDestroyFailed)
+const wrappedDestroyFailure = Schema.decodeUnknownOption(WrappedDestroyFailure)
 
 const firstLine = (text: string): string => text.split('\n')[0] ?? ''
 
@@ -35,7 +38,14 @@ const describeError = (error: StackLayerError): Outcome =>
 
 const defectOutcome = <E>(cause: Cause.Cause<E>): Outcome => {
   const squashed = Cause.squash(cause)
-  return isDestroyFailed(squashed) ? describeError(squashed) : { tag: Cause.pretty(cause) }
+  return Option.match(
+    Option.orElse(directDestroyFailure(squashed), () =>
+      Option.map(wrappedDestroyFailure(squashed), (wrapped) => wrapped.cause)),
+    {
+      onNone: () => ({ tag: Cause.pretty(cause) }),
+      onSome: describeError,
+    },
+  )
 }
 
 const failureOutcome = (cause: Cause.Cause<StackLayerError>): Outcome =>

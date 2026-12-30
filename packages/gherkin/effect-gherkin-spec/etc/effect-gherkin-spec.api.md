@@ -329,6 +329,9 @@ export type TemplateToken = {
 export const Then: typeof _then;
 
 // @public (undocumented)
+export type ThenCheckRefused = '✗ a Then, And or But body never checks anything. Return a check from expect, or an Effect that answers with one (Effect<Check, E, R>), or runs one (Effect<void, E, Asserted>, such as reportCheck).';
+
+// @public (undocumented)
 export type ThenStage = {
     readonly [StageTypeId]: 'then';
 };
@@ -363,14 +366,14 @@ export type WhenStage = {
 
 // Warnings were encountered during analysis:
 //
-// dist/index.d.ts:114:3 - (ae-forgotten-export) The symbol "makeScope" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:115:3 - (ae-forgotten-export) The symbol "_given" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:117:5 - (ae-forgotten-export) The symbol "NoInfer$1" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:125:3 - (ae-forgotten-export) The symbol "_then" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:160:3 - (ae-forgotten-export) The symbol "NoInfer_2" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:173:3 - (ae-forgotten-export) The symbol "Top" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:231:3 - (ae-forgotten-export) The symbol "BackgroundEffect" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:337:3 - (ae-forgotten-export) The symbol "AnyRow" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:116:3 - (ae-forgotten-export) The symbol "makeScope" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:117:3 - (ae-forgotten-export) The symbol "_given" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:119:5 - (ae-forgotten-export) The symbol "NoInfer$1" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:127:3 - (ae-forgotten-export) The symbol "_then" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:162:3 - (ae-forgotten-export) The symbol "NoInfer_2" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:175:3 - (ae-forgotten-export) The symbol "Top" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:233:3 - (ae-forgotten-export) The symbol "BackgroundEffect" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:339:3 - (ae-forgotten-export) The symbol "AnyRow" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 
