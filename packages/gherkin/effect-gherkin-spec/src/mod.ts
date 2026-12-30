@@ -31,6 +31,7 @@ export type {
   WhenStep,
 } from './DoNotation.js'
 export {
+  GherkinScopeTypeId,
   pollSchedule,
   stageGiven,
   stageInitial,

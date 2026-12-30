@@ -45,32 +45,26 @@ export interface Incomplete {
   readonly bound: Kernel.Bound
 }
 
-const PassTag = { _tag: 'Pass' } as const
-const FailTag = { _tag: 'Fail' } as const
-const IncompleteTag = { _tag: 'Incomplete' } as const
-const OverBudgetTag = { _tag: 'OverBudget' } as const
-
-type PassTag = typeof PassTag
-type FailTag = typeof FailTag
-type IncompleteTag = typeof IncompleteTag
-type OverBudgetTag = typeof OverBudgetTag
-
-export interface Pass extends PassTag {
+export interface Pass {
+  readonly _tag: 'Pass'
   readonly bound: Kernel.Bound
   readonly histories: number
 }
 
-export interface Fail<C, R> extends FailTag {
+export interface Fail<C, R> {
+  readonly _tag: 'Fail'
   readonly failure: Failure<C, R>
   readonly explanation: string
 }
 
-export interface IncompleteReport extends IncompleteTag {
+export interface IncompleteReport {
+  readonly _tag: 'Incomplete'
   readonly incomplete: Incomplete
   readonly explanation: string
 }
 
-export interface OverBudget extends OverBudgetTag {
+export interface OverBudget {
+  readonly _tag: 'OverBudget'
   readonly bound: Kernel.Bound
   readonly explanation: string
 }
