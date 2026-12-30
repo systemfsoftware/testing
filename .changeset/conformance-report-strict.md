@@ -2,4 +2,4 @@
 "@systemfsoftware/conformance-spec": none
 ---
 
-API report configuration only: forgotten exports are rejected by `api:check` instead of written into the report.
+API report configuration only: `ae-forgotten-export` no longer writes its warning into the report. A package that exports through a bundled namespace is not checked for missing exports by this setting.
