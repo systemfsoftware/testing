@@ -1,5 +1,18 @@
 # @systemfsoftware/effect-spec-runtime
 
+## 1.5.0
+
+### Minor Changes
+
+- Explored and shared layers now report a clock used outside the kernel, a shared layer that never built, and invalid case configuration as typed failures.
+
+- `SharedLayerNotBuilt` is now exported from the package root, and the API report prints compiler-generated base classes in full instead of forgotten-export warnings.
+
+### Patch Changes
+
+- Updated dependencies:
+  - @systemfsoftware/effect-sim-kernel@3.0.0
+
 ## 1.4.8
 
 ### Patch Changes

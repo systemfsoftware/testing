@@ -1,5 +1,11 @@
 # @systemfsoftware/alchemy-stack-layer
 
+## 0.1.10
+
+### Patch Changes
+
+- Stack deployment failures keep their cause, and a stack teardown that fails at scope close raises a declared defect carrying StackDestroyFailed and still closes the child scope.
+
 ## 0.1.9
 
 ### Patch Changes
