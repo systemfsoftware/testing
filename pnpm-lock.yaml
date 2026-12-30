@@ -236,7 +236,7 @@ overrides:
   '@systemfsoftware/oxlint-plugin-effect-platform': 4.0.0-beta.1
   '@systemfsoftware/oxlint-plugin-test-discipline': 11.0.0-beta.11
   esbuild: ^0.28.2
-  fast-check: 4.11.0
+  fast-check: 5.0.1
   vite: 8.4.6
 
 importers:
@@ -323,8 +323,8 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
       fast-check:
-        specifier: 4.11.0
-        version: 4.11.0
+        specifier: 5.0.1
+        version: 5.0.1
       oxlint:
         specifier: catalog:oxlint
         version: 1.93.0(oxlint-tsgolint@7.0.2007)
@@ -375,8 +375,8 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
       fast-check:
-        specifier: 4.11.0
-        version: 4.11.0
+        specifier: 5.0.1
+        version: 5.0.1
       oxlint:
         specifier: catalog:oxlint
         version: 1.93.0(oxlint-tsgolint@7.0.2007)
@@ -427,8 +427,8 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
       fast-check:
-        specifier: 4.11.0
-        version: 4.11.0
+        specifier: 5.0.1
+        version: 5.0.1
       oxlint:
         specifier: catalog:oxlint
         version: 1.93.0(oxlint-tsgolint@7.0.2007)
@@ -536,8 +536,8 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
       fast-check:
-        specifier: 4.11.0
-        version: 4.11.0
+        specifier: 5.0.1
+        version: 5.0.1
     devDependencies:
       '@microsoft/api-extractor':
         specifier: 'catalog:'
@@ -781,8 +781,8 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
       fast-check:
-        specifier: 4.11.0
-        version: 4.11.0
+        specifier: 5.0.1
+        version: 5.0.1
       oxlint:
         specifier: catalog:oxlint
         version: 1.93.0(oxlint-tsgolint@7.0.2007)
@@ -916,8 +916,8 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
       fast-check:
-        specifier: 4.11.0
-        version: 4.11.0
+        specifier: 5.0.1
+        version: 5.0.1
       oxlint:
         specifier: catalog:oxlint
         version: 1.93.0(oxlint-tsgolint@7.0.2007)
@@ -3141,9 +3141,9 @@ packages:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
 
-  fast-check@4.11.0:
-    resolution: {integrity: sha512-V4Uc238rhQOdQlc+Gz7JG6SGBtrWnWL8d/6RyiBeCMcNKMhF6DZ0KkAVHJSyNV5r4lA0PmIpZ6iRpTVoz4qjoA==}
-    engines: {node: '>=12.17.0'}
+  fast-check@5.0.1:
+    resolution: {integrity: sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA==}
+    engines: {node: '>=22.12.0'}
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
@@ -5612,7 +5612,7 @@ snapshots:
 
   expect-type@1.4.0: {}
 
-  fast-check@4.11.0:
+  fast-check@5.0.1:
     dependencies:
       pure-rand: 8.4.2
 
