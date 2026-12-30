@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# check [--static]: the repository's one gate. With no option it runs pnpm check:ci, the static checks over the whole
+# workspace and every package's tests; with --static it runs the formatter, conventions, fallow, the affected build,
+# lint, typecheck, type tests, API and attw tasks, and the Stryker local-mutation refusal check, reading the pull
+# request's BASE and HEAD commits.
+set -uo pipefail
+mode="${1:-}"
+if [ "$mode" = "" ]; then
+  exec pnpm check:ci
+fi
+if [ "$mode" != "--static" ]; then
+  echo "usage: scripts/check [--static]" >&2
+  exit 2
+fi
+status=0
+dprint check || status=1
+pnpm lint:conventions || status=1
+pnpm lint:fallow || status=1
+export TURBO_SCM_BASE="${BASE:?BASE is the pull request base commit}" TURBO_SCM_HEAD="${HEAD:?HEAD is the pull request head commit}"
+pnpm exec turbo run --concurrency="${TURBO_CONCURRENCY:-50%}" --continue build lint typecheck test:types api:check attw --affected || status=1
+mutation_status=0
+out="$(env -u GITHUB_ACTIONS -u ALLOW_LOCAL_MUTATION STRYKER_MODE=machine NO_COLOR=1 \
+  timeout 300 pnpm --filter @systemfsoftware/trace-spec-tests run mutation 2>&1)" || mutation_status=$?
+if [ "$mutation_status" -eq 0 ] || ! printf '%s\n' "$out" | jq -e -R 'fromjson? | select(._tag == "refused" and .rule == "mutation-runs-on-main-ci")' >/dev/null; then
+  printf '%s\n' "$out"
+  echo '::error::the stryker local-mutation refusal check did not produce a refused event for mutation-runs-on-main-ci' >&2
+  status=1
+fi
+exit "$status"
