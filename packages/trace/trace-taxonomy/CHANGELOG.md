@@ -1,5 +1,14 @@
 # @systemfsoftware/trace-taxonomy
 
+## 1.0.15
+
+### Patch Changes
+
+- Update dependency and peer ranges: `alchemy` and `@alchemy.run/test` are 2.0.0-beta.88, `vite` is 8.4.6 and `@opentelemetry/resources` is 3.2.0.
+
+  `stryker-config` is rebuilt against the newer StrykerJS.
+  The other packages named here are rebuilt with tsdown 0.23.13.
+
 ## 1.0.14
 
 ### Patch Changes
