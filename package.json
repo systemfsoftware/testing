@@ -10,11 +10,12 @@
     "test": "turbo --concurrency=${TURBO_CONCURRENCY:-50%} test",
     "lint": "turbo --concurrency=${TURBO_CONCURRENCY:-50%} lint",
     "lint:conventions": "./bin/gritlint check",
+    "lint:fallow": "./bin/fallow architecture --no-cache && ./bin/fallow dead-code --no-cache --only-rules unresolved-import,unlisted-dependency,dev-dependency-in-production",
     "api:check": "turbo --concurrency=${TURBO_CONCURRENCY:-50%} api:check",
     "attw": "turbo --concurrency=${TURBO_CONCURRENCY:-50%} attw",
     "format": "dprint fmt",
     "format:check": "dprint check",
-    "check:static": "s=0; dprint check || s=1; pnpm lint:conventions || s=1; turbo --concurrency=${TURBO_CONCURRENCY:-50%} --continue build lint typecheck test:types api:check attw || s=1; exit $s",
+    "check:static": "s=0; dprint check || s=1; pnpm lint:conventions || s=1; pnpm lint:fallow || s=1; turbo --concurrency=${TURBO_CONCURRENCY:-50%} --continue build lint typecheck test:types api:check attw || s=1; exit $s",
     "check:ci": "s=0; pnpm check:static || s=1; turbo --concurrency=${TURBO_CONCURRENCY:-50%} --continue test || s=1; exit $s",
     "check:local": "s=0; pnpm check:static || s=1; CONFORMANCE_PROFILE=local VITEST_MAX_WORKERS=${VITEST_MAX_WORKERS:-4} turbo --concurrency=${TURBO_CONCURRENCY:-50%} --continue test || s=1; exit $s",
     "prepare": "effect-tsgo patch --oxlint --no-typescript"
