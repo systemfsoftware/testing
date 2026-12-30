@@ -1,5 +1,16 @@
 # @systemfsoftware/conformance-spec
 
+## 1.2.0
+
+### Minor Changes
+
+- Linearizability checks now report configuration and model errors as typed failures instead of terminating the fiber.
+
+### Patch Changes
+
+- Updated dependencies:
+  - @systemfsoftware/effect-sim-kernel@3.0.0
+
 ## 1.1.14
 
 ### Patch Changes

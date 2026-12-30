@@ -1,5 +1,17 @@
 # @systemfsoftware/effect-sim-kernel
 
+## 3.0.0
+
+### Major Changes
+
+- **Breaking:** `UnobservedPrimitive` no longer includes `Semaphore`. Searching a program that uses a `Semaphore` now keeps preemption pruning on and reports pruning enabled, because every step that reads or writes a semaphore's permits or waiters counts as visible. The other unobserved primitives still turn pruning off and are named in `Bound.pruning.disabledBy`.
+
+  Searches with many pending schedules now share their parent path instead of copying it, and release finished schedules, so memory no longer grows with pending schedules times path length.
+
+### Minor Changes
+
+- The kernel test clock now reports use outside a kernel run and an invalid duration as typed failures.
+
 ## 2.1.7
 
 ### Patch Changes

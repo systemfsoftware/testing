@@ -1,3 +1,7 @@
+"@systemfsoftware/alchemy-stack-layer@0.1.10":
+  dir: packages/alchemy-stack-layer
+  intents:
+    - smart-pears-teach
 "@systemfsoftware/alchemy-stack-layer@0.1.8":
   dir: packages/alchemy-stack-layer
   intents:
@@ -14,10 +18,24 @@
   dir: packages/sim/conformance-spec
   intents:
     - move-test-suites-to-private-packages
+"@systemfsoftware/conformance-spec@1.2.0":
+  dir: packages/sim/conformance-spec
+  intents:
+    - tall-beans-swim
+"@systemfsoftware/differential-spec@1.2.0":
+  dir: packages/sim/differential-spec
+  intents:
+    - wide-birds-doubt
 "@systemfsoftware/effect-gherkin-spec@8.4.8":
   dir: packages/gherkin/effect-gherkin-spec
   intents:
     - wide-ranges-return
+"@systemfsoftware/effect-gherkin-spec@8.5.0":
+  dir: packages/gherkin/effect-gherkin-spec
+  intents:
+    - afraid-hats-drum
+    - missing-exports-error
+    - sour-rats-burn
 "@systemfsoftware/effect-sim-kernel@2.1.6":
   dir: packages/sim/effect-sim-kernel
   intents:
@@ -26,18 +44,36 @@
   dir: packages/sim/effect-sim-kernel
   intents:
     - wide-ranges-return
+"@systemfsoftware/effect-sim-kernel@3.0.0":
+  dir: packages/sim/effect-sim-kernel
+  intents:
+    - kernel-semaphore-visible-shared-paths
+    - quick-pots-pull
 "@systemfsoftware/effect-spec-runtime@1.4.8":
   dir: packages/effect-spec-runtime
   intents:
     - wide-ranges-return
+"@systemfsoftware/effect-spec-runtime@1.5.0":
+  dir: packages/effect-spec-runtime
+  intents:
+    - shaggy-cows-remain
+    - shared-layer-not-built-export
 "@systemfsoftware/trace-spec@1.4.0":
   dir: packages/trace/trace-spec
   intents:
     - opentelemetry-is-yours
+"@systemfsoftware/trace-spec@1.5.0":
+  dir: packages/trace/trace-spec
+  intents:
+    - good-pears-drum
 "@systemfsoftware/trace-taxonomy@1.0.13":
   dir: packages/trace/trace-taxonomy
   intents:
     - wide-ranges-return
+"@systemfsoftware/trace-taxonomy@1.0.14":
+  dir: packages/trace/trace-taxonomy
+  intents:
+    - empty-beans-shake
 "@systemfsoftware/vitest-config@0.3.1":
   dir: packages/toolchain/vitest-config
   intents:
@@ -63,3 +99,7 @@
   intents:
     - coverage-draws-keep-size
     - property-matching-fields
+"@systemfsoftware/vitest@4.8.0":
+  dir: packages/runner/vitest
+  intents:
+    - smart-boxes-flash

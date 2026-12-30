@@ -1,5 +1,11 @@
 # @systemfsoftware/vitest
 
+## 4.8.0
+
+### Minor Changes
+
+- Property failures, seed-store failures, and retried test failures now travel as typed errors, and flakyTest reports the last retried failure on its error channel as E | InvalidDuration instead of a defect.
+
 ## 4.7.0
 
 ### Minor Changes
