@@ -2,7 +2,7 @@
   description = "Testing libraries for the systemfsoftware organization: Vitest runner and config, schema and spec harnesses, simulation and trace packages.";
 
   inputs = {
-    core.url = "github:systemfsoftware/systemfsoftware/4192be976a4921882a212ae42a2301a07582f6fd";
+    core.url = "github:systemfsoftware/systemfsoftware/35bf20382c3ea903e0c61f90bb4d67d6f0566b34";
     nixpkgs.follows = "core/nixpkgs";
     pnpm-release-management.follows = "core/pnpm-release-management";
     dprint.follows = "core/dprint-fork";
