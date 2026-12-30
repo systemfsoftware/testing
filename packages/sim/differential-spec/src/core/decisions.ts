@@ -2,8 +2,7 @@ import { Function } from 'effect'
 
 export type DualExitJudgement = 'agreed' | 'disagreedByOutput' | 'disagreedByFailureFingerprint'
 
-const whenBothSucceeded = (oracleHeld: boolean): DualExitJudgement =>
-  oracleHeld ? 'agreed' : 'disagreedByOutput'
+const whenBothSucceeded = (oracleHeld: boolean): DualExitJudgement => oracleHeld ? 'agreed' : 'disagreedByOutput'
 
 const whenNotBothSucceeded = (failuresMatch: boolean): DualExitJudgement =>
   failuresMatch ? 'agreed' : 'disagreedByFailureFingerprint'
@@ -12,8 +11,7 @@ const judgeDualExitsImpl = (
   bothSucceeded: boolean,
   oracleHeld: boolean,
   failuresMatch: boolean,
-): DualExitJudgement =>
-  bothSucceeded ? whenBothSucceeded(oracleHeld) : whenNotBothSucceeded(failuresMatch)
+): DualExitJudgement => bothSucceeded ? whenBothSucceeded(oracleHeld) : whenNotBothSucceeded(failuresMatch)
 
 export const judgeDualExits: {
   (bothSucceeded: boolean, oracleHeld: boolean, failuresMatch: boolean): DualExitJudgement

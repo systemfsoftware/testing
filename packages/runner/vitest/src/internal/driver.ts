@@ -54,7 +54,11 @@ const runStep = <Y>(value: Y, ledger: Ledger): Effect.Effect<never, BodyRefusal,
   isRunnable(value) ? runEffect(value, ledger) : refuse(refuseUnsteppable)
 
 /** Steps the iterator to its end, feeding each yielded Effect's result back into the body. */
-const stepThrough = <Y, Done>(steps: Steps<Y, Done>, ledger: Ledger, input: undefined): Effect.Effect<void, BodyRefusal> =>
+const stepThrough = <Y, Done>(
+  steps: Steps<Y, Done>,
+  ledger: Ledger,
+  input: undefined,
+): Effect.Effect<void, BodyRefusal> =>
   Effect.suspend(() => {
     const state = steps.next(input)
     if (state.done === true) return Effect.void
@@ -76,7 +80,8 @@ export const refusingUnyielded = (ledger: Ledger): Effect.Effect<void, BodyRefus
 const judgedNone = (ledger: Ledger): Effect.Effect<void, BodyRefusal> =>
   Effect.suspend(() => ledger.judged() === 0 ? refuse(noCheckRefusal) : Effect.void)
 
-const refuse = (text: string): Effect.Effect<never, BodyRefusal, never> => Effect.fail(BodyRefusal.make({ detail: text }))
+const refuse = (text: string): Effect.Effect<never, BodyRefusal, never> =>
+  Effect.fail(BodyRefusal.make({ detail: text }))
 
 /**
  * A failure or an interruption returns the generator, so its `finally` blocks run and the step after the failed

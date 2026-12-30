@@ -39,8 +39,10 @@ const describeError = (error: StackLayerError): Outcome =>
 const defectOutcome = <E>(cause: Cause.Cause<E>): Outcome => {
   const squashed = Cause.squash(cause)
   return Option.match(
-    Option.orElse(directDestroyFailure(squashed), () =>
-      Option.map(wrappedDestroyFailure(squashed), (wrapped) => wrapped.cause)),
+    Option.orElse(
+      directDestroyFailure(squashed),
+      () => Option.map(wrappedDestroyFailure(squashed), (wrapped) => wrapped.cause),
+    ),
     {
       onNone: () => ({ tag: Cause.pretty(cause) }),
       onSome: describeError,

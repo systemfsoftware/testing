@@ -75,9 +75,11 @@ export class InvalidCoverageMinimum
 }
 
 /** @internal */
-export class InvalidDuration extends S.TaggedError<InvalidDuration, { readonly brand: unique symbol }>()('InvalidDuration', {
-  detail: S.String,
-}) {
+export class InvalidDuration
+  extends S.TaggedError<InvalidDuration, { readonly brand: unique symbol }>()('InvalidDuration', {
+    detail: S.String,
+  })
+{
   override get message(): string {
     return this.detail
   }

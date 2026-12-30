@@ -41,13 +41,13 @@ import {
   NonBooleanVerdict,
   type OutOfTimeFacts,
   PropertyConfigInvalid,
-  type PropertyFailure,
   PropertyExhausted,
+  type PropertyFailure,
   PropertyOutOfTime,
   PropertyRefuted,
   type PropertyRun,
-  PropertySampleFailed,
   PropertyRunCount,
+  PropertySampleFailed,
   PropertySeed,
   PropertyShrinkCount,
   ReplayNoLongerReproduces,
@@ -720,7 +720,10 @@ const replayedBudget = (
     }),
   )
 
-const applyReplayEntry = (budget: Budget, entry: PropertyReplay | undefined): Effect.Effect<Budget, Schema.SchemaError> =>
+const applyReplayEntry = (
+  budget: Budget,
+  entry: PropertyReplay | undefined,
+): Effect.Effect<Budget, Schema.SchemaError> =>
   entry === undefined ? Effect.succeed(budget) : Match.value(entry).pipe(
     Match.tag('Refuted', (refuted) => replayedBudget(budget, refuted.runs, refuted.seed, tokenOfReplay(refuted))),
     Match.tag('Plain', (plain) => replayedBudget(budget, plain.runs, plain.seed, undefined)),
@@ -1144,20 +1147,21 @@ const propertyPlatform = Layer.unwrap(
 )
 
 // A test that provides `PropertyConfig` itself runs under its settings; every other run reads its environment.
-const settingsFromEnvironment: Effect.Effect<PropertySettings, PropertyConfigInvalid> =
-  Effect.service(PropertyConfig).pipe(
+const settingsFromEnvironment: Effect.Effect<PropertySettings, PropertyConfigInvalid> = Effect.service(PropertyConfig)
+  .pipe(
     Effect.provide(PropertyConfig.layer),
     Effect.mapError((cause) => PropertyConfigInvalid.make({ cause })),
   )
 
-const propertySettings: Effect.Effect<PropertySettings, PropertyConfigInvalid> = Effect.serviceOption(PropertyConfig).pipe(
-  Effect.flatMap((provided) =>
-    Option.match(provided, {
-      onSome: (settings): Effect.Effect<PropertySettings, PropertyConfigInvalid> => Effect.succeed(settings),
-      onNone: () => settingsFromEnvironment,
-    })
-  ),
-)
+const propertySettings: Effect.Effect<PropertySettings, PropertyConfigInvalid> = Effect.serviceOption(PropertyConfig)
+  .pipe(
+    Effect.flatMap((provided) =>
+      Option.match(provided, {
+        onSome: (settings): Effect.Effect<PropertySettings, PropertyConfigInvalid> => Effect.succeed(settings),
+        onNone: () => settingsFromEnvironment,
+      })
+    ),
+  )
 
 const budgetedTask = (task: PropertyTask, settings: PropertySettings): PropertyTask => ({
   ...task,
@@ -1197,15 +1201,13 @@ const program = <G extends Gens, S extends PropertySubject, E, R, EBlock>(
       const hash = identityHash(task.identity)
       const arbitrary = arbitraryOf(registration.spec.of, baseBudget.options, registration.spec.matchingFields)
       const selected = Option.match(settings.replay, {
-        onNone: () =>
-          storeRun(registration, budgeted, baseBudget, arbitrary, hash),
+        onNone: () => storeRun(registration, budgeted, baseBudget, arbitrary, hash),
         onSome: (text) =>
           Effect.flatMap(replayEntryOf(text, hash, registration.site), (entry) =>
             Option.match(entry, {
               onNone: () => storeRun(registration, budgeted, baseBudget, arbitrary, hash),
               onSome: (replay) => replayRun(registration, baseBudget, arbitrary, hash, replay, text),
-            })
-          ),
+            })),
       })
       yield* selected
     }).pipe(metered(task.meter)),

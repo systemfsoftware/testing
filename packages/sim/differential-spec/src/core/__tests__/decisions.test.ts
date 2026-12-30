@@ -1,7 +1,7 @@
 import { it } from '@systemfsoftware/vitest'
 import {
-  type DualExitJudgement,
   type DisagreementAttempt,
+  type DualExitJudgement,
   judgeDualExits,
   selectDisagreementAttempt,
 } from '../decisions.js'
@@ -25,13 +25,17 @@ const DISAGREEMENT_TABLE: ReadonlyArray<readonly [boolean, boolean, Disagreement
 ]
 
 it('Should_JudgeEveryExitCombination_When_DualExitsAreJudged', function*({ expect }) {
-  yield* expect(DUAL_EXIT_TABLE.map(([bothSucceeded, oracleHeld, failuresMatch]) =>
-    judgeDualExits(bothSucceeded, oracleHeld, failuresMatch)
-  )).toEqual(DUAL_EXIT_TABLE.map(([, , , expected]) => expected))
+  yield* expect(
+    DUAL_EXIT_TABLE.map(([bothSucceeded, oracleHeld, failuresMatch]) =>
+      judgeDualExits(bothSucceeded, oracleHeld, failuresMatch)
+    ),
+  ).toEqual(DUAL_EXIT_TABLE.map(([, , , expected]) => expected))
 })
 
 it('Should_SelectEveryDisagreementCombination_When_AttemptsAreSelected', function*({ expect }) {
-  yield* expect(DISAGREEMENT_TABLE.map(([orderDisagrees, seededDisagrees]) =>
-    selectDisagreementAttempt(orderDisagrees, seededDisagrees)
-  )).toEqual(DISAGREEMENT_TABLE.map(([, , expected]) => expected))
+  yield* expect(
+    DISAGREEMENT_TABLE.map(([orderDisagrees, seededDisagrees]) =>
+      selectDisagreementAttempt(orderDisagrees, seededDisagrees)
+    ),
+  ).toEqual(DISAGREEMENT_TABLE.map(([, , expected]) => expected))
 })

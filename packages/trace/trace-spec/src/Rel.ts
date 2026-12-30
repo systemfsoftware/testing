@@ -295,8 +295,10 @@ export const soft = (self: Relation): Relation =>
 
 const negatedVerdict = (id: string, inner: Verdict): Verdict =>
   Match.value(inner).pipe(
-    Match.tag('Hold', (held) =>
-      Break.make({ conjunct: id, inspected: held.inspected, detail: `${held.conjunct} held` })),
+    Match.tag(
+      'Hold',
+      (held) => Break.make({ conjunct: id, inspected: held.inspected, detail: `${held.conjunct} held` }),
+    ),
     Match.tag('Break', (breach) => Hold.make({ conjunct: id, inspected: breach.inspected })),
     Match.exhaustive,
   )

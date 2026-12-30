@@ -28,9 +28,8 @@ const linesOf = (text: string): ReadonlyArray<string> => text.length === 0 ? [] 
 const readFailure = (file: string) => (cause: PlatformError.PlatformError): SeedStoreFailure =>
   SeedStoreFailure.make({ operation: 'read', file, cause })
 
-const writeFailure =
-  (file: string) => (cause: PlatformError.PlatformError | Schema.SchemaError): SeedStoreFailure =>
-    SeedStoreFailure.make({ operation: 'write', file, cause })
+const writeFailure = (file: string) => (cause: PlatformError.PlatformError | Schema.SchemaError): SeedStoreFailure =>
+  SeedStoreFailure.make({ operation: 'write', file, cause })
 
 const readText = (file: string): Effect.Effect<string, SeedStoreFailure, FileSystem.FileSystem> =>
   Effect.flatMap(
@@ -45,8 +44,7 @@ const readText = (file: string): Effect.Effect<string, SeedStoreFailure, FileSys
 /** @internal */
 export const readStoreLines = (
   file: string,
-): Effect.Effect<ReadonlyArray<string>, SeedStoreFailure, FileSystem.FileSystem> =>
-  Effect.map(readText(file), linesOf)
+): Effect.Effect<ReadonlyArray<string>, SeedStoreFailure, FileSystem.FileSystem> => Effect.map(readText(file), linesOf)
 
 const appendLine = (
   file: string,

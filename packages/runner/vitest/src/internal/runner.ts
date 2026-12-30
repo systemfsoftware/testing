@@ -662,8 +662,7 @@ const registerBlockHook = <Args extends ReadonlyArray<object>>(
     return
   }
   Option.match(Duration.fromInput(input), {
-    onNone: () =>
-      register(() => runPromise(hookTimeout(input), undefined, realTime).then(() => undefined), undefined),
+    onNone: () => register(() => runPromise(hookTimeout(input), undefined, realTime).then(() => undefined), undefined),
     onSome: (duration) => register(body, Duration.toMillis(duration)),
   })
 }
@@ -869,8 +868,11 @@ const describeShared = <R, E>(
   blockEnv: RunEnv,
 ): void => {
   V.describe(name, describeOptions(options, true), () => {
-    registerBlockHook((hook, timeout) => V.beforeAll(hook, timeout), () =>
-      runPromise(Effect.asVoid(contextEffect), undefined, blockEnv).then(() => undefined), options)
+    registerBlockHook(
+      (hook, timeout) => V.beforeAll(hook, timeout),
+      () => runPromise(Effect.asVoid(contextEffect), undefined, blockEnv).then(() => undefined),
+      options,
+    )
     registerBlockHook((hook, timeout) => V.afterAll(hook, timeout), () => closeScope(), options)
     return f(makeIt(V.it))
   })
@@ -943,8 +945,7 @@ export const layer: {
   <R, E>(options?: LayerOptions): (layer_: Layer.Layer<R, E>) => BlockRegistrar<R>
 } = Function.dual(byLayer, layerImpl)
 
-const withinTimeout = (elapsed: number, timeout: Duration.Duration): boolean =>
-  elapsed <= Duration.toMillis(timeout)
+const withinTimeout = (elapsed: number, timeout: Duration.Duration): boolean => elapsed <= Duration.toMillis(timeout)
 
 const retryWithin = (timeout: Duration.Duration) =>
   Schedule.while(Schedule.recurs(10), (state) => Effect.succeed(withinTimeout(state.elapsed, timeout)))

@@ -135,9 +135,10 @@ const dumpOf = (
     onSome: (rendered) =>
       Effect.map(
         Failure.bestEffortOr('write trace failure dump', Option.none<string>())(
-          FailureDump.write({ ...observed, conjunct: verdict.conjunct, report: rendered, name: options?.dumpName }).pipe(
-            Effect.asSome,
-          ),
+          FailureDump.write({ ...observed, conjunct: verdict.conjunct, report: rendered, name: options?.dumpName })
+            .pipe(
+              Effect.asSome,
+            ),
         ),
         Option.getOrNull,
       ),
