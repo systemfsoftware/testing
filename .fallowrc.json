@@ -1,0 +1,373 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/v3.59.1/schema.json",
+  "ignorePatterns": [
+    "repos/**",
+    "docs/**",
+    "**/dist/**",
+    "**/dist-*/**",
+    "**/.turbo/**"
+  ],
+  "resolve": {
+    "conditions": ["@systemfsoftware/source"]
+  },
+  "circularDependencies": {
+    "ignoreLazyImports": true,
+    "allow": [
+      [
+        "packages/sim/effect-sim-kernel/src/Kernel/Pct.ts",
+        "packages/sim/effect-sim-kernel/src/Kernel/Profile.ts"
+      ]
+    ]
+  },
+  "rules": {
+    "boundary-violation": "error",
+    "circular-dependencies": "error",
+    "unresolved-imports": "error",
+    "unlisted-dependencies": "error",
+    "dev-dependencies-in-production": "error"
+  },
+  "boundaries": {
+    "coverage": {
+      "requireAllFiles": true,
+      "allowUnmatched": [
+        "commitlint.config.ts"
+      ]
+    },
+    "zones": [
+      {
+        "name": "alchemy-stack-layer",
+        "patterns": [
+          "packages/alchemy-stack-layer/**"
+        ],
+        "publicFiles": [
+          "packages/alchemy-stack-layer/src/mod.ts"
+        ]
+      },
+      {
+        "name": "effect-spec-runtime",
+        "patterns": [
+          "packages/effect-spec-runtime/**"
+        ],
+        "publicFiles": [
+          "packages/effect-spec-runtime/src/mod.ts"
+        ]
+      },
+      {
+        "name": "effect-gherkin-spec",
+        "patterns": [
+          "packages/gherkin/effect-gherkin-spec/**"
+        ],
+        "publicFiles": [
+          "packages/gherkin/effect-gherkin-spec/src/mod.ts"
+        ]
+      },
+      {
+        "name": "vitest",
+        "patterns": [
+          "packages/runner/vitest/**"
+        ],
+        "publicFiles": [
+          "packages/runner/vitest/src/TestClock.ts",
+          "packages/runner/vitest/src/failure.ts",
+          "packages/runner/vitest/src/guard.ts",
+          "packages/runner/vitest/src/integration.ts",
+          "packages/runner/vitest/src/mod.ts",
+          "packages/runner/vitest/src/property-defaults.ts",
+          "packages/runner/vitest/src/vite.ts"
+        ]
+      },
+      {
+        "name": "conformance-spec",
+        "patterns": [
+          "packages/sim/conformance-spec/**"
+        ],
+        "publicFiles": [
+          "packages/sim/conformance-spec/src/mod.ts"
+        ]
+      },
+      {
+        "name": "differential-spec",
+        "patterns": [
+          "packages/sim/differential-spec/**"
+        ],
+        "publicFiles": [
+          "packages/sim/differential-spec/src/mod.ts"
+        ]
+      },
+      {
+        "name": "effect-sim-kernel",
+        "patterns": [
+          "packages/sim/effect-sim-kernel/**"
+        ],
+        "publicFiles": [
+          "packages/sim/effect-sim-kernel/src/mod.ts"
+        ]
+      },
+      {
+        "name": "stryker-config",
+        "patterns": [
+          "packages/toolchain/stryker-config/**"
+        ],
+        "publicFiles": [
+          "packages/toolchain/stryker-config/lib/base.js",
+          "packages/toolchain/stryker-config/lib/base.d.ts"
+        ]
+      },
+      {
+        "name": "vitest-config",
+        "patterns": [
+          "packages/toolchain/vitest-config/**"
+        ],
+        "publicFiles": [
+          "packages/toolchain/vitest-config/lib/base.js",
+          "packages/toolchain/vitest-config/lib/base.d.ts",
+          "packages/toolchain/vitest-config/lib/agent-scope-global-setup.js",
+          "packages/toolchain/vitest-config/lib/agent-scope-global-setup.d.ts",
+          "packages/toolchain/vitest-config/lib/agent-scope-ci-only-global-setup.js",
+          "packages/toolchain/vitest-config/lib/agent-scope-ci-only-global-setup.d.ts"
+        ]
+      },
+      {
+        "name": "trace-spec",
+        "patterns": [
+          "packages/trace/trace-spec/**"
+        ],
+        "publicFiles": [
+          "packages/trace/trace-spec/src/mod.ts"
+        ]
+      },
+      {
+        "name": "trace-taxonomy",
+        "patterns": [
+          "packages/trace/trace-taxonomy/**"
+        ],
+        "publicFiles": [
+          "packages/trace/trace-taxonomy/src/mod.ts"
+        ]
+      },
+      {
+        "name": "tests/alchemy-stack-layer",
+        "patterns": [
+          "test/alchemy-stack-layer/**"
+        ]
+      },
+      {
+        "name": "tests/conformance-spec",
+        "patterns": [
+          "test/conformance-spec/**"
+        ]
+      },
+      {
+        "name": "tests/differential-spec",
+        "patterns": [
+          "test/differential-spec/**"
+        ]
+      },
+      {
+        "name": "tests/effect-gherkin-spec",
+        "patterns": [
+          "test/effect-gherkin-spec/**"
+        ]
+      },
+      {
+        "name": "tests/effect-sim-kernel-tests",
+        "patterns": [
+          "test/effect-sim-kernel-tests/**"
+        ]
+      },
+      {
+        "name": "tests/effect-spec-runtime",
+        "patterns": [
+          "test/effect-spec-runtime/**"
+        ]
+      },
+      {
+        "name": "tests/trace-spec",
+        "patterns": [
+          "test/trace-spec/**"
+        ]
+      },
+      {
+        "name": "tests/vitest",
+        "patterns": [
+          "test/vitest/**"
+        ]
+      },
+      {
+        "name": "tests/vitest-config",
+        "patterns": [
+          "test/vitest-config/**"
+        ]
+      },
+      {
+        "name": "tests/vitest-conformance",
+        "patterns": [
+          "test/vitest-conformance/**"
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "from": "alchemy-stack-layer",
+        "allow": [
+          "effect-spec-runtime",
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "effect-spec-runtime",
+        "allow": [
+          "effect-sim-kernel",
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "effect-gherkin-spec",
+        "allow": [
+          "effect-spec-runtime",
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "vitest",
+        "allow": [
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "conformance-spec",
+        "allow": [
+          "effect-sim-kernel"
+        ]
+      },
+      {
+        "from": "differential-spec",
+        "allow": [
+          "effect-sim-kernel",
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "effect-sim-kernel",
+        "allow": [
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "stryker-config",
+        "allow": []
+      },
+      {
+        "from": "vitest-config",
+        "allow": []
+      },
+      {
+        "from": "trace-spec",
+        "allow": [
+          "effect-spec-runtime",
+          "trace-taxonomy",
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "trace-taxonomy",
+        "allow": [
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "tests/alchemy-stack-layer",
+        "allow": [
+          "alchemy-stack-layer",
+          "effect-gherkin-spec",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "tests/conformance-spec",
+        "allow": [
+          "conformance-spec",
+          "effect-gherkin-spec",
+          "effect-sim-kernel",
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "tests/differential-spec",
+        "allow": [
+          "differential-spec",
+          "effect-gherkin-spec",
+          "stryker-config",
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "tests/effect-gherkin-spec",
+        "allow": [
+          "effect-gherkin-spec",
+          "effect-spec-runtime",
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "tests/effect-sim-kernel-tests",
+        "allow": [
+          "effect-gherkin-spec",
+          "effect-sim-kernel",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "tests/effect-spec-runtime",
+        "allow": [
+          "effect-spec-runtime",
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "tests/trace-spec",
+        "allow": [
+          "conformance-spec",
+          "effect-gherkin-spec",
+          "stryker-config",
+          "trace-spec",
+          "trace-taxonomy",
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "tests/vitest",
+        "allow": [
+          "vitest",
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "tests/vitest-config",
+        "allow": [
+          "vitest-config"
+        ]
+      },
+      {
+        "from": "tests/vitest-conformance",
+        "allow": [
+          "effect-gherkin-spec",
+          "vitest",
+          "vitest-config"
+        ]
+      }
+    ]
+  }
+}

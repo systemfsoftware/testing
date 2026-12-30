@@ -8,9 +8,13 @@
     dprint.follows = "core/dprint-fork";
     gritlint.follows = "core/gritlint";
     stryker-js-effect.follows = "core/stryker-js-effect";
+    tool-sandbox = {
+      url = "github:systemfsoftware/tool-sandbox/d5defc77d1bf20678fb65f045ccf863dea2eab85";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, core, pnpm-release-management, dprint, gritlint, stryker-js-effect }:
+  outputs = { self, nixpkgs, core, pnpm-release-management, dprint, gritlint, stryker-js-effect, tool-sandbox }:
     let
       lib = nixpkgs.lib;
       systems = [ "x86_64-linux" "aarch64-linux" ];
@@ -31,6 +35,9 @@
           own = {
             inherit (gritlint.packages.${pkgs.stdenv.hostPlatform.system}) gritlint gritlint-unwrapped;
             inherit (stryker-js-effect.packages.${pkgs.stdenv.hostPlatform.system}) stryker;
+            fallow = pkgs.callPackage ./nix/fallow.nix {
+              wrapSandboxed = tool-sandbox.lib.wrapSandboxed pkgs;
+            };
           };
           clashes = builtins.attrNames (builtins.intersectAttrs own workspace);
         in
@@ -43,6 +50,7 @@
             dprint.packages.${pkgs.stdenv.hostPlatform.system}.default
             self.packages.${pkgs.stdenv.hostPlatform.system}.gritlint
             self.packages.${pkgs.stdenv.hostPlatform.system}.stryker
+            self.packages.${pkgs.stdenv.hostPlatform.system}.fallow
             pkgs.nodejs_26
             pkgs.pnpm_12
           ];
