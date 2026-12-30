@@ -1,20 +1,24 @@
 /// <reference types="vitest/importMeta" />
 /**
- * Unobserved shared-primitive detection (R35, AE12). The kernel observes `Ref`
- * and `Deferred` only, so a run that touches `Queue`, `PubSub`, `Semaphore`,
+ * Unobserved shared-primitive detection (R35, AE12). The kernel observes
+ * `Ref`, `Deferred` and `Semaphore`: a run that touches `Queue`, `PubSub`,
  * `Latch`, or a scope finalizer must be searched unpruned, with the primitive
  * named in the result. A queue's state lives in plain properties assigned onto
  * a prototype-backed object, so its fields are intercepted through accessors
- * on that prototype; the other three primitives are class instances whose
- * fields are defined directly on each instance and would shadow such
- * accessors, so their prototype methods are intercepted instead. Every
- * accessor and method notes through `currentKernel()` — the live kernel owns
- * the per-run collector, so nothing is recorded outside a run and no
- * module-level mutable state exists here. Installation is claimed once per
- * patched prototype by a symbol slot on that prototype, and the members the
- * interception depends on are checked against a freshly constructed instance
- * before it is sealed: an Effect that renames or reshapes them fails the run
- * loudly instead of silently leaving races unsearched.
+ * on that prototype; `PubSub` and `Latch` are class instances whose fields are
+ * defined directly on each instance and would shadow such accessors, so their
+ * prototype methods are intercepted instead. `Semaphore` keeps its state in
+ * own fields as well, but every step that reads or writes a permit count or
+ * waiter set must stay preemptable, so its fields move into observed prototype
+ * accessors the first time the instance is touched. Every accessor and method
+ * notes through `currentKernel()` — the live kernel owns the per-run
+ * collector for unobserved primitives and the per-step touch set for visible
+ * ones, so nothing is recorded outside a run and no module-level mutable state
+ * exists here. Installation is claimed once per patched prototype by a symbol
+ * slot on that prototype, and the members the interception depends on are
+ * checked against a freshly constructed instance before it is sealed: an
+ * Effect that renames or reshapes them fails the run loudly instead of
+ * silently leaving races unsearched.
  */
 import { Context, Effect, Latch, Option, PubSub, Queue, Schema, Scope, Semaphore } from 'effect'
 
@@ -103,7 +107,7 @@ const sealAndReturn = (proto: object): object => {
 
 const isUnsealed = (proto: object | undefined): proto is object => proto !== undefined && !sealed(proto)
 
-const requireField = (instance: object, field: string, name: UnobservedPrimitive): void => {
+const requireField = (instance: object, field: string, name: string): void => {
   if (!Object.hasOwn(instance, field)) {
     throw new Error(
       `effect-sim-kernel: ${name} has no '${field}' state field on the pinned Effect version; unobserved detection would silently miss it`,
@@ -111,14 +115,14 @@ const requireField = (instance: object, field: string, name: UnobservedPrimitive
   }
 }
 
-const requireFields = (instance: object, fields: ReadonlyArray<string>, name: UnobservedPrimitive): void => {
+const requireFields = (instance: object, fields: ReadonlyArray<string>, name: string): void => {
   for (const field of fields) requireField(instance, field, name)
 }
 
 const hasMethod = (proto: object | undefined, method: string): boolean =>
   proto !== undefined && Object.hasOwn(proto, method)
 
-const requireMethod = (proto: object | undefined, method: string, name: UnobservedPrimitive): void => {
+const requireMethod = (proto: object | undefined, method: string, name: string): void => {
   if (!hasMethod(proto, method)) {
     throw new Error(
       `effect-sim-kernel: ${name} has no '${method}' method on the pinned Effect version; unobserved detection would silently miss it`,
@@ -126,7 +130,7 @@ const requireMethod = (proto: object | undefined, method: string, name: Unobserv
   }
 }
 
-const requireUnshadowed = (instance: object, method: string, name: UnobservedPrimitive): void => {
+const requireUnshadowed = (instance: object, method: string, name: string): void => {
   if (Object.hasOwn(instance, method)) {
     throw new Error(
       `effect-sim-kernel: ${name} has an own '${method}' property shadowing the method on the pinned Effect version; unobserved detection would silently miss it`,
@@ -134,7 +138,7 @@ const requireUnshadowed = (instance: object, method: string, name: UnobservedPri
   }
 }
 
-const requireMethods = (instance: object, methods: ReadonlyArray<string>, name: UnobservedPrimitive): void => {
+const requireMethods = (instance: object, methods: ReadonlyArray<string>, name: string): void => {
   const proto = protoOf(instance)
   for (const method of methods) {
     requireMethod(proto, method, name)
@@ -158,7 +162,157 @@ const installMethods = (instance: object, methods: ReadonlyArray<string>, name: 
 
 const queueStateFields = ['dispatcher', 'capacity', 'strategy', 'messages', 'scheduleRunning', 'state']
 
-const semaphoreMethods = ['take', 'takeIfAvailable', 'release', 'resize', 'withPermits', 'withPermitsIfAvailable']
+const semaphoreFields = ['permits', 'taken', 'waiters', 'waiterPermitsLowerBound'] as const
+
+const semaphoreMethods = [
+  'take',
+  'takeScoped',
+  'takeIfAvailable',
+  'releaseUnsafe',
+  'release',
+  'resize',
+  'withPermits',
+  'withPermitsIfAvailable',
+]
+
+const semaphoreGetters = ['free', 'releaseAll']
+
+type SemaphoreField = (typeof semaphoreFields)[number]
+
+const SEMAPHORE_SLOTS: Readonly<Record<SemaphoreField, symbol>> = {
+  permits: Symbol('~effect-sim-kernel/semaphore/permits'),
+  taken: Symbol('~effect-sim-kernel/semaphore/taken'),
+  waiters: Symbol('~effect-sim-kernel/semaphore/waiters'),
+  waiterPermitsLowerBound: Symbol('~effect-sim-kernel/semaphore/waiterPermitsLowerBound'),
+}
+
+const SEMAPHORE_ADOPTED = Symbol('~effect-sim-kernel/semaphore/adopted')
+
+const observeShared = (target: object): void => {
+  currentKernel()?.observeShared(target)
+}
+
+const adoptedSemaphore = (instance: Slots): boolean => fieldOf(instance, SEMAPHORE_ADOPTED) === true
+
+const copySemaphoreField = (slots: Slots, field: SemaphoreField): void => {
+  if (!Object.hasOwn(slots, field)) return
+  slots[SEMAPHORE_SLOTS[field]] = fieldOf(slots, field)
+  Reflect.deleteProperty(slots, field)
+}
+
+const copySemaphoreFields = (slots: Slots): void => {
+  for (const field of semaphoreFields) copySemaphoreField(slots, field)
+}
+
+const markSemaphoreAdopted = (instance: Slots): void => {
+  Object.defineProperty(instance, SEMAPHORE_ADOPTED, {
+    configurable: false,
+    enumerable: false,
+    value: true,
+    writable: false,
+  })
+}
+
+const adoptSemaphore = (instance: Slots): void => {
+  if (adoptedSemaphore(instance)) return
+  copySemaphoreFields(instance)
+  markSemaphoreAdopted(instance)
+}
+
+const defineObservedSemaphoreField = (proto: object, field: SemaphoreField): void => {
+  const slot = SEMAPHORE_SLOTS[field]
+  Object.defineProperty(proto, field, {
+    configurable: true,
+    get(this: Slots): Field {
+      observeShared(this)
+      return this[slot]
+    },
+    set(this: Slots, value: Field): void {
+      observeShared(this)
+      this[slot] = value
+    },
+  })
+}
+
+const missingSemaphoreMethod = (method: string): never => {
+  throw new Error(
+    `effect-sim-kernel: Semaphore has no '${method}' method on the pinned Effect version; unobserved detection would silently miss it`,
+  )
+}
+
+const semaphoreMethodOf = (proto: object, method: string): (...args: ReadonlyArray<Field>) => Field => {
+  const original = fieldOf(proto, method)
+  return isFunction(original) ? original : missingSemaphoreMethod(method)
+}
+
+const defineAdoptingMethod = (proto: object, method: string): void => {
+  const original = semaphoreMethodOf(proto, method)
+  Object.defineProperty(proto, method, {
+    configurable: true,
+    value: function(this: Slots, ...args: ReadonlyArray<Field>): Field {
+      adoptSemaphore(this)
+      return Reflect.apply(original, this, args)
+    },
+  })
+}
+
+const missingSemaphoreGetter = (field: string): never => {
+  throw new Error(
+    `effect-sim-kernel: Semaphore has no '${field}' getter on the pinned Effect version; unobserved detection would silently miss it`,
+  )
+}
+
+const ownGetterOf = (proto: object, field: string): Field => Reflect.getOwnPropertyDescriptor(proto, field)?.get
+
+const semaphoreGetterOf = (proto: object, field: string): () => Field => {
+  const getter = ownGetterOf(proto, field)
+  return isFunction(getter) ? getter : missingSemaphoreGetter(field)
+}
+
+const defineAdoptingGetter = (proto: object, field: string): void => {
+  const getter = semaphoreGetterOf(proto, field)
+  Object.defineProperty(proto, field, {
+    configurable: true,
+    get(this: Slots): Field {
+      adoptSemaphore(this)
+      return Reflect.apply(getter, this, [])
+    },
+  })
+}
+
+const defineSemaphoreFields = (proto: object): void => {
+  for (const field of semaphoreFields) defineObservedSemaphoreField(proto, field)
+}
+
+const defineSemaphoreMethods = (proto: object): void => {
+  for (const method of semaphoreMethods) defineAdoptingMethod(proto, method)
+}
+
+const defineSemaphoreGetters = (proto: object): void => {
+  for (const getter of semaphoreGetters) defineAdoptingGetter(proto, getter)
+}
+
+const preparedSemaphoreProto = (): object | undefined => {
+  const probe = Semaphore.makeUnsafe(1)
+  const proto = protoOf(probe)
+  if (!isUnsealed(proto)) return undefined
+  requireFields(probe, semaphoreFields, 'Semaphore')
+  requireMethods(probe, semaphoreMethods, 'Semaphore')
+  return sealAndReturn(proto)
+}
+
+const installSemaphore = (): void => {
+  const proto = preparedSemaphoreProto()
+  if (proto === undefined) return
+  defineSemaphoreFields(proto)
+  defineSemaphoreMethods(proto)
+  defineSemaphoreGetters(proto)
+}
+
+/** @internal */
+export const installSemaphoreObservation = (): void => {
+  installSemaphore()
+}
 
 const latchMethods = ['scheduleUnsafe', 'openUnsafe', 'closeUnsafe', 'isOpen']
 
@@ -243,7 +397,7 @@ const wrapSetContext = (): void => {
 /** @internal */
 export const installUnobserved = (): void => {
   installFields(Effect.runSync(Queue.unbounded<never>()), queueStateFields, 'Queue')
-  installMethods(Semaphore.makeUnsafe(1), semaphoreMethods, 'Semaphore')
+  installSemaphore()
   installMethods(Latch.makeUnsafe(false), latchMethods, 'Latch')
   installMethods(pubSubBacking(), pubSubMethods, 'PubSub')
   wrapSetContext()
@@ -262,7 +416,7 @@ if (import.meta.vitest !== void 0) {
   const complaintFor = (method: string): Effect.Effect<string> =>
     Effect.try({
       try: () => {
-        installMethods(driftedInstance(), [method], 'Semaphore')
+        installMethods(driftedInstance(), [method], 'Latch')
         return 'the drifted primitive went unnoticed'
       },
       catch: (error) => (error instanceof Error ? error.message : 'a non-error was thrown'),
@@ -270,8 +424,8 @@ if (import.meta.vitest !== void 0) {
 
   it.effect.prop(
     '∀m_InstallMethods_=ComplainsNamingTheDriftedMethod',
-    { of: [Schema.Literals(['take', 'release', 'withPermits'])], subject: complaintFor },
+    { of: [Schema.Literals(['scheduleUnsafe', 'openUnsafe', 'closeUnsafe', 'isOpen'])], subject: complaintFor },
     (complaint, [method]) =>
-      Effect.map(complaint(method), (message) => message.includes(`Semaphore has no '${method}' method`)),
+      Effect.map(complaint(method), (message) => message.includes(`Latch has no '${method}' method`)),
   )
 }
