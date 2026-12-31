@@ -14,6 +14,8 @@
 import { Clock, Effect, Exit } from 'effect'
 import { dual } from 'effect/Function'
 
+import type { Decision } from '../Kernel/Decision.js'
+import type { RunFailure } from '../Kernel/RunFailure.js'
 import { stepClocks } from './clocks.js'
 import { describeSuspended, newResources, resourceCounts, waitKindOf } from './deadlock.js'
 import type { AnyFiber, ResourceCounts, SuspendedFiber, WaitKind } from './deadlock.js'
@@ -25,7 +27,6 @@ import type {
   BoundaryRecord,
   Choice,
   ChoiceOption,
-  Decision,
   FiberTarget,
   Kernel,
   StepInput,
@@ -103,14 +104,6 @@ export type ReplayTraceDivergedFailure = typeof runOutcomeTags.replayTraceDiverg
   readonly expected: TraceSnapshot | undefined
   readonly actual: TraceSnapshot | undefined
 }
-
-/** @internal */
-export type RunFailure =
-  | EscapeFailure
-  | BlockedFailure
-  | DeadlockFailure
-  | RunawayFailure
-  | ReplayTraceDivergedFailure
 
 /** @internal */
 export interface Interruption {

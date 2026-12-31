@@ -36,21 +36,21 @@
     "dist"
   ],
   "scripts": {
-    "clean": "rimraf dist",
+    "clean": "rimraf dist raw",
     "build": "tsdown -l warn && pnpm api:check",
     "typecheck": "tsc -b && tstyche",
     "test": "vitest run",
     "test:types": "tstyche",
     "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; effect-tsgo oxlint . --format=${f:-default}",
     "attw": "attw --pack .",
-    "api:check": "api-extractor-quiet run",
-    "api:update": "api-extractor run --local"
+    "api:check": "api-extractor check --declarations raw --tsconfig tsconfig.api.json",
+    "api:update": "api-extractor update --declarations raw --tsconfig tsconfig.api.json"
   },
   "dependencies": {
     "@systemfsoftware/effect-sim-kernel": "workspace:^"
   },
   "devDependencies": {
-    "@microsoft/api-extractor": "catalog:",
+    "@systemfsoftware/api-extractor": "catalog:",
     "@systemfsoftware/arethetypeswrong-cli": "catalog:",
     "@systemfsoftware/oxlint-config-recommended": "11.0.0-beta.11",
     "@systemfsoftware/tsconfig": "^2.3.2",

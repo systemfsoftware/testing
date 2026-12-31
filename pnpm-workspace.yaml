@@ -16,11 +16,11 @@ catalog:
   "@effect/opentelemetry": ^4.2.2
   "@effect/platform-node": ^4.2.2
   "@effect/tsgo": 0.70.0
-  "@microsoft/api-extractor": 7.61.2
   "@opentelemetry/api": 1.10.0
   "@opentelemetry/resources": 3.2.0
   "@opentelemetry/sdk-trace-base": 2.12.0
   "@opentelemetry/semantic-conventions": 1.45.0
+  "@systemfsoftware/api-extractor": 1.0.0-beta.1
   "@systemfsoftware/arethetypeswrong-cli": ^4.2.0
   "@types/node": 26.6.12
   alchemy: 2.0.0-beta.88

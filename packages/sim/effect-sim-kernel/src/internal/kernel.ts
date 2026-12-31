@@ -13,6 +13,7 @@
  */
 import { Clock, Context, Deferred, Effect, Match, Ref, Scheduler } from 'effect'
 
+import type { Decision } from '../Kernel/Decision.js'
 import { makeRunClocks } from './clocks.js'
 import type { RunClocks } from './clocks.js'
 import type { AnyFiber } from './deadlock.js'
@@ -20,10 +21,6 @@ import type { Escape } from './escapeRecorder.js'
 
 /** A value read from code this package does not own, narrowed by predicates. */
 type Field<A = unknown> = A
-
-/** An index into the kernel's pending task list: the schedule's unit of choice. */
-/** @internal */
-export type Decision = number
 
 /** What the schedule can pick at one step, handed to a `choose` callback. */
 /** @internal */

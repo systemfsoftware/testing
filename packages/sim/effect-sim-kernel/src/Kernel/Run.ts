@@ -9,7 +9,6 @@ export type {
   BoundaryRecord,
   Choice,
   ChoiceOption,
-  Decision,
   FiberTarget,
   StepRecord,
   TraceDivergence,
@@ -24,8 +23,9 @@ export type {
   RunawayFailure,
   RunCompleted,
   RunFailed,
-  RunFailure,
   RunHistory,
   RunOptions,
   RunResult,
 } from '../internal/stepLoop.js'
+export type { Decision } from './Decision.js'
+export type { RunFailure } from './RunFailure.js'

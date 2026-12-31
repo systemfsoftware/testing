@@ -4,10 +4,562 @@
 
 ```ts
 
+import { Clock } from 'effect';
+import { Config } from 'effect';
+import * as Context from 'effect/Context';
+import { Duration } from 'effect';
+import { Effect } from 'effect';
+import { Exit } from 'effect';
+import { Fiber } from 'effect';
+import { Layer } from 'effect';
+import { Schema } from 'effect';
+import type { YieldableError } from 'effect/Cause';
+
+// @internal (undocumented)
+type AnyFiber<A = unknown, E = unknown> = Fiber.Fiber<A, E>;
+
+// @internal (undocumented)
+const beginExploration: Effect.Effect<void>;
+
+// @internal (undocumented)
+type BlockedFailure = typeof runOutcomeTags.blocked & {
+    readonly on: WaitKind;
+    readonly resources: ReadonlyArray<string>;
+};
+
+// @public (undocumented)
+interface Bound {
+    // (undocumented)
+    readonly depth: number;
+    // (undocumented)
+    readonly fibers: number;
+    // (undocumented)
+    readonly operations: number;
+    // (undocumented)
+    readonly preemptions: number;
+    // (undocumented)
+    readonly pruning: Pruning;
+    // (undocumented)
+    readonly runs: number;
+}
+
+// @internal (undocumented)
+type BoundaryKind = 'auto-yield' | 'explicit-yield';
+
+// @internal (undocumented)
+interface BoundaryRecord {
+    // (undocumented)
+    readonly activeFiber: number | undefined;
+    // (undocumented)
+    readonly chosenFiber: number | undefined;
+    // (undocumented)
+    readonly kind: BoundaryKind;
+    // (undocumented)
+    readonly preempted: boolean;
+    // (undocumented)
+    readonly runnableFibers: ReadonlyArray<number | undefined>;
+    // (undocumented)
+    readonly step: number;
+}
+
+// @internal (undocumented)
+interface Choice {
+    readonly index: number;
+    // (undocumented)
+    readonly options: ReadonlyArray<ChoiceOption>;
+}
+
+// @internal (undocumented)
+interface ChoiceOption {
+    readonly external: boolean;
+    // (undocumented)
+    readonly fiberId: number | undefined;
+    readonly forced: boolean;
+    readonly isDefault: boolean;
+}
+
+// @internal (undocumented)
+type CreateHook = (callbacks: HookCallbacks) => Hook;
+
+// @public (undocumented)
+const currentPreemptionsFor: (requested: number | undefined) => Effect.Effect<number | undefined, Config.ConfigError>;
+
+// @public (undocumented)
+const currentProfile: Effect.Effect<ProfileName, Config.ConfigError>;
+
+// @public (undocumented)
+const currentSeedsFor: (baseline: RunHistory) => Effect.Effect<number, Config.ConfigError>;
+
+// @internal (undocumented)
+type DeadlockFailure = typeof runOutcomeTags.deadlock & {
+    readonly suspended: ReadonlyArray<SuspendedFiber>;
+};
+
+// @public
+type Decision = number;
+
+// @internal (undocumented)
+interface Escape {
+    // (undocumented)
+    readonly site: string;
+    // (undocumented)
+    readonly timer: TimerName;
+}
+
+// @internal (undocumented)
+type EscapeFailure = typeof runOutcomeTags.escape & {
+    readonly timer: TimerName;
+    readonly site: string;
+};
+
+// @internal (undocumented)
+type FiberTarget = 'root' | 'lastRan' | number;
+
+// @internal (undocumented)
+const fileRequestHooks: (createHook: CreateHook) => HostResources;
+
+// @internal (undocumented)
+interface Hook {
+    // (undocumented)
+    readonly disable: () => void;
+    // (undocumented)
+    readonly enable: () => void;
+}
+
+// @internal (undocumented)
+interface HookCallbacks {
+    // (undocumented)
+    readonly before: (asyncId: number) => void;
+    // (undocumented)
+    readonly destroy: (asyncId: number) => void;
+    // (undocumented)
+    readonly init: (asyncId: number, type: string) => void;
+}
+
+// @internal (undocumented)
+interface HostResources {
+    // (undocumented)
+    readonly begin: () => HostResourceWatch;
+}
+
+// @internal (undocumented)
+class HostResourcesService extends HostResourcesService_base {}
+
+// @public (undocumented)
+const HostResourcesService_base: Context.ServiceClass<HostResourcesService, "@systemfsoftware/effect-sim-kernel/internal/hostResources/HostResourcesService", HostResources>;
+
+// @internal (undocumented)
+interface HostResourceWatch {
+    // (undocumented)
+    readonly end: () => void;
+    // (undocumented)
+    readonly names: () => ReadonlyArray<string>;
+}
+
+// @internal (undocumented)
+interface Interruption {
+    readonly atStep: number;
+    readonly target?: FiberTarget;
+}
+
+// @public
+class InvalidTestClockDuration extends InvalidTestClockDuration_base {
+    // (undocumented)
+    get message(): string;
+}
+
+// @public (undocumented)
+const InvalidTestClockDuration_base: Schema.Class<InvalidTestClockDuration, Schema.TaggedStruct<"InvalidTestClockDuration", {
+    readonly input: Schema.String;
+}>, YieldableError & {
+    readonly brand: unique symbol;
+}>;
+
+// @internal (undocumented)
+const isStepping: () => boolean;
+
 // @public (undocumented)
 export namespace Kernel {
     export { AnyFiber, BlockedFailure, Bound, BoundaryKind, BoundaryRecord, Choice, ChoiceOption, CreateHook, DeadlockFailure, Decision, Escape, EscapeFailure, FiberTarget, Hook, HookCallbacks, HostResourceWatch, HostResources, HostResourcesService, Interruption, OverBudgetOutcome, PctDepth, PctFailure, PctOptions, PctOutcome, PctSeedCount, PctStepCount, PickOptions, ProfileName, Pruning, ReplayTraceDivergedFailure, RunCompleted, RunFailed, RunFailure, RunHistory, RunOptions, RunResult, RunawayFailure, SearchFailure, SearchOptions, SearchOutcome, SearchReport, ShrinkOptions, ShrinkOutcome, StepRecord, SuspendedFiber, TestClock_d_exports as TestClock, TimerName, TraceDivergence, TraceSnapshot, UnobservedPrimitive, WaitKind, beginExploration, currentPreemptionsFor, currentProfile, currentSeedsFor, fileRequestHooks, isStepping, localPreemptions, localSeeds, runOutcomeTags as outcomeTags, pct, pctDepth, perChangeSeeds, pick, preemptionsFor, processResources, pruned, run, search, searchTags, seedsFor, shrink, shrinkCommands, unpruned };
 }
+
+// @public
+const layer: Layer.Layer<Clock.Clock, TestClockOutsideKernel>;
+
+// @public (undocumented)
+const localPreemptions = 1;
+
+// @public (undocumented)
+const localSeeds = 25;
+
+// @public
+const make: Effect.Effect<TestClock, TestClockOutsideKernel>;
+
+// @public (undocumented)
+interface OverBudgetOutcome<A, E> {
+    // (undocumented)
+    readonly bound: Bound;
+    // (undocumented)
+    readonly failures: ReadonlyArray<SearchFailure<A, E>>;
+    // (undocumented)
+    readonly _tag: 'OverBudget';
+}
+
+// @public (undocumented)
+const pct: {
+    <A, E>(program: Effect.Effect<A, E>, options?: PctOptions<A, E>): Promise<PctOutcome<A, E>>;
+    <A, E>(options?: PctOptions<A, E>): (program: Effect.Effect<A, E>) => Promise<PctOutcome<A, E>>;
+};
+
+// @public (undocumented)
+const PctDepth: Schema.brand<Schema.Int, "PctDepth">;
+
+// @public (undocumented)
+type PctDepth = typeof PctDepth.Type;
+
+// @public (undocumented)
+const pctDepth: PctDepth;
+
+// @public (undocumented)
+interface PctFailure<A, E> {
+    // (undocumented)
+    readonly result: RunResult<A, E>;
+    // (undocumented)
+    readonly seed: number;
+}
+
+// @public (undocumented)
+interface PctOptions<A, E> {
+    // (undocumented)
+    readonly depth?: PctDepth;
+    // (undocumented)
+    readonly isFailure?: (result: RunResult<A, E>) => boolean;
+    // (undocumented)
+    readonly maxSteps?: number;
+    // (undocumented)
+    readonly seeds?: PctSeedCount;
+    // (undocumented)
+    readonly steps?: PctStepCount;
+}
+
+// @public (undocumented)
+interface PctOutcome<A, E> {
+    // (undocumented)
+    readonly bound: Bound;
+    // (undocumented)
+    readonly failures: ReadonlyArray<PctFailure<A, E>>;
+}
+
+// @public (undocumented)
+const PctSeedCount: Schema.brand<Schema.Int, "PctSeedCount">;
+
+// @public (undocumented)
+type PctSeedCount = typeof PctSeedCount.Type;
+
+// @public (undocumented)
+const PctStepCount: Schema.brand<Schema.Int, "PctStepCount">;
+
+// @public (undocumented)
+type PctStepCount = typeof PctStepCount.Type;
+
+// @public (undocumented)
+const perChangeSeeds = 250;
+
+// @public (undocumented)
+const pick: (options: PickOptions) => (choice: Choice) => Decision | undefined;
+
+// @public (undocumented)
+interface PickOptions {
+    // (undocumented)
+    readonly depth?: PctDepth;
+    // (undocumented)
+    readonly seed: number;
+    // (undocumented)
+    readonly steps: PctStepCount;
+}
+
+// @public (undocumented)
+const preemptionsFor: {
+    (requested: number | undefined, profile: ProfileName): number | undefined;
+    (profile: ProfileName): (requested: number | undefined) => number | undefined;
+};
+
+// @internal (undocumented)
+const processResources: HostResources;
+
+// @public
+type ProfileName = 'local' | 'per-change';
+
+// @public (undocumented)
+const pruned: Pruning;
+
+// @public (undocumented)
+interface Pruning {
+    // (undocumented)
+    readonly disabledBy: ReadonlyArray<UnobservedPrimitive>;
+    // (undocumented)
+    readonly enabled: boolean;
+}
+
+// @internal (undocumented)
+type ReplayTraceDivergedFailure = typeof runOutcomeTags.replayTraceDiverged & {
+    readonly atStep: number;
+    readonly expected: TraceSnapshot | undefined;
+    readonly actual: TraceSnapshot | undefined;
+};
+
+// @internal (undocumented)
+const run: {
+    <A, E>(program: Effect.Effect<A, E>, options?: RunOptions): Promise<RunResult<A, E>>;
+    (options?: RunOptions): <A, E>(program: Effect.Effect<A, E>) => Promise<RunResult<A, E>>;
+};
+
+// @internal (undocumented)
+type RunawayFailure = typeof runOutcomeTags.runaway & {
+    readonly steps: number;
+    readonly pending: number;
+};
+
+// @internal (undocumented)
+type RunCompleted<A, E> = RunHistory & typeof runOutcomeTags.completed & {
+    readonly exit: Exit.Exit<A, E>;
+};
+
+// @internal (undocumented)
+type RunFailed = RunHistory & typeof runOutcomeTags.failed & {
+    readonly failure: RunFailure;
+};
+
+// @public
+type RunFailure = EscapeFailure | BlockedFailure | DeadlockFailure | RunawayFailure | ReplayTraceDivergedFailure;
+
+// @internal (undocumented)
+interface RunHistory {
+    // (undocumented)
+    readonly boundaries: ReadonlyArray<BoundaryRecord>;
+    readonly decisions: ReadonlyArray<Decision>;
+    readonly steps: ReadonlyArray<StepRecord>;
+}
+
+// @internal (undocumented)
+interface RunOptions {
+    readonly choose?: (choice: Choice) => Decision | undefined;
+    // (undocumented)
+    readonly expectTrace?: ReadonlyArray<TraceSnapshot>;
+    readonly explore?: 'all' | 'body';
+    readonly external?: 'fail' | 'await';
+    readonly host?: HostResources;
+    readonly interrupt?: Interruption;
+    readonly maxSteps?: number;
+    readonly onQuiescent?: () => boolean;
+    readonly path?: ReadonlyArray<Decision | undefined>;
+    readonly quiescenceTurns?: number;
+    readonly stepTurns?: number;
+}
+
+// @internal (undocumented)
+const runOutcomeTags: {
+    readonly completed: {
+        readonly _tag: 'Completed';
+    };
+    readonly failed: {
+        readonly _tag: 'Failed';
+    };
+    readonly escape: {
+        readonly _tag: 'Escape';
+    };
+    readonly blocked: {
+        readonly _tag: 'Blocked';
+    };
+    readonly deadlock: {
+        readonly _tag: 'Deadlock';
+    };
+    readonly runaway: {
+        readonly _tag: 'Runaway';
+    };
+    readonly replayTraceDiverged: {
+        readonly _tag: 'ReplayTraceDiverged';
+    };
+};
+
+// @internal (undocumented)
+type RunResult<A, E> = RunCompleted<A, E> | RunFailed;
+
+// @public (undocumented)
+const search: {
+    <A, E>(program: Effect.Effect<A, E>, options?: SearchOptions<A, E>): Promise<SearchReport<A, E>>;
+    <A, E>(options?: SearchOptions<A, E>): (program: Effect.Effect<A, E>) => Promise<SearchReport<A, E>>;
+};
+
+// @public (undocumented)
+interface SearchFailure<A, E> {
+    // (undocumented)
+    readonly path: ReadonlyArray<Decision>;
+    // (undocumented)
+    readonly preemptions: number;
+    // (undocumented)
+    readonly result: RunResult<A, E>;
+}
+
+// @public (undocumented)
+interface SearchOptions<A, E> {
+    // (undocumented)
+    readonly isFailure?: (result: RunResult<A, E>) => boolean;
+    // (undocumented)
+    readonly maxSchedules?: number;
+    // (undocumented)
+    readonly maxSteps?: number;
+    // (undocumented)
+    readonly preemptions?: number;
+    // (undocumented)
+    readonly prune?: boolean;
+}
+
+// @public (undocumented)
+interface SearchOutcome<A, E> {
+    // (undocumented)
+    readonly bound: Bound;
+    // (undocumented)
+    readonly failures: ReadonlyArray<SearchFailure<A, E>>;
+    // (undocumented)
+    readonly _tag: 'Completed';
+}
+
+// @public (undocumented)
+type SearchReport<A, E> = SearchOutcome<A, E> | OverBudgetOutcome<A, E>;
+
+// @public (undocumented)
+const searchTags: {
+    readonly completed: {
+        readonly _tag: 'Completed';
+    };
+    readonly overBudget: {
+        readonly _tag: 'OverBudget';
+    };
+};
+
+// @public (undocumented)
+const seedsFor: {
+    (baseline: RunHistory, profile?: ProfileName): number;
+    (profile?: ProfileName): (baseline: RunHistory) => number;
+};
+
+// @public (undocumented)
+const shrink: {
+    <A, E>(options: ShrinkOptions<A, E>): (program: Effect.Effect<A, E>) => Promise<ShrinkOutcome<A, E>>;
+    <A, E>(program: Effect.Effect<A, E>, options: ShrinkOptions<A, E>): Promise<ShrinkOutcome<A, E>>;
+};
+
+// @public (undocumented)
+const shrinkCommands: {
+    <C>(commands: ReadonlyArray<C>, stillFails: (candidate: ReadonlyArray<C>) => Promise<boolean>): Promise<ReadonlyArray<C>>;
+    <C>(stillFails: (candidate: ReadonlyArray<C>) => Promise<boolean>): (commands: ReadonlyArray<C>) => Promise<ReadonlyArray<C>>;
+};
+
+// @public (undocumented)
+interface ShrinkOptions<A, E> {
+    // (undocumented)
+    readonly isFailure?: (result: RunResult<A, E>) => boolean;
+    // (undocumented)
+    readonly maxSteps?: number;
+    // (undocumented)
+    readonly path: ReadonlyArray<Decision>;
+}
+
+// @public (undocumented)
+interface ShrinkOutcome<A, E> {
+    // (undocumented)
+    readonly deviations: number;
+    // (undocumented)
+    readonly path: ReadonlyArray<Decision>;
+    // (undocumented)
+    readonly result: RunResult<A, E>;
+}
+
+// @internal (undocumented)
+interface StepRecord {
+    // (undocumented)
+    readonly activeBlocked: boolean;
+    // (undocumented)
+    readonly boundary: BoundaryKind | undefined;
+    // (undocumented)
+    readonly choice: Decision;
+    // (undocumented)
+    readonly deviation: boolean;
+    // (undocumented)
+    readonly external: boolean;
+    readonly fallback: Decision;
+    readonly fiberId: number | undefined;
+    // (undocumented)
+    readonly forced: boolean;
+    // (undocumented)
+    readonly options: number;
+    // (undocumented)
+    readonly runnableFibers: ReadonlyArray<number | undefined>;
+    readonly step: number;
+    readonly visible: boolean;
+}
+
+// @internal (undocumented)
+interface SuspendedFiber {
+    // (undocumented)
+    readonly frames: ReadonlyArray<string>;
+    // (undocumented)
+    readonly id: number;
+}
+
+// @public
+interface TestClock extends Clock.Clock {
+    adjust(duration: Duration.Input): Effect.Effect<void, InvalidTestClockDuration>;
+    setTime(timestamp: number): Effect.Effect<void>;
+    withLive<A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R>;
+}
+
+// @public (undocumented)
+namespace TestClock_d_exports {
+    export { InvalidTestClockDuration, TestClock, TestClockOutsideKernel, layer, make };
+}
+
+// @public
+class TestClockOutsideKernel extends TestClockOutsideKernel_base {
+    // (undocumented)
+    get message(): string;
+}
+
+// @public (undocumented)
+const TestClockOutsideKernel_base: Schema.Class<TestClockOutsideKernel, Schema.TaggedStruct<"TestClockOutsideKernel", {}>, YieldableError & {
+    readonly brand: unique symbol;
+}>;
+
+// @internal (undocumented)
+type TimerName = 'setTimeout' | 'setInterval' | 'setImmediate';
+
+// @internal (undocumented)
+interface TraceDivergence {
+    // (undocumented)
+    readonly actual: TraceSnapshot | undefined;
+    // (undocumented)
+    readonly atStep: number;
+    // (undocumented)
+    readonly expected: TraceSnapshot | undefined;
+}
+
+// @internal (undocumented)
+interface TraceSnapshot {
+    // (undocumented)
+    readonly boundary: BoundaryKind | undefined;
+    // (undocumented)
+    readonly runnable: ReadonlyArray<number | undefined>;
+}
+
+// @public (undocumented)
+type UnobservedPrimitive = 'Queue' | 'PubSub' | 'Latch' | 'Scope finalizer';
+
+// @public (undocumented)
+const unpruned: (disabledBy: ReadonlyArray<UnobservedPrimitive>) => Pruning;
+
+// @internal (undocumented)
+type WaitKind = 'RealTimer' | 'File' | 'Socket' | 'Other';
 
 // (No @packageDocumentation comment for this package)
 

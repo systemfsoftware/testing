@@ -4,15 +4,136 @@
 
 ```ts
 
+import { Asserted } from '@systemfsoftware/vitest/integration';
+import { Context as Context$1 } from 'effect';
 import * as Context from 'effect/Context';
+import { Effect } from 'effect';
+import { Expect } from '@systemfsoftware/vitest';
+import { Kernel } from '@systemfsoftware/effect-sim-kernel';
 import { Layer } from 'effect';
 import * as Option_2 from 'effect/Option';
 import { Schema } from 'effect';
-import { YieldableError } from 'effect/Cause';
+import { Scope as Scope$1 } from 'effect';
+import * as Scope from 'effect/Scope';
+import { TestOptions } from 'vitest';
+import { Tracer } from 'effect';
+import { Vitest } from '@systemfsoftware/vitest';
+import type { YieldableError } from 'effect/Cause';
+
+// @public
+const announceLive: (reason: string) => Effect.Effect<void>;
+
+// @public (undocumented)
+interface Bindings {
+    // (undocumented)
+    readonly it: Vitest.Methods;
+}
+
+// @public
+interface CaseLive<B, E, R> extends LiveCase {
+    // (undocumented)
+    readonly rerun?: Scenario<B, E, R>;
+}
+
+// @public
+const caseProgram: {
+    <B, E, EEnv, R, RIn extends Scope.Scope>(env: Layer.Layer<R, EEnv, RIn>): (body: Effect.Effect<B, E, R | RIn | Scope.Scope>) => Effect.Effect<B, E | EEnv | Kernel.TestClock.TestClockOutsideKernel>;
+    <B, E, EEnv, R, RIn extends Scope.Scope>(body: Effect.Effect<B, E, R | RIn | Scope.Scope>, env: Layer.Layer<R, EEnv, RIn>): Effect.Effect<B, E | EEnv | Kernel.TestClock.TestClockOutsideKernel>;
+};
+
+// @public (undocumented)
+interface Config {
+    // (undocumented)
+    readonly describe: DescribeMode;
+    // (undocumented)
+    readonly live?: LiveCase;
+    // (undocumented)
+    readonly name: string;
+    // (undocumented)
+    readonly options: Options | undefined;
+}
+
+// @public (undocumented)
+type DescribeMode = 'describe' | 'skip' | 'only';
+
+// @public (undocumented)
+const explore: <A, E>(program: Effect.Effect<A, E>) => Promise<void>;
+
+// @public
+const exploreOnce: <A, E>(program: Effect.Effect<A, E>) => Promise<void>;
 
 // @public (undocumented)
 export namespace KernelCase {
     export { LiveCase, announceLive, caseProgram, explore, exploreOnce, liveCase };
+}
+
+// @public
+interface LiveCase {
+    // (undocumented)
+    readonly reason: string;
+}
+
+// @public
+const liveCase: {
+    <B, E, EEnv, R, RIn extends Scope.Scope>(env: Layer.Layer<R, EEnv, RIn>, reason: string): (body: Effect.Effect<B, E, R | RIn | Scope.Scope>) => Effect.Effect<B, E | EEnv, Scope.Scope>;
+    <B, E, EEnv, R, RIn extends Scope.Scope>(body: Effect.Effect<B, E, R | RIn | Scope.Scope>, env: Layer.Layer<R, EEnv, RIn>, reason: string): Effect.Effect<B, E | EEnv, Scope.Scope>;
+};
+
+// @public (undocumented)
+const make: () => SpanRecorder_2;
+
+// @public (undocumented)
+const open: {
+    <B, E, C>(config: Config, use: (register: RegisterFn<B, E, Scope$1.Scope>, propIt: Vitest.MethodsNonLive<never>) => C): (bindings: Bindings) => void;
+    <B, E, C>(bindings: Bindings, config: Config, use: (register: RegisterFn<B, E, Scope$1.Scope>, propIt: Vitest.MethodsNonLive<never>) => C): void;
+};
+
+// @public (undocumented)
+const openCase: {
+    <B, E, RFresh, RFreshReq extends Scope$1.Scope, C>(config: Config, caseLayer: Layer.Layer<RFresh, never, RFreshReq>, use: (register: RegisterFn<B, E, RFresh | RFreshReq | Scope$1.Scope>, propIt: Vitest.MethodsNonLive<never>) => C): (bindings: Bindings) => void;
+    <B, E, RFresh, RFreshReq extends Scope$1.Scope, C>(bindings: Bindings, config: Config, caseLayer: Layer.Layer<RFresh, never, RFreshReq>, use: (register: RegisterFn<B, E, RFresh | RFreshReq | Scope$1.Scope>, propIt: Vitest.MethodsNonLive<never>) => C): void;
+};
+
+// @public (undocumented)
+const openShared: {
+    <B, E, RShared, EShared, C>(config: Config, shared: Shared<RShared, EShared>, use: (register: RegisterFn<B, E, RShared | Scope$1.Scope>, propIt: Vitest.MethodsNonLive<never>) => C): (bindings: Bindings) => void;
+    <B, E, RShared, EShared, C>(bindings: Bindings, config: Config, shared: Shared<RShared, EShared>, use: (register: RegisterFn<B, E, RShared | Scope$1.Scope>, propIt: Vitest.MethodsNonLive<never>) => C): void;
+};
+
+// @public (undocumented)
+const openSharedCase: {
+    <B, E, RShared, EShared, RFresh, RFreshReq extends RShared, C>(config: Config, shared: Shared<RShared, EShared>, caseLayer: Layer.Layer<RFresh, never, RFreshReq>, use: (register: RegisterFn<B, E, RShared | RFresh | Scope$1.Scope>, propIt: Vitest.MethodsNonLive<never>) => C): (bindings: Bindings) => void;
+    <B, E, RShared, EShared, RFresh, RFreshReq extends RShared, C>(bindings: Bindings, config: Config, shared: Shared<RShared, EShared>, caseLayer: Layer.Layer<RFresh, never, RFreshReq>, use: (register: RegisterFn<B, E, RShared | RFresh | Scope$1.Scope>, propIt: Vitest.MethodsNonLive<never>) => C): void;
+};
+
+// @public (undocumented)
+type Options = Pick<TestOptions, 'tags'> & Partial<TestOptions>;
+
+// @public (undocumented)
+const provideTaskRef: {
+    <Ctx>(ctx: Ctx): <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+    <A, E, R, Ctx>(effect: Effect.Effect<A, E, R>, ctx: Ctx): Effect.Effect<A, E, R>;
+};
+
+// @public
+const RawVitestTaskRef: Context$1.Reference<VitestTaskContext | null>;
+
+// @public (undocumented)
+interface RegisterFn<B, E, R> {
+    // (undocumented)
+    (name: string, scenario: Scenario<B, E, R>, mode: RegisterMode, live?: CaseLive<B, E, R>): void;
+}
+
+// @public (undocumented)
+type RegisterMode = 'run' | 'skip' | 'only';
+
+// @public
+type Scenario<B, E, R> = (expect: Expect) => Effect.Effect<B, E, R | Scope$1.Scope | Asserted>;
+
+// @public (undocumented)
+interface Shared<R, E = never> {
+    // (undocumented)
+    readonly layer: Layer.Layer<R, E>;
 }
 
 // @public (undocumented)
@@ -31,7 +152,15 @@ const SharedLayerNotBuilt_base: Schema.Class<SharedLayerNotBuilt, Schema.TaggedS
 
 // @public (undocumented)
 export namespace SpanRecorder {
-    export { SpanRecorder, make };
+    export { SpanRecorder_2 as SpanRecorder, make };
+}
+
+// @public
+interface SpanRecorder_2 {
+    // (undocumented)
+    readonly spans: ReadonlyArray<Tracer.NativeSpan>;
+    // (undocumented)
+    readonly tracer: Tracer.Tracer;
 }
 
 // @public (undocumented)
@@ -56,6 +185,19 @@ export interface TestFileInfo {
     // (undocumented)
     readonly rootName: string;
 }
+
+// @public (undocumented)
+interface VitestTaskContext<Ann = unknown> {
+    // (undocumented)
+    readonly annotate?: ((message: string, type?: string) => Promise<void> | void) | undefined;
+    // (undocumented)
+    readonly task?: {
+        readonly annotations?: readonly Ann[] | undefined;
+    } | undefined;
+}
+
+// @public (undocumented)
+const VitestTaskRef: Context$1.Reference<VitestTaskContext | null>;
 
 // (No @packageDocumentation comment for this package)
 

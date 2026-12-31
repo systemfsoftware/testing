@@ -10,11 +10,32 @@ import { Exit } from 'effect';
 import { Expect } from '@systemfsoftware/vitest';
 import * as fc from 'fast-check';
 import { Schema } from 'effect';
-import { YieldableError } from 'effect/Cause';
+import type { YieldableError } from 'effect/Cause';
+
+// @public (undocumented)
+const compare: <Input, OutputA, OutputB, E>(comparison: Comparison<Input, OutputA, OutputB, E>) => DifferentialBuilder<Input, OutputA, OutputB>;
+
+// @public (undocumented)
+interface Comparison<Input, OutputA, OutputB, E> {
+    // (undocumented)
+    readonly candidate: (input: Input) => Effect.Effect<OutputB, E>;
+    // (undocumented)
+    readonly name: string;
+    // (undocumented)
+    readonly reference: (input: Input) => Effect.Effect<OutputA, E>;
+}
 
 // @public (undocumented)
 export namespace Differential {
     export { Comparison, DifferentialBuilder, compare };
+}
+
+// @public (undocumented)
+interface DifferentialBuilder<Input, OutputA, OutputB> {
+    // (undocumented)
+    readonly on: (arb: fc.Arbitrary<Input>, options?: DualExecutionSupervisorOptions) => {
+        readonly assert: (oracle: (outputA: OutputA, outputB: OutputB) => boolean) => void;
+    };
 }
 
 // @public (undocumented)
@@ -83,10 +104,32 @@ export namespace Metamorphic {
 }
 
 // @public (undocumented)
+interface MetamorphicBuilder<Input, Output> {
+    // (undocumented)
+    readonly relation: (options: {
+        readonly transformInput: (input: Input) => Input;
+        readonly assertOutput: (output1: Output, output2: Output) => boolean;
+    }) => {
+        readonly on: (arb: fc.Arbitrary<Input>, options?: DualExecutionSupervisorOptions) => void;
+    };
+}
+
+// @public (undocumented)
 export const metamorphicReport: {
     <Input, Output, E>(arb: fc.Arbitrary<Input>, transformInput: (input: Input) => Input, relation: (outputA: Output, outputB: Output) => boolean, options?: DualExecutionSupervisorOptions): (system: (input: Input) => Effect.Effect<Output, E>) => Effect.Effect<DifferentialReport, never>;
     <Input, Output, E>(system: (input: Input) => Effect.Effect<Output, E>, arb: fc.Arbitrary<Input>, transformInput: (input: Input) => Input, relation: (outputA: Output, outputB: Output) => boolean, options?: DualExecutionSupervisorOptions): Effect.Effect<DifferentialReport, never>;
 };
+
+// @public (undocumented)
+interface MetamorphicTarget<Input, Output, E> {
+    // (undocumented)
+    readonly name: string;
+    // (undocumented)
+    readonly system: (input: Input) => Effect.Effect<Output, E>;
+}
+
+// @public (undocumented)
+const on: <Input, Output, E>(target: MetamorphicTarget<Input, Output, E>) => MetamorphicBuilder<Input, Output>;
 
 // @public (undocumented)
 export type RelationalOracle<OutputA, OutputB> = (outputA: OutputA, outputB: OutputB) => boolean;

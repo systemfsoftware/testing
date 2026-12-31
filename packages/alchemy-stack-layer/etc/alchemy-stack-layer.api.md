@@ -16,7 +16,7 @@ import * as Schema from 'effect/Schema';
 import { Scope } from 'effect';
 import { StackDefinition } from 'alchemy/Stack';
 import { TestFileInfo } from '@systemfsoftware/effect-spec-runtime';
-import { YieldableError } from 'effect/Cause';
+import type { YieldableError } from 'effect/Cause';
 
 // @public (undocumented)
 export interface AlchemyStack<Name extends string, Outputs> extends Context.ServiceClass.Shape<StackKey<Name>, Outputs> {}
