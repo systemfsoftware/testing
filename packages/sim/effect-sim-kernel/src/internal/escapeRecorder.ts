@@ -4,20 +4,12 @@
  * reaches a real timer fails the run with a named site. `queueMicrotask` is
  * in-process work, not a timer, and is never recorded.
  */
+import type { Escape, TimerName } from '../Kernel/RunTypes.js'
 
 /** A value read from code this package does not own, narrowed by predicates. */
 type Field<A = unknown> = A
 
-/** @internal */
-export type TimerName = 'setTimeout' | 'setInterval' | 'setImmediate'
-
 const TIMER_NAMES: ReadonlyArray<TimerName> = ['setTimeout', 'setInterval', 'setImmediate']
-
-/** @internal */
-export interface Escape {
-  readonly timer: TimerName
-  readonly site: string
-}
 
 type TimerFunction = (...args: ReadonlyArray<Field>) => Field
 

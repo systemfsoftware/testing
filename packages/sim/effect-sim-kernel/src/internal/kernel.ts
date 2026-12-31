@@ -13,86 +13,22 @@
  */
 import { Clock, Context, Deferred, Effect, Match, Ref, Scheduler } from 'effect'
 
+import type {
+  AnyFiber,
+  BoundaryKind,
+  BoundaryRecord,
+  Decision,
+  Escape,
+  FiberTarget,
+  StepRecord,
+  TraceDivergence,
+  TraceSnapshot,
+} from '../Kernel/RunTypes.js'
 import { makeRunClocks } from './clocks.js'
 import type { RunClocks } from './clocks.js'
-import type { AnyFiber } from './deadlock.js'
-import type { Escape } from './escapeRecorder.js'
 
 /** A value read from code this package does not own, narrowed by predicates. */
 type Field<A = unknown> = A
-
-/** An index into the kernel's pending task list: the schedule's unit of choice. */
-/** @internal */
-export type Decision = number
-
-/** What the schedule can pick at one step, handed to a `choose` callback. */
-/** @internal */
-export interface ChoiceOption {
-  readonly fiberId: number | undefined
-  /** The zero-preemption choice (Effect's dispatcher order). */
-  readonly isDefault: boolean
-  /** A Promise or microtask resume, queued between steps (R36). */
-  readonly external: boolean
-  /** The continuation of a fiber the kernel sliced. */
-  readonly forced: boolean
-}
-
-/** @internal */
-export interface Choice {
-  /** Zero-based index of this step among the explored decisions. */
-  readonly index: number
-  readonly options: ReadonlyArray<ChoiceOption>
-}
-
-/** @internal */
-export interface StepRecord {
-  /** One-based step index. */
-  readonly step: number
-  readonly choice: Decision
-  readonly options: number
-  /** What the zero-preemption schedule would have picked at this step. */
-  readonly fallback: Decision
-  readonly deviation: boolean
-  readonly forced: boolean
-  readonly external: boolean
-  /** The fiber that ran, as Effect numbered it. */
-  readonly fiberId: number | undefined
-  /**
-   * The step touched state another fiber can observe — a `Ref` or `Deferred`
-   * field, another fiber's task, or more than one scheduled task — so reordering
-   * it can change the outcome. Seam for preemption-bounded search (pruning).
-   */
-  readonly visible: boolean
-  readonly boundary: BoundaryKind | undefined
-  readonly activeBlocked: boolean
-  readonly runnableFibers: ReadonlyArray<number | undefined>
-}
-
-/** @internal */
-export type BoundaryKind = 'auto-yield' | 'explicit-yield'
-
-/** @internal */
-export interface BoundaryRecord {
-  readonly step: number
-  readonly kind: BoundaryKind
-  readonly activeFiber: number | undefined
-  readonly runnableFibers: ReadonlyArray<number | undefined>
-  readonly chosenFiber: number | undefined
-  readonly preempted: boolean
-}
-
-/** @internal */
-export interface TraceSnapshot {
-  readonly boundary: BoundaryKind | undefined
-  readonly runnable: ReadonlyArray<number | undefined>
-}
-
-/** @internal */
-export interface TraceDivergence {
-  readonly atStep: number
-  readonly expected: TraceSnapshot | undefined
-  readonly actual: TraceSnapshot | undefined
-}
 
 /** @internal */
 export interface Task {
@@ -109,10 +45,6 @@ export interface StepInput {
   readonly options: number
   readonly fallback: Decision
 }
-
-/** Which fiber an interruption names (R5). */
-/** @internal */
-export type FiberTarget = 'root' | 'lastRan' | number
 
 /**
  * `paused` is everywhere program code is not running inside a controlled step —
@@ -190,24 +122,6 @@ export const claimRun = (kernel: Kernel): void => {
 export const releaseRun = (): void => {
   Reflect.set(FIBER_PROTOTYPE, ACTIVE_RUN, undefined)
 }
-
-/**
- * Whether the live run is inside a synchronous step. A library that samples a
- * run from outside can tell work the run caused from work an outside fiber did
- * between steps. `false` when no run is live.
- */
-/** @internal */
-export const isStepping = (): boolean => currentKernel()?.phase === 'step'
-
-/**
- * From here on, the schedule may deviate from Effect's order (R15). Under
- * `explore: 'body'`, every decision before it stays on Effect's order.
- */
-/** @internal */
-export const beginExploration: Effect.Effect<void> = Effect.sync(() => {
-  const kernel = currentKernel()
-  if (kernel !== undefined) kernel.beginExploration()
-})
 
 // ---------------------------------------------------------------------------
 // Hook acquisition and release

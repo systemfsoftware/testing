@@ -12,11 +12,9 @@ import * as Digest from 'effect/crypto/Digest';
 import { Effect } from 'effect';
 import { Input } from 'alchemy/Input';
 import { Layer } from 'effect';
-import * as Schema from 'effect/Schema';
 import { Scope } from 'effect';
 import { StackDefinition } from 'alchemy/Stack';
 import { TestFileInfo } from '@systemfsoftware/effect-spec-runtime';
-import { YieldableError } from 'effect/Cause';
 
 // @public (undocumented)
 export interface AlchemyStack<Name extends string, Outputs> extends Context.ServiceClass.Shape<StackKey<Name>, Outputs> {}
@@ -43,15 +41,6 @@ export class DurableStateRequired extends DurableStateRequired_base {
     // (undocumented)
     get message(): string;
 }
-
-// @public (undocumented)
-const DurableStateRequired_base: Schema.Class<DurableStateRequired, Schema.TaggedStruct<"DurableStateRequired", {
-    readonly stack: Schema.String;
-    readonly stage: Schema.String;
-    readonly store: Schema.String;
-}>, YieldableError & {
-    readonly brand: unique symbol;
-}>;
 
 // @public (undocumented)
 export interface EngineConfig {
@@ -91,28 +80,10 @@ export class StackDeployFailed extends StackDeployFailed_base {
 }
 
 // @public (undocumented)
-const StackDeployFailed_base: Schema.Class<StackDeployFailed, Schema.TaggedStruct<"StackDeployFailed", {
-    readonly stack: Schema.String;
-    readonly stage: Schema.String;
-    readonly reason: Schema.String;
-}>, YieldableError & {
-    readonly brand: unique symbol;
-}>;
-
-// @public (undocumented)
 export class StackDestroyFailed extends StackDestroyFailed_base {
     // (undocumented)
     get message(): string;
 }
-
-// @public (undocumented)
-const StackDestroyFailed_base: Schema.Class<StackDestroyFailed, Schema.TaggedStruct<"StackDestroyFailed", {
-    readonly stack: Schema.String;
-    readonly stage: Schema.String;
-    readonly reason: Schema.String;
-}>, YieldableError & {
-    readonly brand: unique symbol;
-}>;
 
 // @public (undocumented)
 export type StackKey<Name extends string> = `@systemfsoftware/alchemy-stack-layer/${Name}`;
@@ -131,14 +102,6 @@ export class StageUnresolved extends StageUnresolved_base {
     // (undocumented)
     get message(): string;
 }
-
-// @public (undocumented)
-const StageUnresolved_base: Schema.Class<StageUnresolved, Schema.TaggedStruct<"StageUnresolved", {
-    readonly stack: Schema.String;
-    readonly cause: Schema.optional<Schema.Unknown>;
-}>, YieldableError & {
-    readonly brand: unique symbol;
-}>;
 
 // @public (undocumented)
 export interface StandaloneConfig<A, Outputs, E> extends EngineConfig {
