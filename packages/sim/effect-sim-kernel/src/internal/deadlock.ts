@@ -4,25 +4,11 @@
  * nothing (a deadlock) — and a deadlock report lists every suspended fiber with
  * the frames it is suspended in.
  */
-import type { Fiber } from 'effect'
 import { dual } from 'effect/Function'
+import type { AnyFiber, SuspendedFiber, WaitKind } from '../Kernel/RunTypes.js'
 
 /** A value read from code this package does not own, narrowed by predicates. */
 type Field<A = unknown> = A
-
-/** The process resources that can call back into the program from outside. */
-/** @internal */
-export type WaitKind = 'RealTimer' | 'File' | 'Socket' | 'Other'
-
-/** @internal */
-export interface SuspendedFiber {
-  readonly id: number
-  readonly frames: ReadonlyArray<string>
-}
-
-// Effect numbers fibers; this alias keeps those reads nameable.
-/** @internal */
-export type AnyFiber<A = unknown, E = unknown> = Fiber.Fiber<A, E>
 
 // The innermost frames are the ones that name the wait.
 const FRAME_DEPTH = 6

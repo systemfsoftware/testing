@@ -7,4 +7,4 @@
 "@systemfsoftware/effect-sim-kernel": patch
 ---
 
-The published declaration files and API reports are now written by `@systemfsoftware/api-extractor` at the public release level, from the raw declarations the bundler writes to `raw/`. Each entry's exported names are unchanged; namespace members marked `@internal` are no longer exported by the published declaration file.
+The published declaration files and API reports are now written by `@systemfsoftware/api-extractor` at the public release level, from the raw declarations the bundler writes to `raw/`. Each entry and namespace exports the same names as the latest release; no exported name is removed.

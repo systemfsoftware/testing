@@ -1,14 +1,14 @@
 ---
-title: Release tags decide the shipped declaration surface, so an internal tag can break another package
+title: Release tags on internal declarations trim public namespace exports
 date: 2026-12-30
 category: logic-errors
-module: effect-sim-kernel
+module: published-declarations
 problem_type: logic_error
 component: published-declarations
 symptoms:
-  - "A strict consumer of the packed tarballs reports TS2694: Namespace 'Kernel' has no exported member 'Decision'"
-  - "Workspace typechecking passes because consumers read source, while the shipped declaration file trims the member"
-  - "The API report shows the type as @internal even though another package's public report names it"
+  - "A name a public namespace exports disappears from the packed declaration file"
+  - "The API report marks a namespace export @internal while the previous npm release exported it"
+  - "A strict consumer reports TS2694 for a namespace member"
 root_cause: logic_error
 resolution_type: code_fix
 severity: high
@@ -16,37 +16,41 @@ tags:
   - public-api
   - release-tags
   - declaration-rollup
+  - namespace-exports
   - strict-consumer
 ---
 
-# Release tags decide the shipped declaration surface, so an internal tag can break another package
+# Release tags on internal declarations trim public namespace exports
 
 ## Wrong assumption
 
-A release tag like `@internal` is documentation, and trimming is cosmetic because the source
-still exports the symbol. In fact the trimmed declaration file consumers install drops
-`@internal` members from an entry's export list. A type re-exported through a namespace can
-sit in the source namespace and still be missing from the shipped namespace, and workspace
-typechecking cannot see it: workspace resolution reads source, not the shipped declarations.
+An `@internal` tag on a declaration in an internal module is documentation for that
+module only, and re-exporting the declaration from a public namespace still makes it
+part of the shipped public API. In fact the declaration generator honors release tags
+at the definition: every name a public namespace exports is public API, and `@internal`
+at its definition removes that name from the namespace's exports in the published
+declaration file and report, while the source namespace keeps exporting it.
 
 ## How to spot it
 
-Another package's public declarations name a type through a namespace member that is tagged
-`@internal` in its defining package. Its API report records the release tag, so an `@internal`
-member referenced from another package's public report is the signal. The failure then appears
-only when the shipped declaration files are compiled together: TS2694 for the namespace member
-on consumers of the packed tarballs.
+Trace each name a public namespace exports to its definition. Any `@internal` on such
+a definition is a candidate trim. The API report or packed declaration file then omits
+it, or marks it internal, even though the previous npm release exported it. Workspace
+typechecking cannot see this because workspace resolution reads source, not the shipped
+declaration files. Also read the repository lint rule for internal-directory exports
+(`internal-export-jsdoc`), which requires that tag exactly where the declaration lives.
 
 ## The invariant
 
-The release tags of a package's declarations define its public surface. Any type named by
-another package's public API must be public at its definition; a namespace member another
-package names cannot remain `@internal`. Trimming must not remove a type from the export list
-of a package that another package's declaration file imports from.
+Every name a public namespace exports is public API. A declaration exported through a
+public namespace must be public at its definition. Where a lint rule requires `@internal`
+on every export in an internal directory, move the public declaration to a public module
+rather than tagging it; keep `@internal` only on declarations no public namespace exports.
 
 ## What would have caught it
 
-Compile a strict consumer with `skipLibCheck: false` against the packed tarballs, importing
-every entry of every packed package, before and after a declaration-generator change. Also diff
-the exported names per entry between the two packed sets; a trimmed namespace member is a
-removal. Neither workspace typechecking nor a generator that only compiles source shows it.
+Compare exported names per entry and recursively per namespace between the packed
+tarballs of the new build and the latest npm release tarballs, then compile a strict
+`skipLibCheck: false` consumer that imports every entry and uses names inside each public
+namespace. A top-level export-name diff or a consumer that only names top-level entries
+misses a trimmed namespace member.

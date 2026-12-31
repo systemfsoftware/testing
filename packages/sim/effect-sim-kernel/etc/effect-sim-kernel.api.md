@@ -15,13 +15,13 @@ import { Layer } from 'effect';
 import { Schema } from 'effect';
 import type { YieldableError } from 'effect/Cause';
 
-// @internal (undocumented)
+// @public (undocumented)
 type AnyFiber<A = unknown, E = unknown> = Fiber.Fiber<A, E>;
 
-// @internal (undocumented)
+// @public
 const beginExploration: Effect.Effect<void>;
 
-// @internal (undocumented)
+// @public (undocumented)
 type BlockedFailure = typeof runOutcomeTags.blocked & {
     readonly on: WaitKind;
     readonly resources: ReadonlyArray<string>;
@@ -43,10 +43,10 @@ interface Bound {
     readonly runs: number;
 }
 
-// @internal (undocumented)
+// @public (undocumented)
 type BoundaryKind = 'auto-yield' | 'explicit-yield';
 
-// @internal (undocumented)
+// @public (undocumented)
 interface BoundaryRecord {
     // (undocumented)
     readonly activeFiber: number | undefined;
@@ -62,14 +62,14 @@ interface BoundaryRecord {
     readonly step: number;
 }
 
-// @internal (undocumented)
+// @public (undocumented)
 interface Choice {
     readonly index: number;
     // (undocumented)
     readonly options: ReadonlyArray<ChoiceOption>;
 }
 
-// @internal (undocumented)
+// @public
 interface ChoiceOption {
     readonly external: boolean;
     // (undocumented)
@@ -78,7 +78,7 @@ interface ChoiceOption {
     readonly isDefault: boolean;
 }
 
-// @internal (undocumented)
+// @public (undocumented)
 type CreateHook = (callbacks: HookCallbacks) => Hook;
 
 // @public (undocumented)
@@ -90,7 +90,7 @@ const currentProfile: Effect.Effect<ProfileName, Config.ConfigError>;
 // @public (undocumented)
 const currentSeedsFor: (baseline: RunHistory) => Effect.Effect<number, Config.ConfigError>;
 
-// @internal (undocumented)
+// @public (undocumented)
 type DeadlockFailure = typeof runOutcomeTags.deadlock & {
     readonly suspended: ReadonlyArray<SuspendedFiber>;
 };
@@ -98,7 +98,7 @@ type DeadlockFailure = typeof runOutcomeTags.deadlock & {
 // @public
 type Decision = number;
 
-// @internal (undocumented)
+// @public (undocumented)
 interface Escape {
     // (undocumented)
     readonly site: string;
@@ -106,19 +106,19 @@ interface Escape {
     readonly timer: TimerName;
 }
 
-// @internal (undocumented)
+// @public
 type EscapeFailure = typeof runOutcomeTags.escape & {
     readonly timer: TimerName;
     readonly site: string;
 };
 
-// @internal (undocumented)
+// @public
 type FiberTarget = 'root' | 'lastRan' | number;
 
-// @internal (undocumented)
+// @public (undocumented)
 const fileRequestHooks: (createHook: CreateHook) => HostResources;
 
-// @internal (undocumented)
+// @public (undocumented)
 interface Hook {
     // (undocumented)
     readonly disable: () => void;
@@ -126,7 +126,7 @@ interface Hook {
     readonly enable: () => void;
 }
 
-// @internal (undocumented)
+// @public (undocumented)
 interface HookCallbacks {
     // (undocumented)
     readonly before: (asyncId: number) => void;
@@ -136,19 +136,19 @@ interface HookCallbacks {
     readonly init: (asyncId: number, type: string) => void;
 }
 
-// @internal (undocumented)
+// @public (undocumented)
 interface HostResources {
     // (undocumented)
     readonly begin: () => HostResourceWatch;
 }
 
-// @internal (undocumented)
+// @public (undocumented)
 class HostResourcesService extends HostResourcesService_base {}
 
 // @public (undocumented)
-const HostResourcesService_base: Context.ServiceClass<HostResourcesService, "@systemfsoftware/effect-sim-kernel/internal/hostResources/HostResourcesService", HostResources>;
+const HostResourcesService_base: Context.ServiceClass<HostResourcesService, "@systemfsoftware/effect-sim-kernel/Kernel/HostResources/HostResourcesService", HostResources>;
 
-// @internal (undocumented)
+// @public (undocumented)
 interface HostResourceWatch {
     // (undocumented)
     readonly end: () => void;
@@ -156,7 +156,7 @@ interface HostResourceWatch {
     readonly names: () => ReadonlyArray<string>;
 }
 
-// @internal (undocumented)
+// @public (undocumented)
 interface Interruption {
     readonly atStep: number;
     readonly target?: FiberTarget;
@@ -175,7 +175,7 @@ const InvalidTestClockDuration_base: Schema.Class<InvalidTestClockDuration, Sche
     readonly brand: unique symbol;
 }>;
 
-// @internal (undocumented)
+// @public
 const isStepping: () => boolean;
 
 // @public (undocumented)
@@ -284,7 +284,7 @@ const preemptionsFor: {
     (profile: ProfileName): (requested: number | undefined) => number | undefined;
 };
 
-// @internal (undocumented)
+// @public (undocumented)
 const processResources: HostResources;
 
 // @public
@@ -301,39 +301,39 @@ interface Pruning {
     readonly enabled: boolean;
 }
 
-// @internal (undocumented)
+// @public (undocumented)
 type ReplayTraceDivergedFailure = typeof runOutcomeTags.replayTraceDiverged & {
     readonly atStep: number;
     readonly expected: TraceSnapshot | undefined;
     readonly actual: TraceSnapshot | undefined;
 };
 
-// @internal (undocumented)
+// @public
 const run: {
     <A, E>(program: Effect.Effect<A, E>, options?: RunOptions): Promise<RunResult<A, E>>;
     (options?: RunOptions): <A, E>(program: Effect.Effect<A, E>) => Promise<RunResult<A, E>>;
 };
 
-// @internal (undocumented)
+// @public (undocumented)
 type RunawayFailure = typeof runOutcomeTags.runaway & {
     readonly steps: number;
     readonly pending: number;
 };
 
-// @internal (undocumented)
+// @public (undocumented)
 type RunCompleted<A, E> = RunHistory & typeof runOutcomeTags.completed & {
     readonly exit: Exit.Exit<A, E>;
 };
 
-// @internal (undocumented)
+// @public (undocumented)
 type RunFailed = RunHistory & typeof runOutcomeTags.failed & {
     readonly failure: RunFailure;
 };
 
-// @public
+// @public (undocumented)
 type RunFailure = EscapeFailure | BlockedFailure | DeadlockFailure | RunawayFailure | ReplayTraceDivergedFailure;
 
-// @internal (undocumented)
+// @public (undocumented)
 interface RunHistory {
     // (undocumented)
     readonly boundaries: ReadonlyArray<BoundaryRecord>;
@@ -341,7 +341,7 @@ interface RunHistory {
     readonly steps: ReadonlyArray<StepRecord>;
 }
 
-// @internal (undocumented)
+// @public (undocumented)
 interface RunOptions {
     readonly choose?: (choice: Choice) => Decision | undefined;
     // (undocumented)
@@ -357,7 +357,7 @@ interface RunOptions {
     readonly stepTurns?: number;
 }
 
-// @internal (undocumented)
+// @public
 const runOutcomeTags: {
     readonly completed: {
         readonly _tag: 'Completed';
@@ -382,7 +382,7 @@ const runOutcomeTags: {
     };
 };
 
-// @internal (undocumented)
+// @public (undocumented)
 type RunResult<A, E> = RunCompleted<A, E> | RunFailed;
 
 // @public (undocumented)
@@ -476,7 +476,7 @@ interface ShrinkOutcome<A, E> {
     readonly result: RunResult<A, E>;
 }
 
-// @internal (undocumented)
+// @public (undocumented)
 interface StepRecord {
     // (undocumented)
     readonly activeBlocked: boolean;
@@ -500,7 +500,7 @@ interface StepRecord {
     readonly visible: boolean;
 }
 
-// @internal (undocumented)
+// @public (undocumented)
 interface SuspendedFiber {
     // (undocumented)
     readonly frames: ReadonlyArray<string>;
@@ -531,10 +531,10 @@ const TestClockOutsideKernel_base: Schema.Class<TestClockOutsideKernel, Schema.T
     readonly brand: unique symbol;
 }>;
 
-// @internal (undocumented)
+// @public (undocumented)
 type TimerName = 'setTimeout' | 'setInterval' | 'setImmediate';
 
-// @internal (undocumented)
+// @public (undocumented)
 interface TraceDivergence {
     // (undocumented)
     readonly actual: TraceSnapshot | undefined;
@@ -544,7 +544,7 @@ interface TraceDivergence {
     readonly expected: TraceSnapshot | undefined;
 }
 
-// @internal (undocumented)
+// @public (undocumented)
 interface TraceSnapshot {
     // (undocumented)
     readonly boundary: BoundaryKind | undefined;
@@ -558,7 +558,7 @@ type UnobservedPrimitive = 'Queue' | 'PubSub' | 'Latch' | 'Scope finalizer';
 // @public (undocumented)
 const unpruned: (disabledBy: ReadonlyArray<UnobservedPrimitive>) => Pruning;
 
-// @internal (undocumented)
+// @public
 type WaitKind = 'RealTimer' | 'File' | 'Socket' | 'Other';
 
 // (No @packageDocumentation comment for this package)
