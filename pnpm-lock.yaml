@@ -192,8 +192,8 @@ catalogs:
       specifier: 1.45.0
       version: 1.45.0
     '@systemfsoftware/api-extractor':
-      specifier: 1.0.0-beta.1
-      version: 1.0.0-beta.1
+      specifier: 1.0.0-beta.2
+      version: 1.0.0-beta.2
     '@systemfsoftware/arethetypeswrong-cli':
       specifier: ^4.2.0
       version: 4.2.0
@@ -291,7 +291,7 @@ importers:
         version: 4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.10.0))
       '@systemfsoftware/api-extractor':
         specifier: 'catalog:'
-        version: 1.0.0-beta.1(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)
+        version: 1.0.0-beta.2(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)
       '@systemfsoftware/arethetypeswrong-cli':
         specifier: 'catalog:'
         version: 4.2.0
@@ -349,7 +349,7 @@ importers:
     devDependencies:
       '@systemfsoftware/api-extractor':
         specifier: 'catalog:'
-        version: 1.0.0-beta.1(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)
+        version: 1.0.0-beta.2(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)
       '@systemfsoftware/arethetypeswrong-cli':
         specifier: 'catalog:'
         version: 4.2.0
@@ -401,7 +401,7 @@ importers:
     devDependencies:
       '@systemfsoftware/api-extractor':
         specifier: 'catalog:'
-        version: 1.0.0-beta.1(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)
+        version: 1.0.0-beta.2(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)
       '@systemfsoftware/arethetypeswrong-cli':
         specifier: 'catalog:'
         version: 4.2.0
@@ -495,7 +495,7 @@ importers:
     devDependencies:
       '@systemfsoftware/api-extractor':
         specifier: 'catalog:'
-        version: 1.0.0-beta.1(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)
+        version: 1.0.0-beta.2(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)
       '@systemfsoftware/oxlint-config-recommended':
         specifier: 11.0.0-beta.11
         version: 11.0.0-beta.11(@effect/tsgo@0.70.0)(effect@4.2.3)(oxlint-tsgolint@7.0.2007)(oxlint@1.93.0(oxlint-tsgolint@7.0.2007))(typescript@7.1.2)
@@ -541,7 +541,7 @@ importers:
     devDependencies:
       '@systemfsoftware/api-extractor':
         specifier: 'catalog:'
-        version: 1.0.0-beta.1(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)
+        version: 1.0.0-beta.2(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)
       '@systemfsoftware/effect-gherkin-spec':
         specifier: workspace:^
         version: link:../../gherkin/effect-gherkin-spec
@@ -592,7 +592,7 @@ importers:
     devDependencies:
       '@systemfsoftware/api-extractor':
         specifier: 'catalog:'
-        version: 1.0.0-beta.1(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)
+        version: 1.0.0-beta.2(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)
       '@systemfsoftware/oxlint-config-recommended':
         specifier: 11.0.0-beta.11
         version: 11.0.0-beta.11(@effect/tsgo@0.70.0)(effect@4.2.3)(oxlint-tsgolint@7.0.2007)(oxlint@1.93.0(oxlint-tsgolint@7.0.2007))(typescript@7.1.2)
@@ -2548,8 +2548,8 @@ packages:
     resolution: {integrity: sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ==}
     engines: {node: '>=18'}
 
-  '@systemfsoftware/api-extractor@1.0.0-beta.1':
-    resolution: {integrity: sha512-Olbyi63PfAihr3lQYpFt69A3CtuAV3y7ud/rtuMl+nwQ2Iqpvdyv+/u+tyPb0BXqVO1L9WkUZunSVQuPe9XNgw==}
+  '@systemfsoftware/api-extractor@1.0.0-beta.2':
+    resolution: {integrity: sha512-mJ1iwqMbn1ga4n+mWJCnuxgTDT0ouOxqB/Sh7coPRWuqKEZidORPqmkG3TNYK2N/2NmfHzeql02iTuTN1LeouA==}
     engines: {node: '>=26.0.0'}
     hasBin: true
     peerDependencies:
@@ -5172,7 +5172,7 @@ snapshots:
 
   '@sindresorhus/merge-streams@4.0.0': {}
 
-  '@systemfsoftware/api-extractor@1.0.0-beta.1(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)':
+  '@systemfsoftware/api-extractor@1.0.0-beta.2(effect@4.2.3)(oxc-parser@0.161.0)(redis@6.4.0(@opentelemetry/api@1.10.0))(typescript@7.1.2)':
     dependencies:
       '@effect/platform-node': 4.2.1(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.10.0))
       '@microsoft/tsdoc': 0.17.1
