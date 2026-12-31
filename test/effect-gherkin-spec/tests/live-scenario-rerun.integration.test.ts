@@ -46,10 +46,11 @@ const approvalsLayer = Layer.provide(
 
 const recorded = (approval: string) => Approvals.pipe(Effect.flatMap((approvals) => approvals.record(approval)))
 
-const runs = { shared: 0 }
+const runs = { shared: 0, ordinaryFirst: 0 }
 
 Feature('A live scenario names what its second run does')
   .withLayer(sharedLayer(approvalsLayer))
+  .withLayer(Layer.empty)
   .live('a person approves the first run in a browser')
   .body(({ scenario }) => {
     scenario(
@@ -81,6 +82,24 @@ Feature('A live scenario names what its second run does')
       ),
     )
   })
+
+const ordinaryFirst = Feature('A shared layer after an ordinary layer')
+  .withLayer(Layer.empty)
+  .withLayer(sharedLayer(Layer.empty))
+
+ordinaryFirst.body(({ scenario }) => {
+  scenario(
+    'A scenario with an ordinary layer before a shared layer runs once',
+    Gherkin.Do.pipe(
+      Given('the scenario counts its runs')('runs', () =>
+        Effect.sync(() => {
+          runs.ordinaryFirst += 1
+          return runs.ordinaryFirst
+        })),
+      Then('the scenario ran once')((s, expect) => expect(s.runs).toBe(1)),
+    ),
+  )
+})
 
 it('Should_RunTheExplicitRerunPipeline_When_TheLayerComesFromSharedLayer', function*({ expect }) {
   const lines = yield* Effect.gen(function*() {

@@ -36,11 +36,11 @@ export interface Shared<R, E = never> {
  * A layer built by `sharedLayer`, so a suite or feature using it shares one build for the whole
  * test file and its passing cases need no second run on a fresh build.
  */
-export interface SharedLayer<R, E = never> extends Layer.Layer<R, E> {
+export interface SharedLayer<R, E = never, RIn = never> extends Layer.Layer<R, E, RIn> {
   readonly sharedLayer: true
 }
 
-const isSharedLayer = <R, E>(layer: Layer.Layer<R, E>): layer is SharedLayer<R, E> =>
+export const isSharedLayer = <R, E, RIn>(layer: Layer.Layer<R, E, RIn>): layer is SharedLayer<R, E, RIn> =>
   'sharedLayer' in layer && layer.sharedLayer === true
 
 export { SharedLayerNotBuilt } from './SharedLayer.schema.js'

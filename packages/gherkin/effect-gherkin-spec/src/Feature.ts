@@ -134,11 +134,9 @@ export type FeatureFn = FeatureStarter & {
   readonly only: FeatureStarter
 }
 const orphanContext = <Missing>(): Context.Context<Missing> => Context.makeUnsafe<Missing>(new Map())
-const carriesSharedLayer = <R, E, RIn>(layer: Layer.Layer<R, E, RIn>): boolean =>
-  'sharedLayer' in layer && layer.sharedLayer === true
 
 const markSharedLayer = <R, E, RIn>(layer: Layer.Layer<R, E, RIn>): Layer.Layer<R, E, RIn> =>
-  carriesSharedLayer(layer) ? layer : Object.assign(layer, { sharedLayer: true as const })
+  Suite.isSharedLayer(layer) ? layer : Object.assign(layer, { sharedLayer: true as const })
 
 const withOrphanRequirements = <RShared, E, RFreshReq>(
   layerDef: Layer.Layer<RShared, E>,
@@ -152,7 +150,7 @@ const withOrphanRequirements = <RShared, E, RFreshReq>(
     ),
     Layer.unwrap,
   )
-  return carriesSharedLayer(layerDef) ? markSharedLayer(built) : built
+  return Suite.isSharedLayer(layerDef) ? markSharedLayer(built) : built
 }
 
 const composeShared = <RShared, EShared, R2, E2, RIn extends RShared>(
@@ -160,7 +158,7 @@ const composeShared = <RShared, EShared, R2, E2, RIn extends RShared>(
   prior: Layer.Layer<RShared, EShared>,
 ): Layer.Layer<RShared | R2, EShared | E2> => {
   const composed = next.pipe(Layer.provideMerge(prior))
-  return carriesSharedLayer(next) || carriesSharedLayer(prior) ? markSharedLayer(composed) : composed
+  return Suite.isSharedLayer(next) || Suite.isSharedLayer(prior) ? markSharedLayer(composed) : composed
 }
 
 export const makeFeature = (deps: EffectVitestBindings): FeatureFn => {
