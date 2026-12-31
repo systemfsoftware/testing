@@ -14,35 +14,37 @@
 import { Clock, Effect, Exit } from 'effect'
 import { dual } from 'effect/Function'
 
-import { stepClocks } from './clocks.js'
-import { describeSuspended, newResources, resourceCounts, waitKindOf } from './deadlock.js'
-import type { AnyFiber, ResourceCounts, SuspendedFiber, WaitKind } from './deadlock.js'
-import { installEscapeRecorder } from './escapeRecorder.js'
-import type { Escape, HostTimer, TimerName } from './escapeRecorder.js'
-import { type HostResources, type HostResourceWatch, processResources } from './hostResources.js'
-import { makeKernel } from './kernel.js'
+import { stepClocks } from '../internal/clocks.js'
+import { describeSuspended, newResources, resourceCounts, waitKindOf } from '../internal/deadlock.js'
+import type { ResourceCounts } from '../internal/deadlock.js'
+import { installEscapeRecorder } from '../internal/escapeRecorder.js'
+import type { HostTimer } from '../internal/escapeRecorder.js'
+import { makeKernel } from '../internal/kernel.js'
+import type { Kernel, StepInput, Task } from '../internal/kernel.js'
+import { acquireRun } from '../internal/runQueue.js'
+import type { ReleaseRun } from '../internal/runQueue.js'
+import { installSemaphoreObservation } from '../internal/Unobserved.js'
+import { type HostResources, type HostResourceWatch, processResources } from './HostResources.js'
 import type {
+  AnyFiber,
   BoundaryRecord,
   Choice,
   ChoiceOption,
   Decision,
+  Escape,
   FiberTarget,
-  Kernel,
-  StepInput,
   StepRecord,
-  Task,
+  SuspendedFiber,
+  TimerName,
   TraceDivergence,
   TraceSnapshot,
-} from './kernel.js'
-import { acquireRun } from './runQueue.js'
-import type { ReleaseRun } from './runQueue.js'
-import { installSemaphoreObservation } from './Unobserved.js'
+  WaitKind,
+} from './RunTypes.js'
 
 /**
  * The discriminant tags of the run outcome; the variants inherit them because
  * an `Exit` cannot travel through a schema.
  */
-/** @internal */
 export const runOutcomeTags = {
   completed: { _tag: 'Completed' },
   failed: { _tag: 'Failed' },
@@ -53,15 +55,12 @@ export const runOutcomeTags = {
   replayTraceDiverged: { _tag: 'ReplayTraceDiverged' },
 } as const
 
-/** @internal */
 export type RunCompleted<A, E> = RunHistory & typeof runOutcomeTags.completed & {
   readonly exit: Exit.Exit<A, E>
 }
 
-/** @internal */
 export type RunFailed = RunHistory & typeof runOutcomeTags.failed & { readonly failure: RunFailure }
 
-/** @internal */
 export interface RunHistory {
   /** Which fiber ran at each step, in order (R3). */
   readonly steps: ReadonlyArray<StepRecord>
@@ -70,41 +69,34 @@ export interface RunHistory {
   readonly decisions: ReadonlyArray<Decision>
 }
 
-/** @internal */
 export type RunResult<A, E> = RunCompleted<A, E> | RunFailed
 
 /** Why a run failed, with what a report needs to name it. */
-/** @internal */
 export type EscapeFailure = typeof runOutcomeTags.escape & {
   readonly timer: TimerName
   readonly site: string
 }
 
-/** @internal */
 export type BlockedFailure = typeof runOutcomeTags.blocked & {
   readonly on: WaitKind
   readonly resources: ReadonlyArray<string>
 }
 
-/** @internal */
 export type DeadlockFailure = typeof runOutcomeTags.deadlock & {
   readonly suspended: ReadonlyArray<SuspendedFiber>
 }
 
-/** @internal */
 export type RunawayFailure = typeof runOutcomeTags.runaway & {
   readonly steps: number
   readonly pending: number
 }
 
-/** @internal */
 export type ReplayTraceDivergedFailure = typeof runOutcomeTags.replayTraceDiverged & {
   readonly atStep: number
   readonly expected: TraceSnapshot | undefined
   readonly actual: TraceSnapshot | undefined
 }
 
-/** @internal */
 export type RunFailure =
   | EscapeFailure
   | BlockedFailure
@@ -112,7 +104,6 @@ export type RunFailure =
   | RunawayFailure
   | ReplayTraceDivergedFailure
 
-/** @internal */
 export interface Interruption {
   /** The one-based step after whose task the fiber is interrupted. */
   readonly atStep: number
@@ -120,7 +111,6 @@ export interface Interruption {
   readonly target?: FiberTarget
 }
 
-/** @internal */
 export interface RunOptions {
   /**
    * The decisions to take, one per explored step (R4). An `undefined` entry,
@@ -583,7 +573,6 @@ const runImpl = <A, E>(
  * taken, and a per-step record of which fiber ran. A run started while one is
  * active queues behind it, so two runs never share the global hooks.
  */
-/** @internal */
 export const run: {
   <A, E>(program: Effect.Effect<A, E>, options?: RunOptions): Promise<RunResult<A, E>>
   (options?: RunOptions): <A, E>(program: Effect.Effect<A, E>) => Promise<RunResult<A, E>>

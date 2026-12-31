@@ -4,9 +4,261 @@
 
 ```ts
 
+import { ConfigError } from 'effect/Config';
+import { Effect } from 'effect';
+import { Kernel } from '@systemfsoftware/effect-sim-kernel';
+import { Layer } from 'effect';
+import { Schema } from 'effect';
+import * as Scope from 'effect/Scope';
+import type { YieldableError } from 'effect/Cause';
+
+// @public
+interface Answer<C, R> {
+    // (undocumented)
+    readonly command: C;
+    // (undocumented)
+    readonly kind: 'respond';
+    // (undocumented)
+    readonly order: number;
+    // (undocumented)
+    readonly response: R;
+    // (undocumented)
+    readonly worker: number;
+}
+
 // @public (undocumented)
 export namespace Conformance {
     export { Answer, Event, Fail, Failure, Incomplete, IncompleteReport, Invocation, Judgement, Model, ModelError, ModelProblem, Operation, OverBudget, Pass, Problem, Recording, ReleaseSpec, Report, SequentialModel, SequentialSpecification, Specification, failed, incomplete, interruptionLeftHeldAt, linearizable, modelDivergedAt, noSequentialOrder, operationsOf, order, overBudget, recording, released, render, sequential };
+}
+
+// @public
+type Event<C, R> = Invocation<C> | Answer<C, R>;
+
+// @public (undocumented)
+interface Fail<C, R> {
+    // (undocumented)
+    readonly explanation: string;
+    // (undocumented)
+    readonly failure: Failure<C, R>;
+    // (undocumented)
+    readonly _tag: 'Fail';
+}
+
+// @public
+const failed: <C, R>(failure: Failure<C, R>) => Fail<C, R>;
+
+// @public
+interface Failure<C, R> {
+    // (undocumented)
+    readonly bound: Kernel.Bound;
+    readonly deviations: number;
+    // (undocumented)
+    readonly judgement: Judgement;
+    // (undocumented)
+    readonly operations: ReadonlyArray<Operation<C, R>>;
+    readonly schedule: ReadonlyArray<Kernel.Decision>;
+}
+
+// @public
+interface Incomplete {
+    // (undocumented)
+    readonly bound: Kernel.Bound;
+    // (undocumented)
+    readonly failure: Kernel.RunFailure | undefined;
+    // (undocumented)
+    readonly schedule: ReadonlyArray<Kernel.Decision>;
+}
+
+// @public
+const incomplete: (incomplete: Incomplete) => IncompleteReport;
+
+// @public (undocumented)
+interface IncompleteReport {
+    // (undocumented)
+    readonly explanation: string;
+    // (undocumented)
+    readonly incomplete: Incomplete;
+    // (undocumented)
+    readonly _tag: 'Incomplete';
+}
+
+// @public
+const interruptionLeftHeldAt: (step: number) => Judgement;
+
+// @public
+interface Invocation<C> {
+    // (undocumented)
+    readonly command: C;
+    // (undocumented)
+    readonly kind: 'invoke';
+    readonly order: number;
+    // (undocumented)
+    readonly worker: number;
+}
+
+// @public
+interface Judgement {
+    // (undocumented)
+    readonly problem: Problem;
+    // (undocumented)
+    readonly step: number | undefined;
+}
+
+// @public (undocumented)
+const linearizable: {
+    <C, S, R, E, REnv>(implementation: Layer.Layer<REnv, E>, specification: Specification<C, S, R, E, REnv>): Effect.Effect<Report<C, R>, ModelError | ConfigError>;
+    <C, S, R, E, REnv>(specification: Specification<C, S, R, E, REnv>): (implementation: Layer.Layer<REnv, E>) => Effect.Effect<Report<C, R>, ModelError | ConfigError>;
+};
+
+// @public
+interface Model<C, S, R> {
+    // (undocumented)
+    readonly initial: S;
+    // (undocumented)
+    readonly state: Schema.Codec<S>;
+    // (undocumented)
+    readonly step: (state: S, command: C) => readonly [S, R];
+}
+
+// @public
+const modelDivergedAt: (step: number) => Judgement;
+
+// @public (undocumented)
+class ModelError extends ModelError_base {
+    // (undocumented)
+    get message(): string;
+}
+
+// @public (undocumented)
+const ModelError_base: Schema.Class<ModelError, Schema.TaggedStruct<"ModelError", {
+    readonly problem: Schema.Literals<readonly ["state-schema-mismatch", "state-not-structural", "sequence-generation-failed"]>;
+    readonly detail: Schema.String;
+    readonly cause: Schema.optional<Schema.Unknown>;
+}>, YieldableError & {
+    readonly brand: unique symbol;
+}>;
+
+// @public
+const ModelProblem: Schema.Literals<readonly ["state-schema-mismatch", "state-not-structural", "sequence-generation-failed"]>;
+
+// @public
+const noSequentialOrder: Judgement;
+
+// @public
+interface Operation<C, R> {
+    readonly answered: number | undefined;
+    // (undocumented)
+    readonly command: C;
+    // (undocumented)
+    readonly invoked: number;
+    readonly response: R | undefined;
+    // (undocumented)
+    readonly worker: number;
+}
+
+// @public
+const operationsOf: <C, R>(events: ReadonlyArray<Event<C, R>>) => ReadonlyArray<Operation<C, R>>;
+
+// @public
+const order: {
+    <C, S, R>(model: Model<C, S, R>, history: ReadonlyArray<Operation<C, R>>): ReadonlyArray<number> | undefined;
+    <C, S, R>(history: ReadonlyArray<Operation<C, R>>): (model: Model<C, S, R>) => ReadonlyArray<number> | undefined;
+};
+
+// @public (undocumented)
+interface OverBudget {
+    // (undocumented)
+    readonly bound: Kernel.Bound;
+    // (undocumented)
+    readonly explanation: string;
+    // (undocumented)
+    readonly _tag: 'OverBudget';
+}
+
+// @public
+const overBudget: (bound: Kernel.Bound) => OverBudget;
+
+// @public (undocumented)
+interface Pass {
+    // (undocumented)
+    readonly bound: Kernel.Bound;
+    // (undocumented)
+    readonly histories: number;
+    // (undocumented)
+    readonly _tag: 'Pass';
+}
+
+// @public
+type Problem = 'no-sequential-order' | 'model-diverged' | 'interruption-left-held';
+
+// @public
+interface Recording<C, R> {
+    // (undocumented)
+    readonly events: Effect.Effect<ReadonlyArray<Event<C, R>>>;
+    // (undocumented)
+    readonly operations: Effect.Effect<ReadonlyArray<Operation<C, R>>>;
+    readonly record: <E, R2>(worker: number, command: C, effect: Effect.Effect<R, E, R2>) => Effect.Effect<R, E, R2>;
+}
+
+// @public
+const recording: <C, R>() => Effect.Effect<Recording<C, R>>;
+
+// @public (undocumented)
+const released: {
+    <A, E, ProbeFailure>(program: Effect.Effect<A, E, Scope.Scope>, specification: ReleaseSpec<ProbeFailure>): Effect.Effect<Report<never, never>>;
+    <A, E, ProbeFailure>(specification: ReleaseSpec<ProbeFailure>): (program: Effect.Effect<A, E, Scope.Scope>) => Effect.Effect<Report<never, never>>;
+};
+
+// @public (undocumented)
+interface ReleaseSpec<ProbeFailure> {
+    // (undocumented)
+    readonly probe: Effect.Effect<void, ProbeFailure>;
+}
+
+// @public
+const render: <C, R>(report: Report<C, R>) => string;
+
+// @public
+type Report<C, R> = Pass | Fail<C, R> | IncompleteReport | OverBudget;
+
+// @public
+const sequential: {
+    <C, S, R, E, REnv>(implementation: Layer.Layer<REnv, E>, specification: SequentialSpecification<C, S, R, E, REnv>): Effect.Effect<Report<C, R>, ModelError>;
+    <C, S, R, E, REnv>(specification: SequentialSpecification<C, S, R, E, REnv>): (implementation: Layer.Layer<REnv, E>) => Effect.Effect<Report<C, R>, ModelError>;
+};
+
+// @public
+interface SequentialModel<C, S, R> extends Model<C, S, R> {
+    // (undocumented)
+    readonly precondition: (state: S, command: C) => boolean;
+}
+
+// @public
+interface SequentialSpecification<C, S, R, E, REnv> {
+    readonly commands: Schema.Codec<C>;
+    // (undocumented)
+    readonly model: SequentialModel<C, S, R>;
+    readonly operations: number;
+    readonly run: (command: C) => Effect.Effect<R, E, REnv>;
+    readonly seed?: number;
+    readonly sequences: number;
+}
+
+// @public
+interface Specification<C, S, R, E, REnv> {
+    readonly commands: Schema.Codec<C>;
+    // (undocumented)
+    readonly fibers: number;
+    // (undocumented)
+    readonly maxSchedules?: number;
+    // (undocumented)
+    readonly model: Model<C, S, R>;
+    // (undocumented)
+    readonly operations: number;
+    // (undocumented)
+    readonly preemptions?: number;
+    readonly run: (command: C) => Effect.Effect<R, E, REnv>;
+    readonly seed?: number;
 }
 
 // (No @packageDocumentation comment for this package)
