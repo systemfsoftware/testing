@@ -1,5 +1,19 @@
 # @systemfsoftware/differential-spec
 
+## 2.0.0
+
+### Major Changes
+
+- Require Node.js 26 or later. The packages now declare `engines.node` as `>=26.0.0`, the line the workspace tests on.
+
+### Patch Changes
+
+- The published declaration files and API reports are now written by `@systemfsoftware/api-extractor` at the public release level, from the raw declarations the bundler writes to `raw/`. Each entry and namespace exports the same names as the latest release; no exported name is removed.
+
+- Updated dependencies:
+  - @systemfsoftware/effect-sim-kernel@4.0.0
+  - @systemfsoftware/vitest@5.0.0
+
 ## 1.2.1
 
 ### Patch Changes
