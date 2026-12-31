@@ -91,11 +91,11 @@ Every test gets its own build of its layers. A write to the store above is invis
 
 ## Leaked state
 
-A passing test outside a declared-shared block runs a second time on a fresh build of its services. If the second run fails, the test fails as `LeakedState`, and the message carries the second run's failure:
+A passing test outside a declared-shared block, and registered without `rerun: false`, runs a second time on a fresh build of its services. If the second run fails, the test fails as `LeakedState`, and the message carries the second run's failure:
 
 > ✗ this test passed, then failed when run again on a fresh build of its services: something keeps state outside its layer, so tests here see each other's changes. The second run failed with: _the second run's failure_
 
-That is how a module-level counter, a shared cache, or a process-global histogram gets reported instead of staying green. `it.live` is re-run too, so a real-resource suite gets the same check. A declared-shared block is the one exception.
+That is how a module-level counter, a shared cache, or a process-global histogram gets reported instead of staying green. `it.live` is re-run too, so a real-resource suite gets the same check. Two things are exempt: a declared-shared block, and a registration with `rerun: false`.
 
 A registration can name what the second run runs with `rerun`, a generator body of the same shape. The second run still happens only after a clean first run, on a fresh build, and a failure there is still `LeakedState`. A harness whose first run already repeats the body many times uses it to run the body once more instead of repeating all of that work:
 
@@ -108,6 +108,8 @@ it('reads the stored row', function*({ expect }) {
   },
 })
 ```
+
+`rerun: false` asks for no second run. It is for a harness whose services outlive one test, such as one build shared by a whole file: a second run there would get the same build, so it could not show state kept outside the layer. Do not use it to silence a `LeakedState`.
 
 ## Concurrency and shuffle
 
