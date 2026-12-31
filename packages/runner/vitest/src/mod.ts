@@ -148,11 +148,12 @@ export namespace Vitest {
   /**
    * A registration's options: Vitest's own, plus `rerun` — the body the leak-check second run runs in place of
    * the registered one. Without it, a clean first run is followed by a second run of the registered body.
+   * `false` asks for no second run (a shared layer is not rebuilt fresh).
    *
    * @since 4.0.0
    */
   export interface TestOptions<Eff, AEff> extends V.TestOptions {
-    readonly rerun?: Body<Eff, AEff>
+    readonly rerun?: Body<Eff, AEff> | false
   }
 
   /**

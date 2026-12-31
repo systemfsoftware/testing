@@ -91,7 +91,7 @@ it('Should_LeaveASkippedSuiteLayerUnbuilt_When_ItsSuiteIsSkipped', function*({ e
   yield* expect(skipped.built).toBe(0)
 })
 
-const shared: { built: number; released: number } = { built: 0, released: 0 }
+const shared: { built: number; released: number; runs: number } = { built: 0, released: 0, runs: 0 }
 
 class SharedFixture extends Context.Service<SharedFixture, { readonly build: number }>()(
   '@systemfsoftware/effect-spec-runtime-tests/tests/shared-layer-setup.suite.runner.test/SharedFixture',
@@ -113,12 +113,14 @@ const Shared = Suite.sharedLayer(
 const sharedSees = (expect: Parameters<Suite.Scenario<void, never, SharedFixture>>[0]) =>
   Effect.flatMap(
     SharedFixture,
-    (fixture) =>
-      expect({ build: fixture.build, built: shared.built, released: shared.released }).toEqual({
+    (fixture) => {
+      shared.runs += 1
+      return expect({ build: fixture.build, built: shared.built, released: shared.released }).toEqual({
         build: 1,
         built: 1,
         released: 0,
-      }),
+      })
+    },
   )
 
 Suite.openShared(
@@ -138,3 +140,7 @@ Suite.openShared(
     register('the second feature reads the same file-level build', sharedSees, 'run')
   },
 )
+
+it('Should_RunEachSharedLayerScenarioOnce_When_TheLayerComesFromSharedLayer', function*({ expect }) {
+  yield* expect(shared.runs).toBe(2)
+})

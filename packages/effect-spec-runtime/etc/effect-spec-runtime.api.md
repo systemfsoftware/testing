@@ -63,6 +63,9 @@ const explore: <A, E>(program: Effect.Effect<A, E>) => Promise<void>;
 const exploreOnce: <A, E>(program: Effect.Effect<A, E>) => Promise<void>;
 
 // @public (undocumented)
+export const isSharedLayer: <R, E, RIn>(layer: Layer.Layer<R, E, RIn>) => layer is SharedLayer<R, E, RIn>;
+
+// @public (undocumented)
 export namespace KernelCase {
     export { LiveCase, announceLive, caseProgram, explore, exploreOnce, liveCase };
 }
@@ -136,8 +139,14 @@ interface Shared<R, E = never> {
     readonly layer: Layer.Layer<R, E>;
 }
 
+// @public
+export interface SharedLayer<R, E = never, RIn = never> extends Layer.Layer<R, E, RIn> {
+    // (undocumented)
+    readonly sharedLayer: true;
+}
+
 // @public (undocumented)
-export const sharedLayer: <RShared, EShared>(layer: Layer.Layer<RShared, EShared>) => Layer.Layer<RShared, SharedLayerNotBuilt>;
+export const sharedLayer: <RShared, EShared>(layer: Layer.Layer<RShared, EShared>) => SharedLayer<RShared, SharedLayerNotBuilt>;
 
 // @public
 export class SharedLayerNotBuilt extends SharedLayerNotBuilt_base {
@@ -165,7 +174,7 @@ interface SpanRecorder_2 {
 
 // @public (undocumented)
 export namespace Suite {
-    export { Bindings, CaseLive, Config, DescribeMode, LiveCase, Options, RegisterFn, RegisterMode, Scenario, Shared, SharedLayerNotBuilt, open, openCase, openShared, openSharedCase, sharedLayer };
+    export { Bindings, CaseLive, Config, DescribeMode, LiveCase, Options, RegisterFn, RegisterMode, Scenario, Shared, SharedLayer, SharedLayerNotBuilt, isSharedLayer, open, openCase, openShared, openSharedCase, sharedLayer };
 }
 
 // @public (undocumented)
