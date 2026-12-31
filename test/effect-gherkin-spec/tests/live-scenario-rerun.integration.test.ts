@@ -15,6 +15,7 @@ class Approvals extends Context.Service<
 
 const linesOf = (text: string): ReadonlyArray<string> => text.length === 0 ? [] : text.replace(/\n$/u, '').split('\n')
 const approvalsFile = { path: '' }
+const chainFile = { path: '' }
 
 const recordApproval = (
   fs: FileSystem.FileSystem,
@@ -28,25 +29,29 @@ const recordApproval = (
     return next
   })
 
-const approvalsLayer = Layer.provide(
-  Layer.effect(
-    Approvals,
-    Effect.gen(function*() {
-      const fs = yield* FileSystem.FileSystem
-      const path = yield* Path.Path
-      const directory = yield* fs.makeTempDirectoryScoped()
-      const file = path.join(directory, 'approvals.txt')
-      approvalsFile.path = file
-      yield* fs.writeFileString(file, '')
-      return Approvals.of({ record: (approval) => recordApproval(fs, file, approval) })
-    }),
-  ),
-  Layer.merge(NodeFileSystem.layer, NodePath.layer),
-)
+const approvalsLayerFor = (cell: { path: string }) =>
+  Layer.provide(
+    Layer.effect(
+      Approvals,
+      Effect.gen(function*() {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const directory = yield* fs.makeTempDirectoryScoped()
+        const file = path.join(directory, 'approvals.txt')
+        cell.path = file
+        yield* fs.writeFileString(file, '')
+        return Approvals.of({ record: (approval) => recordApproval(fs, file, approval) })
+      }),
+    ),
+    Layer.merge(NodeFileSystem.layer, NodePath.layer),
+  )
+
+const approvalsLayer = approvalsLayerFor(approvalsFile)
+const chainApprovalsLayer = approvalsLayerFor(chainFile)
 
 const recorded = (approval: string) => Approvals.pipe(Effect.flatMap((approvals) => approvals.record(approval)))
 
-const runs = { shared: 0, ordinaryFirst: 0 }
+const runs = { shared: 0 }
 
 Feature('A live scenario names what its second run does')
   .withLayer(sharedLayer(approvalsLayer))
@@ -85,18 +90,20 @@ Feature('A live scenario names what its second run does')
 
 const ordinaryFirst = Feature('A shared layer after an ordinary layer')
   .withLayer(Layer.empty)
-  .withLayer(sharedLayer(Layer.empty))
+  .withLayer(sharedLayer(chainApprovalsLayer))
+  .live('the scenario records one approval in a real temporary file')
 
 ordinaryFirst.body(({ scenario }) => {
   scenario(
     'A scenario with an ordinary layer before a shared layer runs once',
     Gherkin.Do.pipe(
-      Given('the scenario counts its runs')('runs', () =>
-        Effect.sync(() => {
-          runs.ordinaryFirst += 1
-          return runs.ordinaryFirst
-        })),
-      Then('the scenario ran once')((s, expect) => expect(s.runs).toBe(1)),
+      Given('the scenario records one approval through the file service')(
+        'approvals',
+        () => recorded('ordinary-first'),
+      ),
+      Then('the file holds that one approval')(({ approvals }, expect) =>
+        expect(approvals).toEqual(['ordinary-first'])
+      ),
     ),
   )
 })
