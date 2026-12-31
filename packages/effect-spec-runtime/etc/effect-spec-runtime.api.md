@@ -136,8 +136,14 @@ interface Shared<R, E = never> {
     readonly layer: Layer.Layer<R, E>;
 }
 
+// @public
+export interface SharedLayer<R, E = never> extends Layer.Layer<R, E> {
+    // (undocumented)
+    readonly sharedLayer: true;
+}
+
 // @public (undocumented)
-export const sharedLayer: <RShared, EShared>(layer: Layer.Layer<RShared, EShared>) => Layer.Layer<RShared, SharedLayerNotBuilt>;
+export const sharedLayer: <RShared, EShared>(layer: Layer.Layer<RShared, EShared>) => SharedLayer<RShared, SharedLayerNotBuilt>;
 
 // @public
 export class SharedLayerNotBuilt extends SharedLayerNotBuilt_base {
@@ -165,7 +171,7 @@ interface SpanRecorder_2 {
 
 // @public (undocumented)
 export namespace Suite {
-    export { Bindings, CaseLive, Config, DescribeMode, LiveCase, Options, RegisterFn, RegisterMode, Scenario, Shared, SharedLayerNotBuilt, open, openCase, openShared, openSharedCase, sharedLayer };
+    export { Bindings, CaseLive, Config, DescribeMode, LiveCase, Options, RegisterFn, RegisterMode, Scenario, Shared, SharedLayer, SharedLayerNotBuilt, open, openCase, openShared, openSharedCase, sharedLayer };
 }
 
 // @public (undocumented)

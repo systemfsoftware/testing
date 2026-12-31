@@ -12,6 +12,7 @@ class Fixture extends Context.Service<Fixture, { readonly build: number }>()(
 ) {}
 
 const lifecycle = { built: 0, released: 0 }
+const runs = { suite: 0, case: 0 }
 
 const snapshot = (): Lifecycle => ({ ...lifecycle })
 
@@ -27,11 +28,13 @@ const fixtureLayer = Layer.effect(
 )
 
 const scenarioSees = (expect: Parameters<Suite.Scenario<void, never, Fixture>>[0]) =>
-  Effect.flatMap(Fixture, (fixture) =>
-    expect({ build: fixture.build, lifecycle: snapshot() }).toEqual({
+  Effect.flatMap(Fixture, (fixture) => {
+    runs.suite += 1
+    return expect({ build: fixture.build, lifecycle: snapshot() }).toEqual({
       build: 1,
       lifecycle: { built: 1, released: 0 },
-    }))
+    })
+  })
 
 Suite.openShared(
   { it },
@@ -64,9 +67,15 @@ const caseFixtureLayer = Layer.effect(
 const caseSees = (expect: Parameters<Suite.Scenario<void, never, CaseFixture>>[0]) =>
   Effect.flatMap(
     CaseFixture,
-    (fixture) =>
-      expect({ shared: fixture.shared, open: caseLifecycle.built - caseLifecycle.released, lifecycle: snapshot() })
-        .toEqual({ shared: 2, open: 1, lifecycle: { built: 2, released: 1 } }),
+    (fixture) => {
+      runs.case += 1
+      return expect({
+        shared: fixture.shared,
+        open: caseLifecycle.built - caseLifecycle.released,
+        lifecycle: snapshot(),
+      })
+        .toEqual({ shared: 2, open: 1, lifecycle: { built: 2, released: 1 } })
+    },
   )
 
 Suite.openSharedCase(
@@ -81,6 +90,6 @@ Suite.openSharedCase(
 )
 
 it('Should_ReleaseEachSuiteLayerOnceAndEveryCaseLayer_When_TheSuitesEnd', function*({ expect }) {
-  yield* expect({ suites: snapshot(), cases: caseLifecycle.built === caseLifecycle.released })
-    .toEqual({ suites: { built: 2, released: 2 }, cases: true })
+  yield* expect({ suites: snapshot(), cases: caseLifecycle.built === caseLifecycle.released, runs })
+    .toEqual({ suites: { built: 2, released: 2 }, cases: true, runs: { suite: 6, case: 4 } })
 })
