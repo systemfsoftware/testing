@@ -15,6 +15,11 @@
   dir: packages/alchemy-stack-layer
   intents:
     - move-test-suites-to-private-packages
+"@systemfsoftware/alchemy-stack-layer@1.0.0":
+  dir: packages/alchemy-stack-layer
+  intents:
+    - own-api-extractor
+    - require-node-26
 "@systemfsoftware/conformance-spec@1.1.13":
   dir: packages/sim/conformance-spec
   intents:
@@ -32,6 +37,11 @@
   intents:
     - afraid-tools-taste
     - deps-consolidated-update
+"@systemfsoftware/conformance-spec@2.0.0":
+  dir: packages/sim/conformance-spec
+  intents:
+    - own-api-extractor
+    - require-node-26
 "@systemfsoftware/differential-spec@1.2.0":
   dir: packages/sim/differential-spec
   intents:
@@ -41,6 +51,11 @@
   intents:
     - deps-consolidated-update
     - deps-effect-group-update
+"@systemfsoftware/differential-spec@2.0.0":
+  dir: packages/sim/differential-spec
+  intents:
+    - own-api-extractor
+    - require-node-26
 "@systemfsoftware/effect-gherkin-spec@8.4.8":
   dir: packages/gherkin/effect-gherkin-spec
   intents:
@@ -56,6 +71,11 @@
   intents:
     - clean-pens-sort
     - deps-consolidated-update
+"@systemfsoftware/effect-gherkin-spec@9.0.0":
+  dir: packages/gherkin/effect-gherkin-spec
+  intents:
+    - own-api-extractor
+    - require-node-26
 "@systemfsoftware/effect-sim-kernel@2.1.6":
   dir: packages/sim/effect-sim-kernel
   intents:
@@ -74,6 +94,11 @@
   intents:
     - deps-consolidated-update
     - new-bats-fly
+"@systemfsoftware/effect-sim-kernel@4.0.0":
+  dir: packages/sim/effect-sim-kernel
+  intents:
+    - own-api-extractor
+    - require-node-26
 "@systemfsoftware/effect-spec-runtime@1.4.8":
   dir: packages/effect-spec-runtime
   intents:
@@ -87,10 +112,19 @@
   dir: packages/effect-spec-runtime
   intents:
     - deps-consolidated-update
+"@systemfsoftware/effect-spec-runtime@2.0.0":
+  dir: packages/effect-spec-runtime
+  intents:
+    - own-api-extractor
+    - require-node-26
 "@systemfsoftware/stryker-config@0.3.5":
   dir: packages/toolchain/stryker-config
   intents:
     - deps-consolidated-update
+"@systemfsoftware/stryker-config@1.0.0":
+  dir: packages/toolchain/stryker-config
+  intents:
+    - require-node-26
 "@systemfsoftware/trace-spec@1.4.0":
   dir: packages/trace/trace-spec
   intents:
@@ -104,6 +138,10 @@
   intents:
     - deps-consolidated-update
     - deps-effect-group-update
+"@systemfsoftware/trace-spec@2.0.0":
+  dir: packages/trace/trace-spec
+  intents:
+    - require-node-26
 "@systemfsoftware/trace-taxonomy@1.0.13":
   dir: packages/trace/trace-taxonomy
   intents:
@@ -116,6 +154,10 @@
   dir: packages/trace/trace-taxonomy
   intents:
     - deps-consolidated-update
+"@systemfsoftware/trace-taxonomy@2.0.0":
+  dir: packages/trace/trace-taxonomy
+  intents:
+    - require-node-26
 "@systemfsoftware/vitest-config@0.3.1":
   dir: packages/toolchain/vitest-config
   intents:
@@ -128,6 +170,10 @@
   dir: packages/toolchain/vitest-config
   intents:
     - deps-consolidated-update
+"@systemfsoftware/vitest-config@1.0.0":
+  dir: packages/toolchain/vitest-config
+  intents:
+    - require-node-26
 "@systemfsoftware/vitest@4.4.5":
   dir: packages/runner/vitest
   intents:
@@ -154,3 +200,7 @@
   intents:
     - deps-consolidated-update
     - deps-effect-group-update
+"@systemfsoftware/vitest@5.0.0":
+  dir: packages/runner/vitest
+  intents:
+    - require-node-26

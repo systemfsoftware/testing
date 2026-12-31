@@ -1,5 +1,18 @@
 # @systemfsoftware/trace-spec
 
+## 2.0.0
+
+### Major Changes
+
+- Require Node.js 26 or later. The packages now declare `engines.node` as `>=26.0.0`, the line the workspace tests on.
+
+### Patch Changes
+
+- Updated dependencies:
+  - @systemfsoftware/effect-spec-runtime@2.0.0
+  - @systemfsoftware/trace-taxonomy@2.0.0
+  - @systemfsoftware/vitest@5.0.0
+
 ## 1.5.1
 
 ### Patch Changes
