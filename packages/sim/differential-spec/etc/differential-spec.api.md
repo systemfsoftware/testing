@@ -9,6 +9,8 @@ import { Effect } from 'effect';
 import { Exit } from 'effect';
 import { Expect } from '@systemfsoftware/vitest';
 import * as fc from 'fast-check';
+import { Schema } from 'effect';
+import type { YieldableError } from 'effect/Cause';
 
 // @public (undocumented)
 const compare: <Input, OutputA, OutputB, E>(comparison: Comparison<Input, OutputA, OutputB, E>) => DifferentialBuilder<Input, OutputA, OutputB>;
@@ -55,6 +57,13 @@ export class DisparityFailure extends DisparityFailure_base {
     // (undocumented)
     get message(): string;
 }
+
+// @public (undocumented)
+const DisparityFailure_base: Schema.Class<DisparityFailure, Schema.TaggedStruct<"DisparityFailure", {
+    readonly report: Schema.String;
+}>, YieldableError & {
+    readonly brand: unique symbol;
+}>;
 
 // @public (undocumented)
 export interface DisparityRecord<Input = unknown> {
