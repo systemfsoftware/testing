@@ -21,12 +21,11 @@
         "tsconfig.*.json",
         "package.json",
         "tsdown.config.*",
-        "api-extractor.json",
-        "api-extractor.*.json",
         "etc/*.api.md"
       ],
       "outputs": [
-        "dist/**"
+        "dist/**",
+        "raw/**"
       ],
       "dependsOn": [
         "^build"
@@ -167,16 +166,13 @@
       "outputLogs": "errors-only",
       "inputs": [
         "src/**",
-        "api-extractor.json",
-        "api-extractor.*.json",
         "tsconfig.build.json",
         "tsconfig.*.json",
         "etc/*.api.md"
       ],
       "outputs": [
         "dist/*.d.ts",
-        "etc/*.api.md",
-        "temp/**"
+        "etc/*.api.md"
       ],
       "dependsOn": [
         "build"
