@@ -8,6 +8,7 @@ class Widget extends Context.Service<Widget, { readonly label: string }>()(
 ) {}
 
 const widgetLayer = Layer.succeed(Widget, { label: 'shared' })
+const runs = { ordinary: 0 }
 
 Feature('Feature builder — live clock with a shared layer')
   .withLayer(widgetLayer)
@@ -36,4 +37,20 @@ Feature('Feature builder — live clock with a shared layer')
         Then('the token is present')((s, expect) => expect(s.token).toBe('scoped')),
       ),
     )
+
+    scenario(
+      'A scenario over an ordinary layer runs twice',
+      Gherkin.Do.pipe(
+        Given('the scenario counts its runs')('runs', () =>
+          Effect.sync(() => {
+            runs.ordinary += 1
+            return runs.ordinary
+          })),
+        Then('the scenario has run')((s, expect) => expect(s.runs).toBeGreaterThan(0)),
+      ),
+    )
   })
+
+it('Should_RunTheOrdinaryLayerScenarioTwice_When_TheLayerIsNotFileShared', function*({ expect }) {
+  yield* expect(runs.ordinary).toBe(2)
+})

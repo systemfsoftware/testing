@@ -32,6 +32,17 @@ export interface Shared<R, E = never> {
   readonly layer: Layer.Layer<R, E>
 }
 
+/**
+ * A layer built by `sharedLayer`, so a suite or feature using it shares one build for the whole
+ * test file and its passing cases need no second run on a fresh build.
+ */
+export interface SharedLayer<R, E = never, RIn = never> extends Layer.Layer<R, E, RIn> {
+  readonly sharedLayer: true
+}
+
+export const isSharedLayer = <R, E, RIn>(layer: Layer.Layer<R, E, RIn>): layer is SharedLayer<R, E, RIn> =>
+  'sharedLayer' in layer && layer.sharedLayer === true
+
 export { SharedLayerNotBuilt } from './SharedLayer.schema.js'
 
 /**
@@ -109,10 +120,12 @@ const registerLiveCase = <B, E, EEnv, R, RIn extends Scope.Scope>(
   scenario: Scenario<B, E, R | RIn | Scope.Scope>,
   env: Layer.Layer<R, EEnv, RIn>,
   live: CaseLive<B, E, R | RIn | Scope.Scope>,
+  rerun: boolean,
 ): void => {
   const first = caseBody(scenario, env, live, Register.exploredProgram)
   if (live.rerun === undefined) {
-    register(name, first)
+    if (rerun) register(name, first)
+    else register(name, first, { rerun: false })
     return
   }
   register(name, first, { rerun: caseBody(live.rerun, env, live, Register.exploredProgram) })
@@ -124,25 +137,27 @@ const registerCase = <B, E, EEnv, R, RIn extends Scope.Scope>(
   scenario: Scenario<B, E, R | RIn | Scope.Scope>,
   env: Layer.Layer<R, EEnv, RIn>,
   live: CaseLive<B, E, R | RIn | Scope.Scope> | undefined,
+  rerun: boolean,
 ): void => {
   if (live === undefined) {
     register(name, caseBody(scenario, env, live, Register.exploredProgram), {
       ...Register.UNTIMED,
-      rerun: caseBody(scenario, env, live, Register.exploredOnceProgram),
+      rerun: rerun ? caseBody(scenario, env, live, Register.exploredOnceProgram) : false,
     })
     return
   }
-  registerLiveCase(register, name, scenario, env, live)
+  registerLiveCase(register, name, scenario, env, live, rerun)
 }
 
 const registrarFor = <B, E, EEnv, R, RIn extends Scope.Scope>(
   methodsIt: Vitest.Methods,
   config: Config,
   env: Layer.Layer<R, EEnv, RIn>,
+  rerun = true,
 ): RegisterFn<B, E, R | RIn | Scope.Scope> =>
 (name, scenario, mode, caseLive) => {
   const live = caseLive ?? config.live
-  registerCase(Register.selectCaseRunner(methodsIt, mode, live), name, scenario, env, live)
+  registerCase(Register.selectCaseRunner(methodsIt, mode, live), name, scenario, env, live, rerun)
 }
 
 const openImpl = <B, E, C>(
@@ -199,7 +214,7 @@ const sharedLayerOf = <RShared, EShared>(
 
 export const sharedLayer = <RShared, EShared>(
   layer: Layer.Layer<RShared, EShared>,
-): Layer.Layer<RShared, SharedLayerNotBuilt> => sharedLayerOf({ layer })
+): SharedLayer<RShared, SharedLayerNotBuilt> => Object.assign(sharedLayerOf({ layer }), { sharedLayer: true as const })
 
 const openSharedImpl = <B, E, RShared, EShared, C>(
   bindings: Bindings,
@@ -209,7 +224,12 @@ const openSharedImpl = <B, E, RShared, EShared, C>(
 ): void => {
   Register.invokeDescribe(config.describe, config.name, config.options, () => {
     use(
-      registrarFor<B, E, SharedLayerNotBuilt, RShared, never>(bindings.it, config, sharedLayerOf(shared)),
+      registrarFor<B, E, SharedLayerNotBuilt, RShared, never>(
+        bindings.it,
+        config,
+        sharedLayerOf(shared),
+        !isSharedLayer(shared.layer),
+      ),
       bindings.it,
     )
   })
@@ -282,6 +302,7 @@ const openSharedCaseImpl = <B, E, RShared, EShared, RFresh, RFreshReq extends RS
         bindings.it,
         config,
         Layer.fresh(caseLayer).pipe(Layer.provideMerge(sharedLayerOf(shared))),
+        !isSharedLayer(shared.layer),
       ),
       bindings.it,
     )

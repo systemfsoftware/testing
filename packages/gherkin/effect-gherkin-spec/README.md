@@ -39,6 +39,8 @@ A whole feature stays on the live clock with `Feature('Name').live('the reason i
 
 Every passing scenario runs a second time on fresh services, to find state kept outside its layer. A live scenario whose first run waits on something that happens once, such as a person approving a sign-in in a browser, names what that second run executes instead with `{ live: reason, rerun: pipeline }`. The rerun pipeline runs over the same layers, so the second run still finds leaked state without asking for the act again. Like the first pipeline, it must end in a `Then`. Outlines do not take `rerun`.
 
+A scenario in a Feature that uses a `sharedLayer` runs once, because a second run would get the same build again and could not find state kept outside the layer. This holds for the whole Feature, whatever other layers it adds, so give a scenario that needs the second run a Feature of its own without a shared layer. A `rerun` pipeline still runs. To check that something can be done twice on a shared layer, write a scenario that does it twice.
+
 Layers compose by chaining. `.withLayer` can follow `.withLayer` and `.withScenarioLayer`, and a later layer may need services an earlier one provides; a requirement no earlier layer meets is a compile error. A `.withLayer` layer lives for the whole Feature, and a `.withScenarioLayer` layer is built fresh for each scenario:
 
 ```ts
@@ -51,7 +53,7 @@ Feature('Renewing a loan')
   })
 ```
 
-`sharedLayer(layer)`, re-exported from `@systemfsoftware/effect-spec-runtime`, makes a layer that every Feature in the file shares: called at module top level, it is built once before the file's first scenario, with no time limit, and released once when the file ends. Pass its result to `.withLayer` in each Feature that uses it.
+`sharedLayer(layer)`, re-exported from `@systemfsoftware/effect-spec-runtime`, makes a layer that every Feature in the file shares: called at module top level, it is built once before the file's first scenario, with no time limit, and released once when the file ends. Pass its result to `.withLayer` in each Feature that uses it. Scenarios in those Features run once.
 
 Scenario outlines parameterise the same behaviour across example rows, each row running through the same kernel exploration:
 

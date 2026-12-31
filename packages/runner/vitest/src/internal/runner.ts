@@ -119,7 +119,7 @@ type Timeout = number | V.TestOptions
 
 type Registration<Eff, AEff> = number | Vitest.Vitest.TestOptions<Eff, AEff>
 
-const rerunOf = <Eff, AEff>(timeout?: Registration<Eff, AEff>): Vitest.Vitest.Body<Eff, AEff> | undefined =>
+const rerunOf = <Eff, AEff>(timeout?: Registration<Eff, AEff>): Vitest.Vitest.Body<Eff, AEff> | false | undefined =>
   typeof timeout === 'object' ? timeout.rerun : undefined
 
 /** The registration of one test: Vitest's own `it`, one of its modifiers, or `it.for`. */
@@ -386,8 +386,12 @@ const laneBodyOf = <Eff, AEff>(
 ): LaneBody =>
 (checks) => typeof body === 'string' ? refuseBody(refuseSyncBody) : stepsOfBody(body, checks)
 
-const rerunBodyOf = <Eff, AEff>(timeout: Registration<Eff, AEff> | undefined, registered: LaneBody): LaneBody => {
+const rerunBodyOf = <Eff, AEff>(
+  timeout: Registration<Eff, AEff> | undefined,
+  registered: LaneBody,
+): LaneBody | false => {
   const rerun = rerunOf(timeout)
+  if (rerun === false) return false
   return rerun === undefined ? registered : laneBodyOf(rerun)
 }
 
@@ -1003,9 +1007,10 @@ const makeTesterWith = <R, EBlock>(
   const shouldRerun = (ctx: V.TestContext): boolean => rerunnable && isClean(ctx)
   const rerunIfClean = (ctx: V.TestContext, body: LaneBody): Promise<void> =>
     shouldRerun(ctx) ? rerun(ctx, body) : Promise.resolve()
-  const run = (ctx: V.TestContext, body: LaneBody, second: LaneBody): Promise<void> =>
+  const run = (ctx: V.TestContext, body: LaneBody, second: LaneBody | false): Promise<void> =>
     outcomeOf(runOnce(ctx, body)).then((error) => {
       if (error !== undefined) throw error
+      if (second === false) return
       return rerunIfClean(ctx, second)
     })
 
