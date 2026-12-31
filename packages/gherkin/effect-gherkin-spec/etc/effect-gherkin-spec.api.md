@@ -17,12 +17,10 @@ import * as Layer from 'effect/Layer';
 import { layer } from '@systemfsoftware/vitest';
 import * as Result from 'effect/Result';
 import { Schedule } from 'effect';
-import { Schema } from 'effect';
 import * as Scope from 'effect/Scope';
 import { sharedLayer } from '@systemfsoftware/effect-spec-runtime';
 import { Suite } from '@systemfsoftware/effect-spec-runtime';
 import { TaskRef } from '@systemfsoftware/effect-spec-runtime';
-import type { YieldableError } from 'effect/Cause';
 
 // @public (undocumented)
 export const And: AssertionKeyword;
@@ -344,15 +342,6 @@ export class StepFailure extends StepFailure_base {
     // (undocumented)
     get message(): string;
 }
-
-// @public (undocumented)
-const StepFailure_base: Schema.Class<StepFailure, Schema.TaggedStruct<"StepError", {
-    readonly keyword: Schema.String;
-    readonly text: Schema.String;
-    readonly cause: Schema.Unknown;
-}>, YieldableError & {
-    readonly brand: unique symbol;
-}>;
 
 // @public (undocumented)
 export type StepText<A extends object = object> = string | ((scope: A) => string);
