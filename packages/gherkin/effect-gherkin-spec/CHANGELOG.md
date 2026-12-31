@@ -1,5 +1,15 @@
 # @systemfsoftware/effect-gherkin-spec
 
+## 9.1.0
+
+### Minor Changes
+
+- A layer made by sharedLayer now runs each passing case or scenario once; a shared layer is built once for the test file and is not rebuilt for a leak-check second run. Tests over ordinary layers still run twice, and an explicit rerun pipeline still runs. @systemfsoftware/vitest accepts rerun: false for a registration with no leak-check second run.
+
+### Patch Changes
+
+- Updates the packaged manifest devDependency on @systemfsoftware/api-extractor to 1.0.0-beta.2. No runtime or type surface changes.
+
 ## 9.0.0
 
 ### Major Changes

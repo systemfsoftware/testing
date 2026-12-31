@@ -1,5 +1,11 @@
 # @systemfsoftware/vitest
 
+## 5.1.0
+
+### Minor Changes
+
+- A layer made by sharedLayer now runs each passing case or scenario once; a shared layer is built once for the test file and is not rebuilt for a leak-check second run. Tests over ordinary layers still run twice, and an explicit rerun pipeline still runs. @systemfsoftware/vitest accepts rerun: false for a registration with no leak-check second run.
+
 ## 5.0.0
 
 ### Major Changes
