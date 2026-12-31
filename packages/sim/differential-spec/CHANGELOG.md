@@ -1,5 +1,11 @@
 # @systemfsoftware/differential-spec
 
+## 2.0.1
+
+### Patch Changes
+
+- Updates the packaged manifest devDependency on @systemfsoftware/api-extractor to 1.0.0-beta.2. No runtime or type surface changes.
+
 ## 2.0.0
 
 ### Major Changes

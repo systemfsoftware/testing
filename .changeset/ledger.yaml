@@ -20,6 +20,10 @@
   intents:
     - own-api-extractor
     - require-node-26
+"@systemfsoftware/alchemy-stack-layer@1.0.1":
+  dir: packages/alchemy-stack-layer
+  intents:
+    - young-chairs-occur
 "@systemfsoftware/conformance-spec@1.1.13":
   dir: packages/sim/conformance-spec
   intents:
@@ -42,6 +46,10 @@
   intents:
     - own-api-extractor
     - require-node-26
+"@systemfsoftware/conformance-spec@2.0.1":
+  dir: packages/sim/conformance-spec
+  intents:
+    - young-chairs-occur
 "@systemfsoftware/differential-spec@1.2.0":
   dir: packages/sim/differential-spec
   intents:
@@ -56,6 +64,10 @@
   intents:
     - own-api-extractor
     - require-node-26
+"@systemfsoftware/differential-spec@2.0.1":
+  dir: packages/sim/differential-spec
+  intents:
+    - young-chairs-occur
 "@systemfsoftware/effect-gherkin-spec@8.4.8":
   dir: packages/gherkin/effect-gherkin-spec
   intents:
@@ -76,6 +88,11 @@
   intents:
     - own-api-extractor
     - require-node-26
+"@systemfsoftware/effect-gherkin-spec@9.1.0":
+  dir: packages/gherkin/effect-gherkin-spec
+  intents:
+    - tiny-pigs-relax
+    - young-chairs-occur
 "@systemfsoftware/effect-sim-kernel@2.1.6":
   dir: packages/sim/effect-sim-kernel
   intents:
@@ -99,6 +116,10 @@
   intents:
     - own-api-extractor
     - require-node-26
+"@systemfsoftware/effect-sim-kernel@4.0.1":
+  dir: packages/sim/effect-sim-kernel
+  intents:
+    - young-chairs-occur
 "@systemfsoftware/effect-spec-runtime@1.4.8":
   dir: packages/effect-spec-runtime
   intents:
@@ -117,6 +138,11 @@
   intents:
     - own-api-extractor
     - require-node-26
+"@systemfsoftware/effect-spec-runtime@2.1.0":
+  dir: packages/effect-spec-runtime
+  intents:
+    - tiny-pigs-relax
+    - young-chairs-occur
 "@systemfsoftware/stryker-config@0.3.5":
   dir: packages/toolchain/stryker-config
   intents:
@@ -204,3 +230,7 @@
   dir: packages/runner/vitest
   intents:
     - require-node-26
+"@systemfsoftware/vitest@5.1.0":
+  dir: packages/runner/vitest
+  intents:
+    - tiny-pigs-relax
