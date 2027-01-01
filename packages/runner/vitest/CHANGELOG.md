@@ -1,5 +1,11 @@
 # @systemfsoftware/vitest
 
+## 5.1.1
+
+### Patch Changes
+
+- A test that fails only on its second run now reports that failure whole, with every cause beneath it. The report used to cut it at 400 characters, and to name leaked state as the only possible reason.
+
 ## 5.1.0
 
 ### Minor Changes

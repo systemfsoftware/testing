@@ -234,3 +234,7 @@
   dir: packages/runner/vitest
   intents:
     - tiny-pigs-relax
+"@systemfsoftware/vitest@5.1.1":
+  dir: packages/runner/vitest
+  intents:
+    - good-icons-push
