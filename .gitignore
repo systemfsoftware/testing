@@ -18,3 +18,4 @@ temp/
 /deno.lock
 .timings/
 .sfs-tools/
+.alchemy/

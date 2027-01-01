@@ -15,6 +15,7 @@ import {
 } from './StackErrors.schema.js'
 import { type Deploy, deployStack, type Engine, openSidecar, type StackProgram } from './StackLifecycle.js'
 import { fileStage } from './StageName.js'
+import { type Teardown, teardownOf } from './Teardown.js'
 
 export type { Deploy, StackProgram } from './StackLifecycle.js'
 
@@ -29,6 +30,11 @@ export interface EngineConfig {
   readonly stage?: string
   readonly sidecar?: boolean | Core.SidecarOptions
   readonly profile?: string
+  /**
+   * `'stop'` ends a dev stack by stopping its Workers and leaves its recorded resources for the next run at the stage to
+   * destroy. A cloud stack is always destroyed.
+   */
+  readonly teardown?: Teardown
 }
 
 export type StackSetup<Outputs, E, R> = (deploy: Deploy) => Effect.Effect<Outputs, E, R>
@@ -89,8 +95,8 @@ const stageOfRunningFile = (name: string) =>
 const resolveStage = (name: string, configured: string | undefined) =>
   configured === undefined ? stageOfRunningFile(name) : Effect.succeed(configured)
 
-const engineOptionsOf = (config: EngineConfig): Omit<EngineConfig, 'stage'> => {
-  const { stage: _stage, ...engine } = config
+const engineOptionsOf = (config: EngineConfig): Omit<EngineConfig, 'stage' | 'teardown'> => {
+  const { stage: _stage, teardown: _teardown, ...engine } = config
   return engine
 }
 
@@ -100,7 +106,15 @@ const makeEngine = (name: string, config: EngineConfig) =>
     const stage = yield* resolveStage(name, config.stage)
     const options: Core.MakeOptions = { ...engineOptionsOf(config), providers: stackOwnProviders, stage }
     const sidecar = yield* openSidecar(scope)(options)
-    const engine: Engine = { options, sidecar, stage, dev: Core.resolveDev(config), scope }
+    const dev = Core.resolveDev(config)
+    const engine: Engine = {
+      options,
+      sidecar,
+      stage,
+      dev,
+      teardown: teardownOf({ dev, teardown: config.teardown }),
+      scope,
+    }
     return engine
   })
 

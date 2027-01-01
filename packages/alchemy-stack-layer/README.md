@@ -117,7 +117,9 @@ The suffix is `_` plus 8 hex digits of a SHA-256 over the test file's Vitest pro
 
 ## Teardown and errors
 
-Teardown runs when the layer is released, on success, failure and interruption. It has no opt-out.
+Teardown runs when the layer is released, on success, failure and interruption. A cloud stack is always destroyed.
+
+In dev mode, `teardown: 'stop'` ends the run by stopping the local Workers and deletes nothing. The next run at the same stage destroys what was left. Use it where deleting a local stack one resource at a time takes longer than it is worth, as with a Worker that has many queue consumers. Resources a dev stack creates outside this machine stay until that next run, so keep the default for a stack that has any.
 
 Before deploying, the layer destroys any deployment already recorded at its stage. A run killed before its teardown is cleaned up by the next run at that stage. In CI, give each branch or job slot a stage that repeats, and run one job at a time per stage.
 
@@ -138,6 +140,7 @@ Every failure is a tagged error that names the stack and the stage:
 | `config.deploy`                                                                      | a stack definition, or a function `(deploy) => Effect` returning the outputs  |
 | `config.setup`                                                                       | an optional layer providing what a `deploy` function needs                    |
 | `config.dev`, `stage`, `sidecar`, `profile`                                          | passed to Alchemy's test engine unchanged                                     |
+| `config.teardown`                                                                    | `'destroy'` by default; `'stop'` only stops a dev stack                       |
 | `fileStage({ baseStage, testFile })`                                                 | the stage a test file deploys under                                           |
 | `StackDeployFailed`, `StackDestroyFailed`, `DurableStateRequired`, `StageUnresolved` | the error classes above                                                       |
 

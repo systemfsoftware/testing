@@ -63,6 +63,7 @@ export interface EngineConfig {
     readonly sidecar?: boolean | Core.SidecarOptions;
     // (undocumented)
     readonly stage?: string;
+    readonly teardown?: Teardown;
 }
 
 // @public (undocumented)
@@ -147,6 +148,9 @@ export interface StandaloneConfig<A, Outputs, E> extends EngineConfig {
     // (undocumented)
     readonly setup?: undefined;
 }
+
+// @public (undocumented)
+export type Teardown = 'destroy' | 'stop';
 
 // (No @packageDocumentation comment for this package)
 

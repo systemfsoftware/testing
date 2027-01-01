@@ -4,6 +4,7 @@ export default defineConfig({
   ...sharedConfig,
   test: {
     ...sharedConfig.test,
+    includeSource: ['src/**/*.ts'],
     include: ['src/**/*.test.ts'],
     passWithNoTests: false,
   },

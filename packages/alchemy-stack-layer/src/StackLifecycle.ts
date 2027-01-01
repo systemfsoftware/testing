@@ -7,12 +7,14 @@ import * as State from 'alchemy/State'
 import { Cause, Context, Effect, Exit, Scope } from 'effect'
 import type { ConfigError } from 'effect/Config'
 import { DurableStateRequired, StackDeployFailed, StackDestroyFailed } from './StackErrors.schema.js'
+import type { Teardown } from './Teardown.js'
 
 export interface Engine {
   readonly options: Core.MakeOptions
   readonly sidecar: Core.SidecarHandle | undefined
   readonly stage: string
   readonly dev: boolean
+  readonly teardown: Teardown
   readonly scope: Scope.Scope
 }
 
@@ -99,7 +101,8 @@ export const deployStack = (engine: Engine): Deploy => <A>(stack: StackProgram<A
       stack,
       child,
     )
-    yield* Scope.addFinalizer(engine.scope, destroyThenClose(destroy, child))
+    const release = engine.teardown === 'stop' ? Scope.close(child, Exit.void) : destroyThenClose(destroy, child)
+    yield* Scope.addFinalizer(engine.scope, release)
     yield* destroy
     return yield* inEngine({ engine, scope: child, onFailure: deployFailure(engine, stack.stackName) })(
       Core.deploy(engine.options, stack, { stage: engine.stage, scope: child }),
