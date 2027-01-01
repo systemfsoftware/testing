@@ -57,4 +57,19 @@ Feature('The body a clean test runs a second time')
         ),
       ),
     )
+
+    scenario(
+      'a second run that fails with a long message still reports what caused it',
+      Gherkin.Do.pipe(
+        Given('a test whose rerun body fails with a long message and a cause')(
+          'run',
+          () => runProbes({ globs: [PROBE] }),
+        ),
+        Then('the report carries the second failure and the cause beneath it')((s, expect) =>
+          expect(messagesOf(s.run.report, 'Should_KeepTheCause_When_TheRerunBodyFailsWithALongMessage')).toMatch(
+            /LeakedState[\s\S]*the service did not answer[\s\S]*the call ran late/u,
+          )
+        ),
+      ),
+    )
   })
