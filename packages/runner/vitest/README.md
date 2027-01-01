@@ -93,7 +93,7 @@ Every test gets its own build of its layers. A write to the store above is invis
 
 A passing test outside a declared-shared block, and registered without `rerun: false`, runs a second time on a fresh build of its services. If the second run fails, the test fails as `LeakedState`, and the message carries the second run's failure:
 
-> ✗ this test passed, then failed when run again on a fresh build of its services: something keeps state outside its layer, so tests here see each other's changes. The second run failed with: _the second run's failure_
+> ✗ this test passed, then failed when run again on a fresh build of its services: either something keeps state outside its layer, so tests here see each other's changes, or the second run met a failure of its own. The second run failed with: _the second run's failure_
 
 That is how a module-level counter, a shared cache, or a process-global histogram gets reported instead of staying green. `it.live` is re-run too, so a real-resource suite gets the same check. Two things are exempt: a declared-shared block, and a registration with `rerun: false`.
 

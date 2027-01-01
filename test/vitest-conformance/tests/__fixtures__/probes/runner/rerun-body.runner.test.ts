@@ -31,3 +31,17 @@ it('Should_FailAsLeakedState_When_TheRerunBodyFails', function*({ expect }) {
     yield* expect(body).toEqual('passes first')
   },
 })
+
+const unanswered: Effect.Effect<string> = Effect.die(
+  new Error(`the service did not answer ${'.'.repeat(400)}`, { cause: new Error('the call ran late') }),
+)
+
+it('Should_KeepTheCause_When_TheRerunBodyFailsWithALongMessage', function*({ expect }) {
+  const body = yield* ran('passes first')
+  yield* expect(body).toEqual('passes first')
+}, {
+  rerun: function*({ expect }) {
+    const body = yield* unanswered
+    yield* expect(body).toEqual('passes first')
+  },
+})

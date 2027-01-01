@@ -431,13 +431,11 @@ const otherRefusals: ReadonlyArray<(error: Error) => boolean> = [
 
 const isRefusal = (error: Error): boolean => isRefusalError(error) || otherRefusals.some((matches) => matches(error))
 
-const clipped = (message: string): string => message.length > 400 ? message.slice(0, 400) : message
-
 const throwLeaked = (outcome: Error): never => {
   throw Refusals.LeakedState.make({
-    detail: '✗ this test passed, then failed when run again on a fresh build of its services: something keeps state ' +
-      "outside its layer, so tests here see each other's changes. The second run failed with: " +
-      clipped(outcome.message),
+    detail: '✗ this test passed, then failed when run again on a fresh build of its services: either something keeps ' +
+      "state outside its layer, so tests here see each other's changes, or the second run met a failure of its own. " +
+      `The second run failed with: ${outcome.message}`,
   })
 }
 
