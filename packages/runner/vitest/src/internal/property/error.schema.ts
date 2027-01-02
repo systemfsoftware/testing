@@ -280,11 +280,16 @@ const drawCostOf = (cpuMs: number, draws: number): string =>
 const cpuPerDrawOf = (facts: OutOfTimeFacts): string =>
   facts.load.cpuMs === null ? '' : drawCostOf(facts.load.cpuMs, facts.draws)
 
+const cheaperDrawsAdvice =
+  'Make each draw cheaper: draw smaller inputs, generate values inside the domain instead of filtering them, and ' +
+  'move fixed setup out of the draw; or delete a test that checks one fixed scenario. Raising the timeout, ' +
+  'lowering the run count or narrowing the generator only hides the cost.'
+
 const contendedVerdictOf = (facts: OutOfTimeFacts, reasons: ReadonlyArray<string>): ReadonlyArray<string> => [
-  `The runner starved this property: ${reasons.join('; ')}.${cpuPerDrawOf(facts)} The test is not the fault; do ` +
-  'not rewrite it or raise its timeout. Give the runner the CPU and memory its jobs need, or run fewer test ' +
-  'processes beside it.',
-  `Reproduce it on an idle machine with ${tierRerunOf(facts.tier, facts.seed)}.`,
+  `Other tasks shared the machine with this property: ${reasons.join('; ')}.${cpuPerDrawOf(facts)} A property ` +
+  'must finish in time beside other tests, so one that needs an idle machine does too much in each draw.',
+  `Rerun it at this depth with ${tierRerunOf(facts.tier, facts.seed)}. It may pass on an idle machine.`,
+  cheaperDrawsAdvice,
 ]
 
 const waitingVerdictOf = (facts: OutOfTimeFacts): ReadonlyArray<string> => [
@@ -296,20 +301,18 @@ const waitingVerdictOf = (facts: OutOfTimeFacts): ReadonlyArray<string> => [
 ]
 
 const ownCostVerdictOf = (facts: OutOfTimeFacts): ReadonlyArray<string> => [
-  `Nothing measured shows the runner starved this property, so the draws are the cost.${cpuPerDrawOf(facts)} ` +
+  `Nothing measured shows other tasks holding this property up, so the draws are the cost.${cpuPerDrawOf(facts)} ` +
   `The \`${facts.tier}\` tier draws ${String(facts.runs)} times. ${tierGapOf(facts)}`,
   `Reproduce it at this depth with ${tierRerunOf(facts.tier, facts.seed)}.`,
-  'Make each draw cheaper: draw smaller inputs, generate values inside the domain instead of filtering them, and ' +
-  'move fixed setup out of the draw; or delete a test that checks one fixed scenario. Raising the timeout, ' +
-  'lowering the run count or narrowing the generator only hides the cost.',
+  cheaperDrawsAdvice,
 ]
 
 const undeterminedVerdictOf = (facts: OutOfTimeFacts): ReadonlyArray<string> => [
   `The property's thread was on a CPU for only ${percentOf(cpuShareOf(facts) ?? 0)} of the wall time, and this ` +
-  'platform gives no CPU stall reading, so the cause is undetermined: either the runner starved the ' +
-  'property or its draws waited on IO, timers, locks or other threads.',
-  `Rerun it on an idle machine with ${tierRerunOf(facts.tier, facts.seed)}. If it passes there, the runner is the ` +
-  'cause and the test needs no change.',
+  'platform gives no CPU stall reading, so the cause is undetermined: either its draws cost too much to finish ' +
+  'beside other tasks, or they waited on IO, timers, locks or other threads.',
+  `Rerun it on an idle machine with ${tierRerunOf(facts.tier, facts.seed)}. If it passes there, its draws cost too ` +
+  'much; if not, they wait.',
 ]
 
 const contentionMeasured = (load: RunnerLoad): boolean => load.cpuStall !== null
