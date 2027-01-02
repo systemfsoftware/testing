@@ -123,24 +123,30 @@ it('Should_ExplainTheTierGapAndTheRerunWithoutTimeoutAdvice_When_ThePropertyRuns
   })
 })
 
-it('Should_SayOthersSharedTheMachineAndAskForCheaperDraws_When_TheThreadGotLittleCpuWhileTasksWaitedForOne', function*({ expect }) {
-  const shared = gaugedClock(1000, 10, { cpuShare: 0.1, cpuStall: 0.15, memoryStall: 0 })
-  const message = outOfTimeOf(yield* runUnder('∀x_SharedMachineDraws_=x', shared)).message
-  yield* expect({
-    saysOthersSharedTheMachine: message.includes('Other tasks shared the machine with this property'),
-    givesTheCpuShare: message.includes('CPU share 10%'),
-    asksForCheaperDraws: message.includes('Make each draw cheaper'),
-  }).toEqual({ saysOthersSharedTheMachine: true, givesTheCpuShare: true, asksForCheaperDraws: true })
-})
+it(
+  'Should_SayOthersSharedTheMachineAndAskForCheaperDraws_When_TheThreadGotLittleCpuWhileTasksWaitedForOne',
+  function*({ expect }) {
+    const shared = gaugedClock(1000, 10, { cpuShare: 0.1, cpuStall: 0.15, memoryStall: 0 })
+    const message = outOfTimeOf(yield* runUnder('∀x_SharedMachineDraws_=x', shared)).message
+    yield* expect({
+      saysOthersSharedTheMachine: message.includes('Other tasks shared the machine with this property'),
+      givesTheCpuShare: message.includes('CPU share 10%'),
+      asksForCheaperDraws: message.includes('Make each draw cheaper'),
+    }).toEqual({ saysOthersSharedTheMachine: true, givesTheCpuShare: true, asksForCheaperDraws: true })
+  },
+)
 
-it('Should_SayTheDrawsWaitedAndNotThatOthersSharedTheMachine_When_TheThreadGotLittleCpuOnAnIdleRunner', function*({ expect }) {
-  const waiting = gaugedClock(1000, 10, { cpuShare: 0.1, cpuStall: 0, memoryStall: 0 })
-  const message = outOfTimeOf(yield* runUnder('∀x_WaitingDraws_=x', waiting)).message
-  yield* expect({
-    saysOthersSharedTheMachine: message.includes('Other tasks shared the machine with this property'),
-    saysTheDrawsWaited: message.includes('so the draws spent it waiting'),
-  }).toEqual({ saysOthersSharedTheMachine: false, saysTheDrawsWaited: true })
-})
+it(
+  'Should_SayTheDrawsWaitedAndNotThatOthersSharedTheMachine_When_TheThreadGotLittleCpuOnAnIdleRunner',
+  function*({ expect }) {
+    const waiting = gaugedClock(1000, 10, { cpuShare: 0.1, cpuStall: 0, memoryStall: 0 })
+    const message = outOfTimeOf(yield* runUnder('∀x_WaitingDraws_=x', waiting)).message
+    yield* expect({
+      saysOthersSharedTheMachine: message.includes('Other tasks shared the machine with this property'),
+      saysTheDrawsWaited: message.includes('so the draws spent it waiting'),
+    }).toEqual({ saysOthersSharedTheMachine: false, saysTheDrawsWaited: true })
+  },
+)
 
 it(
   'Should_LeaveTheCauseOpenAndAdviseNoRewrite_When_TheThreadGotLittleCpuAndOnlyStealIsReadable',
