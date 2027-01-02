@@ -286,7 +286,7 @@ const cheaperDrawsAdvice =
   'lowering the run count or narrowing the generator only hides the cost.'
 
 const contendedVerdictOf = (facts: OutOfTimeFacts, reasons: ReadonlyArray<string>): ReadonlyArray<string> => [
-  `Other tasks shared the machine with this property: ${reasons.join('; ')}.${cpuPerDrawOf(facts)} A property ` +
+  `The machine was busy while this property drew: ${reasons.join('; ')}.${cpuPerDrawOf(facts)} A property ` +
   'must finish in time beside other tests, so one that needs an idle machine does too much in each draw.',
   `Rerun it at this depth with ${tierRerunOf(facts.tier, facts.seed)}. It may pass on an idle machine.`,
   cheaperDrawsAdvice,
@@ -311,8 +311,8 @@ const undeterminedVerdictOf = (facts: OutOfTimeFacts): ReadonlyArray<string> => 
   `The property's thread was on a CPU for only ${percentOf(cpuShareOf(facts) ?? 0)} of the wall time, and this ` +
   'platform gives no CPU stall reading, so the cause is undetermined: either its draws cost too much to finish ' +
   'beside other tasks, or they waited on IO, timers, locks or other threads.',
-  `Rerun it on an idle machine with ${tierRerunOf(facts.tier, facts.seed)}. If it passes there, its draws cost too ` +
-  'much; if not, they wait.',
+  `Rerun it on an idle machine with ${tierRerunOf(facts.tier, facts.seed)}. If it passes there, its ` +
+  'draws most likely cost too much to finish beside other tasks; if it does not, look for what they wait on.',
 ]
 
 const contentionMeasured = (load: RunnerLoad): boolean => load.cpuStall !== null

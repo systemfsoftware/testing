@@ -124,27 +124,27 @@ it('Should_ExplainTheTierGapAndTheRerunWithoutTimeoutAdvice_When_ThePropertyRuns
 })
 
 it(
-  'Should_SayOthersSharedTheMachineAndAskForCheaperDraws_When_TheThreadGotLittleCpuWhileTasksWaitedForOne',
+  'Should_SayTheMachineWasBusyAndAskForCheaperDraws_When_TheThreadGotLittleCpuWhileTasksWaitedForOne',
   function*({ expect }) {
-    const shared = gaugedClock(1000, 10, { cpuShare: 0.1, cpuStall: 0.15, memoryStall: 0 })
-    const message = outOfTimeOf(yield* runUnder('∀x_SharedMachineDraws_=x', shared)).message
+    const busy = gaugedClock(1000, 10, { cpuShare: 0.1, cpuStall: 0.15, memoryStall: 0 })
+    const message = outOfTimeOf(yield* runUnder('∀x_BusyMachineDraws_=x', busy)).message
     yield* expect({
-      saysOthersSharedTheMachine: message.includes('Other tasks shared the machine with this property'),
+      saysTheMachineWasBusy: message.includes('The machine was busy while this property drew'),
       givesTheCpuShare: message.includes('CPU share 10%'),
       asksForCheaperDraws: message.includes('Make each draw cheaper'),
-    }).toEqual({ saysOthersSharedTheMachine: true, givesTheCpuShare: true, asksForCheaperDraws: true })
+    }).toEqual({ saysTheMachineWasBusy: true, givesTheCpuShare: true, asksForCheaperDraws: true })
   },
 )
 
 it(
-  'Should_SayTheDrawsWaitedAndNotThatOthersSharedTheMachine_When_TheThreadGotLittleCpuOnAnIdleRunner',
+  'Should_SayTheDrawsWaitedAndNotThatTheMachineWasBusy_When_TheThreadGotLittleCpuOnAnIdleRunner',
   function*({ expect }) {
     const waiting = gaugedClock(1000, 10, { cpuShare: 0.1, cpuStall: 0, memoryStall: 0 })
     const message = outOfTimeOf(yield* runUnder('∀x_WaitingDraws_=x', waiting)).message
     yield* expect({
-      saysOthersSharedTheMachine: message.includes('Other tasks shared the machine with this property'),
+      saysTheMachineWasBusy: message.includes('The machine was busy while this property drew'),
       saysTheDrawsWaited: message.includes('so the draws spent it waiting'),
-    }).toEqual({ saysOthersSharedTheMachine: false, saysTheDrawsWaited: true })
+    }).toEqual({ saysTheMachineWasBusy: false, saysTheDrawsWaited: true })
   },
 )
 
@@ -155,11 +155,13 @@ it(
     const message = outOfTimeOf(yield* runUnder('∀x_UnmeasuredDraws_=x', unmeasured)).message
     yield* expect({
       leavesTheCauseOpen: message.includes('the cause is undetermined'),
+      saysTheTestNeedsNoChange: message.includes('the test needs no change'),
       claimsAnIdleRunner: message.includes('The runner was not contended'),
       advisesTakingWaitingOut: message.includes('Take the waiting out of the draw'),
       advisesCheaperDraws: message.includes('Make each draw cheaper'),
     }).toEqual({
       leavesTheCauseOpen: true,
+      saysTheTestNeedsNoChange: false,
       claimsAnIdleRunner: false,
       advisesTakingWaitingOut: false,
       advisesCheaperDraws: false,
@@ -167,23 +169,23 @@ it(
   },
 )
 
-it('Should_SayOthersSharedTheMachine_When_MemoryPressureIsHighThoughTheThreadRan', function*({ expect }) {
+it('Should_SayTheMachineWasBusy_When_MemoryPressureIsHighThoughTheThreadRan', function*({ expect }) {
   const reclaiming = gaugedClock(1000, 10, { cpuShare: 1, cpuStall: 0, memoryStall: 0.35 })
   const message = outOfTimeOf(yield* runUnder('∀x_ReclaimedDraws_=x', reclaiming)).message
   yield* expect({
-    saysOthersSharedTheMachine: message.includes('Other tasks shared the machine with this property'),
+    saysTheMachineWasBusy: message.includes('The machine was busy while this property drew'),
     namesTheMemoryStall: message.includes('waited on memory reclaim 35%'),
-  }).toEqual({ saysOthersSharedTheMachine: true, namesTheMemoryStall: true })
+  }).toEqual({ saysTheMachineWasBusy: true, namesTheMemoryStall: true })
 })
 
 it('Should_ChargeTheDrawsTheirCpuCost_When_TheRunnerGaveThePropertyItsTime', function*({ expect }) {
   const idle = gaugedClock(1000, 10, { cpuShare: 1, cpuStall: 0.01, memoryStall: 0 })
   const message = outOfTimeOf(yield* runUnder('∀x_CostlyDraws_=x', idle)).message
   yield* expect({
-    saysOthersSharedTheMachine: message.includes('Other tasks shared the machine with this property'),
+    saysTheMachineWasBusy: message.includes('The machine was busy while this property drew'),
     givesTheCpuPerDraw: /Each draw cost \d+\.\d ms of CPU/.test(message),
     tellsTheReaderToMakeDrawsCheaper: message.includes('Make each draw cheaper'),
-  }).toEqual({ saysOthersSharedTheMachine: false, givesTheCpuPerDraw: true, tellsTheReaderToMakeDrawsCheaper: true })
+  }).toEqual({ saysTheMachineWasBusy: false, givesTheCpuPerDraw: true, tellsTheReaderToMakeDrawsCheaper: true })
 })
 
 it('Should_RerunAtTheTiersDepthAndSeed_When_ThePropertyRunsOutOfTime', function*({ expect }) {
